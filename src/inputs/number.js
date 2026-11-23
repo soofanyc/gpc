@@ -4,7 +4,6 @@ import { register } from '../shared.js';
 import { InputField } from './field.js';
 
 class NumberField extends InputField {
-  static properties = { error: { state: true } };
   static styles = [
     InputField.styles,
     css`
@@ -66,22 +65,18 @@ class NumberField extends InputField {
     `
   ];
   draft = null;
-  constructor() {
-    super();
-    this.error = '';
-  }
   willUpdate(changes) {
     const previous = changes.get('config');
     if (previous && previous.value !== this.config.value) this.discard();
+    else if (previous && this.rejected) this.validate(this.rejected.value);
   }
   discard() {
     this.draft = null;
-    this.error = '';
+    this.clearError();
   }
   apply(value, reset = false) {
-    const { validate, onChange, onReset } = this.config;
-    this.error = validate?.(value) || '';
-    if (this.error) return false;
+    const { onChange, onReset } = this.config;
+    if (!this.validate(value)) return false;
     this.discard();
     if (reset && onReset) onReset();
     else if (value !== this.config.value) onChange?.(value);
@@ -91,7 +86,8 @@ class NumberField extends InputField {
   commit(input) {
     if (!this.isConnected || this.config.disabled || this.draft == null) return true;
     if (!input.validity.valid) {
-      this.error = '请输入范围和步长允许的数值。';
+      this.rejected = null;
+      this.setError('请输入范围和步长允许的数值。');
       return false;
     }
     return this.apply(input.value === '' ? undefined : input.valueAsNumber, input.value === '');
@@ -104,7 +100,8 @@ class NumberField extends InputField {
       return;
     }
     const current = this.draft != null && input.value !== '' ? input.valueAsNumber : value;
-    const amount = Number.isFinite(step) && step > 0 ? step : 1;
+    const increment = this.config.increment ?? step;
+    const amount = Number.isFinite(increment) && increment > 0 ? increment : 1;
     const next = Number(((current ?? Math.max(min ?? 0, 0)) + direction * amount).toPrecision(15));
     this.apply(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, next)));
   }
@@ -134,11 +131,15 @@ class NumberField extends InputField {
           step=${step ?? 'any'}
           ?disabled=${disabled}
           aria-invalid=${Boolean(this.error)}
-          aria-describedby="hint error"
+          aria-describedby=${[hint && 'hint', this.error && !this.config.onFeedback && 'error']
+            .filter(Boolean)
+            .join(' ') || nothing}
+          aria-description=${this.error && this.config.onFeedback ? this.error : nothing}
           .value=${live(displayed)}
           @input=${(e) => {
+            if (this.draft === null && this.config.showDraft) this.requestUpdate();
             this.draft = e.target.value;
-            this.error = '';
+            this.clearError();
             if (this.config.onPreview) {
               const next = this.draft === '' ? undefined : e.target.valueAsNumber;
               const valid = e.target.validity.valid && !this.config.validate?.(next);
@@ -166,10 +167,7 @@ class NumberField extends InputField {
           ＋
         </button>
       </div>
-      ${hint ? html`<span class="hint" id="hint">${hint}</span>` : nothing}
-      ${this.error
-        ? html`<gpc-feedback id="error" .config=${{ kind: 'error', text: this.error }}></gpc-feedback>`
-        : nothing}
+      ${hint ? html`<span class="hint" id="hint">${hint}</span>` : nothing} ${this.feedback()}
     </div>`;
   }
 }

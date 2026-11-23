@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>组合配置 · 配置控件实例</title>
+    <link rel="stylesheet" href="/examples/composite.css" />
+  </head>
+  <body>
+    <div id="composite-field-lab" lang="zh-CN">
+      <article class="cf-window" aria-labelledby="cf-title">
+        <header class="cf-banner">
+          <span class="cf-mark" aria-hidden="true"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            >
+              <path d="M3 6h8m4 0h6M3 12h2m4 0h12M3 18h12m4 0h2M11 3v6M7 9v6m10 0v6" /></svg
+          ></span>
+          <div>
+            <span class="cf-eyebrow">配置项组件库</span>
+            <h2 id="cf-title">组合配置</h2>
+          </div>
+          <a class="cf-back" href="/">全部实例</a>
+        </header>
+        <nav class="cf-nav" aria-label="组合配置类型">
+          <button data-group="range" type="button">范围输入</button>
+          <button data-group="mixed" type="button">单位与特殊值</button>
+          <button data-group="position" type="button">坐标与对齐</button>
+        </nav>
+        <div class="cf-context">
+          <label for="cf-example">应用示例</label
+          ><select id="cf-example"></select>
+        </div>
+        <div class="cf-layout">
+          <section class="cf-preview" aria-labelledby="cf-preview-head">
+            <div class="cf-section-head">
+              <h3 id="cf-preview-head">效果预览</h3>
+              <span id="cf-host"></span>
+            </div>
+            <div class="cf-board">
+              <div class="cf-paper">
+                <div class="cf-paper-head">
+                  <h4 id="cf-subject"></h4>
+                  <span id="cf-object"></span>
+                </div>
+                <div id="cf-stage" role="img" aria-label="当前配置的效果预览"></div>
+              </div>
+            </div>
+            <div class="cf-reading"><span id="cf-read-label"></span><strong id="cf-read"></strong></div>
+          </section>
+          <section class="cf-inspector" aria-label="组合字段配置">
+            <div class="cf-section-head"><h3 id="cf-fields-title"></h3></div>
+            <div class="cf-inside">
+              <div id="cf-fields"></div>
+              <p class="cf-note" id="cf-note"></p>
+              <details id="cf-values">
+                <summary>查看配置值</summary>
+                <div id="cf-code">
+                  <small>生效值</small><code id="effective"></code><small>本例覆盖</small
+                  ><code id="overrides"></code>
+                </div>
+              </details>
+            </div>
+          </section>
+        </div>
+      </article>
+    </div>
+    <script type="module" src="/examples/composite.js"></script>
+  </body>
+</html>

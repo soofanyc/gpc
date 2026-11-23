@@ -1,0 +1,312 @@
+#composite-field-lab {
+  --cf-paper: light-dark(#fff, #202b30);
+  --cf-panel: light-dark(#fafcfb, #1d282c);
+  --cf-track: light-dark(#eef3f0, #29373b);
+  --cf-board: light-dark(#eaf0ec, #253338);
+  --cf-dot: light-dark(#cbd7cf, #435357);
+  --cf-line: light-dark(#cedad3, #415256);
+  --cf-ink: light-dark(#21352f, #e6efeb);
+  --cf-sub: light-dark(#4c655a, #b5c7c1);
+  --cf-teal: light-dark(#176b54, #8adabb);
+  --cf-wash: light-dark(#e2f2e9, #29453c);
+  --cf-error: light-dark(#a72d32, #ffafb2);
+  --cf-rail: light-dark(#237d64, #7ccbae);
+  --cf-bus: light-dark(#71a4b1, #78abba);
+  --cf-car: light-dark(#dcac6d, #d6aa74);
+  --cf-taxi: light-dark(#a197bd, #aba0c5);
+  --cf-cycle: light-dark(#9eb29a, #90aa91);
+  container: cf-workbench / inline-size;
+  min-width: 0;
+  padding: 0;
+  color: var(--cf-ink);
+  font:
+    400 14px/1.45 'Instrument Sans',
+    -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+}
+#composite-field-lab *,
+#composite-field-lab *::before,
+#composite-field-lab *::after {
+  box-sizing: border-box;
+}
+#composite-field-lab [hidden] {
+  display: none !important;
+}
+#composite-field-lab :where(h2, h3, h4, p, dl, dd) {
+  margin: 0;
+}
+#composite-field-lab :where(button, input, select, summary) {
+  font: inherit;
+  color: inherit;
+}
+#composite-field-lab :where(button, select, summary) {
+  cursor: pointer;
+}
+#composite-field-lab :where(button, select, input):focus-visible,
+#composite-field-lab summary:focus-visible {
+  outline: 2px solid var(--cf-teal);
+  outline-offset: 2px;
+}
+#composite-field-lab .cf-window {
+  min-width: 0;
+  background: var(--cf-panel);
+  border: 1px solid var(--cf-line);
+  border-radius: 13px;
+  overflow: clip;
+}
+#composite-field-lab .cf-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  background: var(--cf-paper);
+}
+#composite-field-lab .cf-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--cf-teal);
+  background: var(--cf-wash);
+  border-radius: 9px;
+}
+#composite-field-lab .cf-mark svg {
+  width: 18px;
+  height: 18px;
+}
+#composite-field-lab .cf-eyebrow {
+  display: block;
+  color: var(--cf-sub);
+  font-size: 11px;
+}
+#composite-field-lab h2 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+#composite-field-lab h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+#composite-field-lab h4 {
+  font-size: 16px;
+  font-weight: 600;
+}
+#composite-field-lab .cf-nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 16px 12px;
+  background: var(--cf-paper);
+  border-bottom: 1px solid var(--cf-line);
+}
+#composite-field-lab .cf-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 15px;
+  background: var(--cf-panel);
+  border-bottom: 1px solid var(--cf-line);
+}
+#composite-field-lab .cf-context label {
+  white-space: nowrap;
+  color: var(--cf-sub);
+  font-size: 12px;
+}
+#composite-field-lab .cf-context select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 3px 24px 3px 8px;
+  background: var(--cf-paper);
+  border: 1px solid var(--cf-line);
+  border-radius: 5px;
+}
+#composite-field-lab .cf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(240px, 0.92fr);
+}
+#composite-field-lab .cf-preview,
+#composite-field-lab .cf-inspector {
+  min-width: 0;
+}
+#composite-field-lab .cf-preview {
+  background: var(--cf-paper);
+}
+#composite-field-lab .cf-inspector {
+  border-inline-start: 1px solid var(--cf-line);
+}
+#composite-field-lab .cf-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 14px;
+}
+#composite-field-lab .cf-section-head > span {
+  font-size: 12px;
+  color: var(--cf-sub);
+}
+#composite-field-lab .cf-board {
+  padding: 13px;
+  background-color: var(--cf-board);
+  background-image: radial-gradient(var(--cf-dot) 0.8px, transparent 0.8px);
+  background-size: 9px 9px;
+}
+#composite-field-lab .cf-paper {
+  min-width: 0;
+  border: 1px solid var(--cf-line);
+  border-radius: 7px;
+  background: var(--cf-paper);
+  padding: 10px;
+}
+#composite-field-lab .cf-paper-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#composite-field-lab .cf-paper-head span,
+#composite-field-lab .cf-reading span {
+  font-size: 12px;
+  color: var(--cf-sub);
+}
+#composite-field-lab #cf-stage {
+  height: 153px;
+  min-width: 0;
+  position: relative;
+  margin-top: 8px;
+  isolation: isolate;
+}
+#composite-field-lab #cf-stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font:
+    400 11px system-ui,
+    'PingFang SC',
+    sans-serif;
+}
+#composite-field-lab #cf-stage svg text {
+  fill: var(--cf-sub);
+  font-variant-numeric: tabular-nums;
+}
+#composite-field-lab .cf-reading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+}
+#composite-field-lab .cf-reading strong {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#composite-field-lab .cf-inside {
+  padding: 0 14px 14px;
+}
+#composite-field-lab .cf-note {
+  margin-top: 10px;
+  font-size: 12px;
+}
+#composite-field-lab .cf-note {
+  color: var(--cf-sub);
+}
+#composite-field-lab #cf-values {
+  margin-top: 14px;
+  border-top: 1px solid var(--cf-line);
+  padding-top: 9px;
+}
+#composite-field-lab #cf-values summary {
+  color: var(--cf-sub);
+  font-size: 12px;
+}
+#composite-field-lab #cf-code {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+}
+#composite-field-lab #cf-code small {
+  display: block;
+  color: var(--cf-sub);
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+#composite-field-lab #cf-code code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--cf-ink);
+  font:
+    400 12px/1.45 ui-monospace,
+    monospace;
+}
+@container cf-workbench (max-width:600px) {
+  #composite-field-lab .cf-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #composite-field-lab .cf-inspector {
+    border-inline-start: 0;
+    border-top: 1px solid var(--cf-line);
+  }
+  #composite-field-lab #cf-stage {
+    height: 135px;
+  }
+}
+
+.cf-back {
+  margin-inline-start: auto;
+  color: var(--cf-teal);
+}
+.cf-nav button {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--cf-line);
+  background: var(--cf-paper);
+}
+.cf-nav button[aria-pressed='true'] {
+  background: var(--cf-wash);
+  border-color: var(--cf-teal);
+  color: var(--cf-teal);
+}
+#composite-field-lab {
+  --gpc-ink: var(--cf-ink);
+  --gpc-surface: var(--cf-paper);
+  --gpc-subtle: var(--cf-track);
+  --gpc-border: var(--cf-line);
+  --gpc-accent: var(--cf-teal);
+}
+:root {
+  color-scheme: light dark;
+}
+body {
+  margin: 0 auto;
+  max-width: 980px;
+  padding: 12px;
+  background: light-dark(#f2f5f3, #182125);
+}
+@media (pointer: coarse) {
+  .cf-nav button,
+  #composite-field-lab .cf-context select {
+    min-height: 44px;
+  }
+}
+@media (max-width: 420px) {
+  body {
+    padding: 3px;
+  }
+  #composite-field-lab .cf-context select {
+    width: 0;
+    flex: 1;
+  }
+  .cf-nav button {
+    padding: 4px 6px;
+  }
+}

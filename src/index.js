@@ -1,3 +1,4 @@
+import './composite/pair.js';
 import './gallery/thumbnail-gallery.js';
 import './gallery/image-picker.js';
 import './gallery/background-settings.js';

@@ -19,6 +19,8 @@ npm start
 
 [数值、文字与选择实例](http://127.0.0.1:43230/examples/inputs.html)可试用数字、开关、单行文本、枚举下拉和分段单选。把折线线宽改为 `7 px`，再选虚线。单独还原线宽后，虚线会保留。组件面板、ECharts Canvas 和 HTML/CSS Canvas 三个示例各自保存设置。[五种输入的接入说明](docs/input-controls.md)
 
+[组合配置实例](http://127.0.0.1:43230/examples/composite.html)可试用范围输入、带单位或特殊值的输入、二维坐标与对齐。例如把柱宽从数值 `60` 改为字符串 `"60%"`，可直接比较两次生效的像素宽度。各示例分别保存字段覆盖。[三种组合的接入说明](docs/composite-inputs.md)
+
 ## 在宿主中使用
 
 运行 `npm pack`，将生成的 tgz 放入宿主的 `vendor/`。用 `npm install ./vendor/<包文件名>` 安装实际版本，一并提交包和宿主 lockfile。包里的浏览器模块包含 Lit 和控件样式。原生 DOM 入口直接登记自定义元素。React 入口使用宿主已有的 React 16.8 或以上版本。

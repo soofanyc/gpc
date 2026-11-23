@@ -3,6 +3,33 @@ import { PanelControl } from '../shared.js';
 
 /** Label, optional single-property reset and theme shared by the five input controls. */
 export class InputField extends PanelControl {
+  static properties = { error: { state: true } };
+
+  constructor() {
+    super();
+    this.error = '';
+  }
+  setError(message) {
+    if (this.error === message) return;
+    this.error = message;
+    this.config.onFeedback?.(message);
+  }
+  validate(value) {
+    const message = this.config.validate?.(value) || '';
+    this.rejected = message ? { value } : null;
+    this.setError(message);
+    return !message;
+  }
+  clearError() {
+    this.rejected = null;
+    this.setError('');
+  }
+  feedback() {
+    return this.error && !this.config.onFeedback
+      ? html`<gpc-feedback id="error" .config=${{ kind: 'error', text: this.error }}></gpc-feedback>`
+      : nothing;
+  }
+
   static styles = [
     PanelControl.styles,
     css`
@@ -67,8 +94,10 @@ export class InputField extends PanelControl {
     return html`<div class="caption">
       <gpc-field-label
         .config=${{ label: this.config.caption ?? label, htmlFor: focusGroup ? undefined : 'input' }}
-        @click=${focusGroup ?? nothing}></gpc-field-label
+        @click=${focusGroup ?? nothing}
+      ></gpc-field-label
       >${showKind ? html`<small>${kind}</small>` : nothing}
+      ${this.config.showDraft && this.draft != null ? html`<small>草稿</small>` : nothing}
       ${reset ? html`<gpc-reset .config=${{ label, disabled, onReset: reset }}></gpc-reset>` : nothing}
     </div>`;
   }

@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { chromium } from 'playwright';
+import { serve } from '../scripts/serve.mjs';
+
+test('组合配置保留有效范围、原始值类型和各轴的独立覆盖', async (t) => {
+  const server = await serve(0);
+  t.after(() => new Promise((done) => server.close(done)));
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(2500);
+  await page.goto('http://127.0.0.1:' + server.address().port + '/examples/composite.html');
+  const field = (label) => page.getByRole('spinbutton', { name: label, exact: true });
+  const reset = (label) => page.getByRole('button', { name: label + '，跟随默认', exact: true }).click();
+  const effective = () => page.locator('#effective').textContent().then(JSON.parse);
+  async function enter(input, value) {
+    await input.fill(String(value));
+    await input.press('Enter');
+  }
+  await enter(field('内半径'), 20);
+  await enter(field('外半径'), 30);
+  await reset('内半径');
+  assert.match(await page.getByRole('alert').innerText(), /内半径/);
+  assert.deepEqual(await effective(), { innerRadius: 20, outerRadius: 30 });
+  await enter(field('外半径'), 82);
+  await reset('内半径');
+  await page.reload();
+  assert.deepEqual(await effective(), { innerRadius: 40, outerRadius: 82 });
+  await page.getByRole('button', { name: '单位与特殊值' }).click();
+  await page.getByLabel('应用示例').selectOption('bar');
+  const width = page.getByRole('textbox', { name: '柱宽' });
+  await enter(width, '60');
+  await page.getByRole('button', { name: '填入 60%', exact: true }).click();
+  assert.deepEqual(await effective(), { barWidth: 60 });
+  await width.press('Enter');
+  assert.deepEqual(await effective(), { barWidth: '60%' });
+  await enter(width, 'auto');
+  assert.match(await page.getByRole('alert').innerText(), /柱宽/);
+  await width.press('Escape');
+  assert.equal(await width.inputValue(), '60%');
+  await page.getByLabel('应用示例').selectOption('smooth');
+  await page.getByRole('radio', { name: '指定系数' }).check();
+  await enter(field('系数'), 0.37);
+  assert.deepEqual(await effective(), { smooth: 0.37 });
+  await enter(field('系数'), 0);
+  assert.deepEqual(await effective(), { smooth: 0 });
+  await reset('平滑度');
+  assert.deepEqual(await effective(), { smooth: false });
+  await page.getByRole('button', { name: '坐标与对齐' }).click();
+  await enter(field('水平 X'), 50);
+  await enter(field('垂直 Y'), 62);
+  await reset('水平 X');
+  assert.deepEqual(await effective(), { centerX: 31, centerY: 62 });
+});

@@ -1,4 +1,4 @@
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { register } from '../shared.js';
 import { InputField } from './field.js';
 
@@ -6,27 +6,58 @@ class TextField extends InputField {
   draft = null;
   willUpdate(changes) {
     const previous = changes.get('config');
-    if (previous && previous.value !== this.config.value) this.draft = null;
+    if (previous && previous.value !== this.config.value) {
+      this.draft = null;
+      this.clearError();
+    } else if (previous && this.rejected) this.validate(this.rejected.value);
+  }
+  get input() {
+    return this.querySelector('input') ?? this.renderRoot?.querySelector('input');
   }
   updated() {
-    const input = this.querySelector('input') ?? this.renderRoot.querySelector('input');
     const value = this.draft ?? this.config.value ?? '';
-    if (input.value !== value) input.value = value;
+    if (this.input.value !== value) this.input.value = value;
   }
   preview(input) {
+    if (this.draft === null && this.config.draftHint) this.requestUpdate();
     this.draft = input.value;
+    this.clearError();
     this.config.onPreview?.(this.draft);
   }
+  /** Fill and focus a text draft. A preset uses the same commit path as keyboard input. */
+  setDraft(text) {
+    if (this.config.disabled || !this.input) return;
+    this.input.focus();
+    this.input.value = String(text);
+    this.preview(this.input);
+  }
   commit() {
-    if (!this.isConnected || this.config.disabled || this.draft === null) return;
+    if (!this.isConnected || this.config.disabled || this.draft === null) return true;
     const value = this.draft;
+    if (!this.validate(value)) return false;
     this.draft = null;
     if (value !== (this.config.value ?? '')) this.config.onChange?.(value);
+    this.requestUpdate();
+    return true;
   }
   render() {
-    const { label, disabled, placeholder = '' } = this.config;
+    const { label, disabled, placeholder = '', onReset } = this.config;
     return html`<div class="field">
-      ${this.caption('单行文本')}
+      ${this.caption(
+        '单行文本',
+        onReset &&
+          (() => {
+            const message = this.config.validateReset?.() || '';
+            if (message) {
+              this.setError(message);
+              return;
+            }
+            this.draft = null;
+            this.clearError();
+            this.requestUpdate();
+            onReset();
+          })
+      )}
       <div
         @input=${(e) => {
           if (!e.isComposing) this.preview(e.target);
@@ -34,9 +65,10 @@ class TextField extends InputField {
         @focusout=${() => this.commit()}
         @keydown=${(e) => {
           if (e.isComposing || e.keyCode === 229) return;
-          if (e.key === 'Enter') e.target.blur();
+          if (e.key === 'Enter' && this.commit()) e.target.blur();
           if (e.key === 'Escape' && this.draft !== null) {
             this.draft = null;
+            this.clearError();
             this.config.onPreview?.(this.config.value ?? '');
             this.requestUpdate();
           }
@@ -48,11 +80,18 @@ class TextField extends InputField {
               class="control"
               id="input"
               aria-label=${label ?? ''}
+              aria-invalid=${Boolean(this.error)}
+              aria-describedby=${this.error && !this.config.onFeedback ? 'error' : nothing}
+              aria-description=${this.error && this.config.onFeedback ? this.error : nothing}
               type="text"
               placeholder=${placeholder}
               ?disabled=${disabled}
             />`}
       </div>
+      ${this.feedback()}
+      ${!this.error && this.config.draftHint && this.draft !== null
+        ? html`<span class="hint">${this.config.draftHint}</span>`
+        : nothing}
     </div>`;
   }
 }
