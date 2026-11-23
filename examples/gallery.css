@@ -24,6 +24,7 @@
 body {
   margin: 0;
 }
+.gallery-link { margin-inline-start:auto; font-size:13px; color:var(--accent); text-underline-offset:3px; }
 h1,
 h2,
 h3,

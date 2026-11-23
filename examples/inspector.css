@@ -1,0 +1,177 @@
+.inspector main {
+  grid-template-columns: 165px minmax(0, 580px);
+  max-width: 900px;
+  margin: auto;
+  min-height: 0;
+}
+.inspector header {
+  flex-wrap: wrap;
+}
+.inspector [hidden] {
+  display: none !important;
+}
+.inspector nav h2 {
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+.inspector nav button {
+  font-size: 13px;
+  padding: 7px 9px;
+}
+.inspector .example {
+  min-width: 0;
+  padding: 17px;
+}
+.inspector .context,
+.inspector .head,
+.inspector .tools,
+.inspector .line,
+.inspector .foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inspector .context,
+.inspector .head,
+.inspector .foot {
+  justify-content: space-between;
+}
+.inspector .context,
+.inspector .foot,
+.inspector .muted {
+  font-size: 12px;
+  color: var(--muted);
+}
+.inspector .context {
+  margin-bottom: 12px;
+}
+.inspector select,
+.inspector input,
+.inspector button {
+  font: inherit;
+  color: inherit;
+}
+.inspector .example :is(select, input, button):not([slot]) {
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  min-width: 0;
+  max-width: 100%;
+}
+.inspector .example button {
+  cursor: pointer;
+}
+.inspector .specimen {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: clip;
+}
+.inspector .head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.inspector .head h2 {
+  font-size: 15px;
+}
+.inspector .head gpc-count {
+  margin-inline-start: 5px;
+}
+.inspector .block {
+  padding: 12px 14px;
+}
+.inspector .block + .block,
+.inspector .foot {
+  border-top: 1px solid var(--line);
+}
+.inspector .foot {
+  padding: 10px 14px;
+}
+.inspector .preview {
+  margin: 0 12px 12px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 100px;
+  background: var(--subtle);
+  border-radius: 7px;
+}
+.inspector .preview p,
+.inspector .data td {
+  font-variant-numeric: tabular-nums;
+}
+.inspector .ring {
+  width: 85px;
+  height: 85px;
+}
+.inspector .stroke {
+  width: 130px;
+  height: 50px;
+}
+.inspector .series .line {
+  justify-content: space-between;
+}
+.inspector .source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.inspector .source gpc-locate {
+  font-size: 13px;
+}
+.inspector .tools label {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+}
+.inspector .tools input {
+  width: 70px;
+}
+.inspector .data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.inspector .data :is(th, td) {
+  text-align: right;
+  border-top: 1px solid var(--line);
+  padding: 4px 14px;
+}
+.inspector .data :is(th, td):first-child {
+  text-align: left;
+}
+.inspector .data th {
+  background: var(--subtle);
+  font-weight: 500;
+}
+.inspector .sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .inspector main {
+    display: block;
+  }
+  .inspector nav {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .inspector #menu {
+    display: none;
+  }
+  .inspector nav select {
+    display: block;
+    width: 100%;
+  }
+  .inspector .example {
+    padding: 12px;
+  }
+}

@@ -4,6 +4,50 @@ import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 let browser, server, url;
+test('字段名能聚焦原生输入，半径无效时保留生效值，单项还原保留外半径', async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(2500);
+  try {
+    await page.goto(url + '/examples/inspector.html');
+    const inner = page.getByRole('spinbutton', { name: '内半径', exact: true });
+    await page.getByText('内半径', { exact: true }).first().click();
+    assert.equal(await inner.evaluate(input => document.activeElement === input), true);
+    await inner.fill('74');
+    await inner.press('Enter');
+    assert.match(await page.getByRole('alert').innerText(), /内半径必须小于外半径/);
+    assert.equal(await page.locator('#effective-inner').innerText(), '40%');
+    await inner.fill('39');
+    await inner.press('Enter');
+    assert.equal(await page.locator('#effective-inner').innerText(), '39%');
+    await page.getByRole('button', {name:'内半径，跟随默认'}).click();
+    assert.equal(await inner.inputValue(), '40');
+    assert.equal(await page.locator('#effective-outer').innerText(), '74%');
+  } finally { await page.close(); }
+});
+test('键盘定位返回原序列，按列撤销条件保留其他筛选', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/examples/inspector.html');
+    await page.getByRole('button', { name: '查看与定位', exact: true }).click();
+    const locate = page.getByRole('button', { name: '查看主推产品的取值列映射' });
+    await locate.press('Enter');
+    const field = page.getByRole('combobox', { name: '主推产品取值列' });
+    assert(await field.evaluate((el) => el.matches(':focus')));
+    await field.selectOption('pear');
+    await page.getByRole('button', { name: '返回序列' }).click();
+    assert(await locate.evaluate((el) => el.matches(':focus')));
+    assert.equal(await locate.innerText(), '梨销量');
+    await page.getByRole('button', { name: '可移除条件标签', exact: true }).click();
+    const visible = page.locator('#filtered-count');
+    assert.equal(await visible.innerText(), '显示 9 / 12 行');
+    await page.getByRole('button', { name: '移除苹果销量筛选' }).click();
+    assert.equal(await visible.innerText(), '显示 11 / 12 行');
+    await page.getByRole('button', { name: '移除梨销量筛选' }).press('Enter');
+    assert.equal(await visible.innerText(), '显示 12 / 12 行');
+  } finally {
+    await page.close();
+  }
+});
 before(async () => {
   server = await serve(0);
   url = 'http://127.0.0.1:' + server.address().port;

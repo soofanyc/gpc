@@ -26,7 +26,7 @@ export class PanelControl extends LitElement {
     *::after {
       box-sizing: border-box;
     }
-    [hidden] {
+    [hidden], :host([hidden]) {
       display: none !important;
     }
     button,
@@ -81,7 +81,6 @@ export class PanelControl extends LitElement {
       color: var(--pc-muted);
       font-size: 0.9em;
     }
-    .heading button,
     .subtle {
       border: 0;
       background: transparent;
@@ -147,15 +146,7 @@ export class PanelControl extends LitElement {
     return label
       ? html`<div class="heading">
           <span>${label}</span>${showReset && onReset
-            ? html`<button
-                type="button"
-                ?disabled=${disabled}
-                aria-label=${label + '，跟随默认'}
-                title="跟随默认"
-                @click=${onReset}
-              >
-                ↶
-              </button>`
+            ? html`<gpc-reset .config=${{label, onReset, disabled}}></gpc-reset>`
             : nothing}
         </div>`
       : nothing;

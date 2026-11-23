@@ -13,9 +13,11 @@ npm start
 
 左侧可选七类控件，中间显示图或背景，右侧使用包里的实际控件。「当前配置值」可查看效果对应的值。在「按项配色」给「轨道交通」指定蓝色，只有这个扇区变色。切到「渐变色标」可以拖动色标，切到「填充图层」可以将纹理移到渐变之上。[实例代码](examples/gallery.js) · [设计说明](docs-design/color-fill.md) · [可独立打开的交互设计原稿](docs-design/paint-controls.html)
 
+[标签、提示与单项操作实例](http://127.0.0.1:43230/examples/inspector.html)包含八项控件。可在环图、双轴图、CSS 卡片之间切换字段示例，试用输入校验和单项还原。序列示例可以定位映射、移出和撤销。筛选示例按列显示或撤掉条件。[八项控件接入说明](docs/inspector.md)
+
 ## 在宿主中使用
 
-运行 `npm pack` 生成 `glacier-config-panel-controls-0.2.0.tgz`。将它放入宿主的 `vendor/`，执行 `npm install ./vendor/glacier-config-panel-controls-0.2.0.tgz`，一并提交包和宿主 lockfile。包里的浏览器模块包含 Lit 和控件样式。原生 DOM 入口直接登记自定义元素。React 入口使用宿主已有的 React 16.8 或以上版本。
+运行 `npm pack`，将生成的 tgz 放入宿主的 `vendor/`。用 `npm install ./vendor/<包文件名>` 安装实际版本，一并提交包和宿主 lockfile。包里的浏览器模块包含 Lit 和控件样式。原生 DOM 入口直接登记自定义元素。React 入口使用宿主已有的 React 16.8 或以上版本。
 
 ```js
 import '@glacier/config-panel-controls';

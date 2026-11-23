@@ -1,3 +1,4 @@
+import './inspector/index.js';
 import './color/color-input.js';
 import './color/basic.js';
 import './color/item-colors.js';

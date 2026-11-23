@@ -2,8 +2,10 @@ import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 
 await build({
-  entryPoints: ['src/index.js'],
-  outfile: 'dist/index.js',
+  entryPoints: { index: 'src/index.js', inspector: 'src/inspector/index.js' },
+  outdir: 'dist',
+  splitting: true,
+  chunkNames: 'shared',
   bundle: true,
   minify: true,
   format: 'esm',

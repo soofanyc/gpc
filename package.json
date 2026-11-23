@@ -1,14 +1,15 @@
 {
   "name": "@glacier/config-panel-controls",
-  "version": "0.2.0",
-  "description": "共享配置面板的颜色与填充控件",
+  "version": "0.3.0",
+  "description": "共享配置面板的颜色、填充、字段提示与单项操作控件",
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
+    "./inspector": "./dist/inspector.js",
     "./react": "./adapters/react.js"
   },
   "files": [
-    "dist/index.js",
+    "dist/*.js",
     "dist/licenses.txt",
     "adapters/",
     "README.md",

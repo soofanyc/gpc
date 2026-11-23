@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>标签、提示与单项操作 · 配置控件实例</title>
+    <link rel="stylesheet" href="/examples/gallery.css" />
+    <link rel="stylesheet" href="/examples/inspector.css" />
+  </head>
+  <body class="inspector">
+    <header>
+      <span class="brand" aria-hidden="true">☷</span>
+      <div>
+        <small>配置项组件库</small>
+        <h1>标签、提示与单项操作</h1>
+      </div>
+      <a class="gallery-link" href="/">颜色与填充 →</a>
+    </header>
+    <main>
+      <nav aria-label="选择原子控件">
+        <div id="menu"></div>
+        <select id="compact-menu" aria-label="选择原子控件"></select>
+      </nav>
+      <section class="example">
+        <div class="context">
+          <label for="host">宿主示例</label
+          ><select id="host">
+            <option value="ring">组件面板 · 环形图</option>
+            <option value="line">ECharts Canvas · 双轴图</option>
+            <option value="css">HTML/CSS Canvas · 卡片</option></select
+          ><span id="fixed-host" hidden></span>
+        </div>
+        <label class="context" id="feedback-mode" hidden
+          >提示示例<select id="mode">
+            <option value="edit">输入校验</option>
+            <option value="readonly">只读原因</option>
+          </select></label
+        >
+        <section class="specimen">
+          <div class="head">
+            <h2 id="heading"></h2>
+            <gpc-tag id="object"></gpc-tag>
+          </div>
+          <div id="demo"></div>
+        </section>
+        <output class="sr" id="announcement" aria-live="polite"></output>
+      </section>
+    </main>
+    <script type="module" src="/examples/inspector.js"></script>
+  </body>
+</html>
