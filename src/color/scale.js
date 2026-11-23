@@ -1,7 +1,36 @@
-import { html, nothing } from 'lit';
+import { css, html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { PanelControl, register } from '../shared.js';
-import './palette.js';
+
+/** Choose the low-to-high gradient for a continuous numeric scale. */
+class ScaleRamp extends PanelControl {
+  static styles = [
+    PanelControl.styles,
+    css`
+      .choices { display: grid; gap: 4px; }
+      .ramp { text-align: start; gap: 10px; }
+      .strip { width: 66px; height: 15px; flex: none; border-radius: 3px; }
+    `
+  ];
+  render() {
+    const { label, value = [], presets = [], onChange } = this.config;
+    const selected = presets.find(({ colors }) => colors.length === value.length &&
+      colors.every((color, i) => color.toLowerCase() === String(value[i]).toLowerCase()));
+    const strip = (colors) => html`<i class="strip" style=${'background:linear-gradient(to right,' + colors.join(',') + ')'}></i>`;
+    return html`<div class="column">
+      ${this.heading()}
+      <div class="choices" role="group" aria-label=${label}>
+        ${presets.map((preset) => html`<button type="button" class="row ramp" aria-pressed=${preset === selected}
+          @click=${() => onChange([...preset.colors])}>
+          ${strip(preset.colors)}<span class="fill">${preset.label}</span>
+          ${preset === selected ? html`<span aria-hidden="true">✓</span>` : nothing}
+        </button>`)}
+      </div>
+      ${!selected && value.length ? html`<div class="row">${strip(value)}当前色带</div>` : nothing}
+    </div>`;
+  }
+}
+register('gpc-scale-ramp', ScaleRamp);
 
 /** Continuous scale. With no color presets the host's original ramp is shown read-only. */
 class ColorScale extends PanelControl {
@@ -57,15 +86,14 @@ class ColorScale extends PanelControl {
     return html`<div class="column">
       ${this.heading()}
       ${presets?.length
-        ? html`<gpc-palette
+        ? html`<gpc-scale-ramp
             .config=${{
               label: '色阶配色',
               value: value.colors,
               presets,
-              ramp: true,
               onChange: (colors) => onChange({ ...value, colors }, 'colors')
             }}
-          ></gpc-palette>`
+          ></gpc-scale-ramp>`
         : html`<div class="row">
             <i
               style=${'width:80px;height:12px;border-radius:3px;background:linear-gradient(to right,' +

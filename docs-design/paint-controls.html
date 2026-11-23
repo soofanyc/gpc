@@ -2015,21 +2015,16 @@ html&gt;body{padding:0}&lt;/style&gt;
 #paint-controls-studio input[type=number]{appearance:textfield;-moz-appearance:textfield}
 #paint-controls-studio input[type=number]::-webkit-inner-spin-button{appearance:none}
 #paint-controls-studio .pt-rule{border:0;border-top:1px solid var(--pt-line);margin:0}
-#paint-controls-studio .pt-items,#paint-controls-studio .pt-palettes,#paint-controls-studio .pt-layers{display:grid;gap:4px}
-#paint-controls-studio .pt-item,#paint-controls-studio .pt-palette,#paint-controls-studio .pt-layer{min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--pt-line);padding:5px 7px;border-radius:6px}
-#paint-controls-studio .pt-item[data-selected=&quot;true&quot;],#paint-controls-studio .pt-palette[aria-pressed=&quot;true&quot;],#paint-controls-studio .pt-layer[data-selected=&quot;true&quot;]{border-color:var(--pt-accent);background:var(--pt-selected)}
+#paint-controls-studio .pt-items,#paint-controls-studio .pt-ramps,#paint-controls-studio .pt-layers{display:grid;gap:4px}
+#paint-controls-studio .pt-item,#paint-controls-studio .pt-ramp-choice,#paint-controls-studio .pt-layer{min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--pt-line);padding:5px 7px;border-radius:6px}
+#paint-controls-studio .pt-item[data-selected=&quot;true&quot;],#paint-controls-studio .pt-ramp-choice[aria-pressed=&quot;true&quot;],#paint-controls-studio .pt-layer[data-selected=&quot;true&quot;]{border-color:var(--pt-accent);background:var(--pt-selected)}
 #paint-controls-studio .pt-item-main,#paint-controls-studio .pt-layer-main{padding:2px 0;display:flex;align-items:center;gap:7px;text-align:left;flex:1;min-width:0;font-size:13px}
 #paint-controls-studio .pt-item-main small{display:block;font-size:11px;color:var(--pt-sub)}
-#paint-controls-studio .pt-palette{width:100%;text-align:left;min-height:37px;font-size:12px}
-#paint-controls-studio .pt-palette span:last-child{margin-left:auto}
-#paint-controls-studio .pt-strip{display:flex;width:67px;height:15px;overflow:hidden;border-radius:3px;flex:none}
-#paint-controls-studio .pt-strip i{height:100%;flex:1}
-#paint-controls-studio .pt-strip.pt-ramp{width:80px}
+#paint-controls-studio .pt-ramp-choice{width:100%;text-align:left;min-height:37px;font-size:12px}
+#paint-controls-studio .pt-ramp-choice span:last-child{margin-left:auto}
+#paint-controls-studio .pt-strip{display:flex;width:80px;height:15px;overflow:hidden;border-radius:3px;flex:none}
 #paint-controls-studio .pt-stop-strip{width:80px;height:15px;border-radius:3px;overflow:hidden;flex:none}
 #paint-controls-studio .pt-stop-strip i{display:block;height:100%}
-#paint-controls-studio .pt-edit-colors{display:flex;gap:5px;flex-wrap:wrap}
-#paint-controls-studio .pt-edit-colors button{padding:0;width:29px;height:28px;border-radius:5px;border:1px solid var(--pt-line)}
-#paint-controls-studio .pt-edit-colors button[aria-pressed=&quot;true&quot;]{outline:2px solid var(--pt-accent);outline-offset:1px}
 #paint-controls-studio .pt-icons{display:flex;align-items:center;gap:1px}
 #paint-controls-studio .pt-error{font-size:12px;color:var(--pt-error)}
 #paint-controls-studio [aria-invalid=true]{border-color:var(--pt-error)}
@@ -2087,7 +2082,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 @container paintstudio (max-width:850px){#paint-controls-studio .pt-layout{grid-template-columns:minmax(0,1fr) minmax(268px,42%)}#paint-controls-studio .pt-nav{grid-column:1/-1;padding:7px 16px;border:0;border-bottom:1px solid var(--pt-line)}#paint-controls-studio .pt-nav h2,#paint-controls-studio #pt-nav-list{display:none}#paint-controls-studio .pt-mobile-nav{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--pt-sub)}#paint-controls-studio .pt-mobile-nav select{max-width:220px;color:var(--pt-ink)}}
 @container paintstudio (min-width:581px) and (max-width:850px){#paint-controls-studio #pt-nav-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 4px}#paint-controls-studio .pt-mobile-nav,#paint-controls-studio .pt-navgroup{display:none}#paint-controls-studio .pt-navbutton{margin:0;padding:6px 8px}}
 @container paintstudio (max-width:580px){#paint-controls-studio .pt-layout{display:flex;flex-wrap:wrap}#paint-controls-studio .pt-layout&gt;*{width:100%}#paint-controls-studio .pt-stagehead{padding:8px 14px 0}#paint-controls-studio .pt-board{min-height:0;padding:10px 14px}#paint-controls-studio .pt-proofcard{max-width:380px;padding:12px 14px}#paint-controls-studio .pt-donutbody{display:grid;grid-template-columns:minmax(82px,1fr) minmax(110px,1.25fr);align-items:center;gap:7px}#paint-controls-studio .pt-ring{max-width:116px;margin:6px auto}#paint-controls-studio .pt-ringcenter b{font-size:19px}#paint-controls-studio .pt-legend-row{font-size:11px;padding:1px 3px;gap:4px}#paint-controls-studio .pt-chart{max-height:137px}#paint-controls-studio .pt-inspector{border:0;border-top:1px solid var(--pt-line);min-height:0;padding-bottom:16px}#paint-controls-studio .pt-inspector:has(.pt-picker:not([hidden])){min-height:510px}#paint-controls-studio .pt-top{min-height:55px;padding:8px 14px}#paint-controls-studio .pt-code summary{padding:6px 0}#paint-controls-studio .pt-heat{margin:8px 0}}
-@media(pointer:coarse){#paint-controls-studio .pt-icon,#paint-controls-studio .pt-paintbutton,#paint-controls-studio .pt-item-main,#paint-controls-studio .pt-layer-main,#paint-controls-studio .pt-palette,#paint-controls-studio .pt-plain,#paint-controls-studio .pt-primary,#paint-controls-studio .pt-textbutton,#paint-controls-studio .pt-segs button,#paint-controls-studio select{min-height:42px}#paint-controls-studio .pt-icon{min-width:35px}#paint-controls-studio .pt-pickfoot{flex-wrap:wrap}#paint-controls-studio .pt-swatch-choice{min-width:26px;min-height:26px}#paint-controls-studio input:not([type=range]):not([type=checkbox]){font-size:16px}#paint-controls-studio .pt-inspector:has(.pt-picker:not([hidden])){min-height:570px}}
+@media(pointer:coarse){#paint-controls-studio .pt-icon,#paint-controls-studio .pt-paintbutton,#paint-controls-studio .pt-item-main,#paint-controls-studio .pt-layer-main,#paint-controls-studio .pt-ramp-choice,#paint-controls-studio .pt-plain,#paint-controls-studio .pt-primary,#paint-controls-studio .pt-textbutton,#paint-controls-studio .pt-segs button,#paint-controls-studio select{min-height:42px}#paint-controls-studio .pt-icon{min-width:35px}#paint-controls-studio .pt-pickfoot{flex-wrap:wrap}#paint-controls-studio .pt-swatch-choice{min-width:26px;min-height:26px}#paint-controls-studio input:not([type=range]):not([type=checkbox]){font-size:16px}#paint-controls-studio .pt-inspector:has(.pt-picker:not([hidden])){min-height:570px}}
 @media(pointer:coarse){#paint-controls-studio .pt-colorbox .pt-paintbutton{height:42px;width:42px}#paint-controls-studio .pt-grip{width:30px}#paint-controls-studio .pt-pickfoot .pt-swatches{flex-basis:100%;gap:4px}#paint-controls-studio .pt-pickfoot .pt-swatch-choice{width:42px;height:42px;border:7px solid var(--pt-panel);outline:1px solid var(--pt-line);outline-offset:-6px}#paint-controls-studio .pt-pickfoot{justify-content:flex-end}#paint-controls-studio .pt-inspector:has(.pt-picker:not([hidden])){min-height:610px}}
 &lt;/style&gt;
 &lt;script&gt;
@@ -2097,16 +2092,12 @@ html&gt;body{padding:0}&lt;/style&gt;
   const nav = [
     [&#x27;color&#x27;,&#x27;单色输入&#x27;,&#x27;pipette&#x27;], [&#x27;items&#x27;,&#x27;按项配色&#x27;,&#x27;list-tree&#x27;],
     [&#x27;fill&#x27;,&#x27;填充方式&#x27;,&#x27;paint-bucket&#x27;], [&#x27;alpha&#x27;,&#x27;透明度&#x27;,&#x27;blend&#x27;],
-    [&#x27;palette&#x27;,&#x27;有序色板&#x27;,&#x27;swatch-book&#x27;], [&#x27;stops&#x27;,&#x27;渐变色标&#x27;,&#x27;sliders-horizontal&#x27;],
+    [&#x27;stops&#x27;,&#x27;渐变色标&#x27;,&#x27;sliders-horizontal&#x27;],
     [&#x27;scale&#x27;,&#x27;连续色阶&#x27;,&#x27;chart-no-axes-column-increasing&#x27;], [&#x27;layers&#x27;,&#x27;填充图层&#x27;,&#x27;layers-3&#x27;]
   ];
   const modes = [&#x27;轨道交通&#x27;,&#x27;地面公交&#x27;,&#x27;私家车&#x27;,&#x27;网约车&#x27;,&#x27;骑行步行&#x27;];
   const shares = [34.2,18.6,26.4,12.8,8.0];
-  const schemes = {
-    coast: [&#x27;青绿与琥珀&#x27;,[&#x27;#35877E&#x27;,&#x27;#AD690E&#x27;,&#x27;#6783BB&#x27;,&#x27;#AA77A4&#x27;,&#x27;#81A14F&#x27;,&#x27;#AE7064&#x27;]],
-    iris: [&#x27;靛蓝与紫藤&#x27;,[&#x27;#566DB1&#x27;,&#x27;#9961A9&#x27;,&#x27;#34847B&#x27;,&#x27;#B47933&#x27;,&#x27;#799747&#x27;,&#x27;#B56B79&#x27;]],
-    orchard: [&#x27;草绿与蓝&#x27;,[&#x27;#718C3F&#x27;,&#x27;#427EAD&#x27;,&#x27;#AE7041&#x27;,&#x27;#956C98&#x27;,&#x27;#388A78&#x27;]]
-  };
+  const originalColors = [&#x27;#00D4FF&#x27;,&#x27;#22E3A0&#x27;,&#x27;#FFB020&#x27;,&#x27;#9D8BFF&#x27;,&#x27;#4DA9FF&#x27;];
   const ramps = {
     teal:[&#x27;浅青 → 深青&#x27;,[&#x27;#EDF6F1&#x27;,&#x27;#99CFBC&#x27;,&#x27;#286F62&#x27;]],
     blue:[&#x27;浅蓝 → 靛蓝&#x27;,[&#x27;#EEF2FC&#x27;,&#x27;#A6B9E4&#x27;,&#x27;#475799&#x27;]],
@@ -2114,7 +2105,7 @@ html&gt;body{padding:0}&lt;/style&gt;
   };
   const base = {
     tab:&#x27;color&#x27;, single:&#x27;sector&#x27;, listScope:&#x27;category&#x27;, nativeSeries:&#x27;line&#x27;, fillTarget:&#x27;css&#x27;, alphaTarget:&#x27;css&#x27;, scaleTarget:&#x27;component&#x27;, stopFromFill:false,
-    current:0, paletteName:&#x27;coast&#x27;, colors:schemes.coast[1].slice(), overrides:{}, paletteIndex:0,
+    current:0, overrides:{},
     cssRaw:&#x27;var(--accent)&#x27;, line:&#x27;#FFB34A&#x27;, bar:null, area:&#x27;#35877E&#x27;, areaAlpha:58, areaMode:&#x27;gradient&#x27;,
     cssMode:&#x27;gradient&#x27;, geometry:&#x27;linear&#x27;, angle:125, centerX:35, centerY:30, radiusX:82, radiusY:95,
     stops:[{id:&#x27;s1&#x27;,at:0,raw:&#x27;#DAEEE0&#x27;},{id:&#x27;s2&#x27;,at:49,raw:&#x27;#56AB95&#x27;},{id:&#x27;s3&#x27;,at:100,raw:&#x27;#165662&#x27;}], stopId:&#x27;s2&#x27;,
@@ -2137,11 +2128,12 @@ html&gt;body{padding:0}&lt;/style&gt;
     const data = snapshot?.privateContent ?? snapshot;
     if(data?.schema!==schema || !data.state) return false;
     const s=data.state;
-    if(!nav.some(n=&gt;n[0]===s.tab) || !Array.isArray(s.colors) || !s.colors.length || !s.colors.every(v=&gt;/^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(v)) || !Array.isArray(s.stops) || s.stops.length&lt;2 || !s.stops.every(v=&gt;typeof v.raw===&#x27;string&#x27; &amp;&amp; Number.isFinite(v.at)) || !Array.isArray(s.layers) || !s.scales?.component || !s.scales?.native) return false;
-    state=Object.assign(clone(base),clone(s)); state.current=clamp(state.current|0,0,modes.length-1);
+    if(!Array.isArray(s.stops) || s.stops.length&lt;2 || !s.stops.every(v=&gt;typeof v.raw===&#x27;string&#x27; &amp;&amp; Number.isFinite(v.at)) || !Array.isArray(s.layers) || !s.scales?.component || !s.scales?.native) return false;
+    state=Object.assign(clone(base),Object.fromEntries(Object.entries(clone(s)).filter(([key])=&gt;Object.hasOwn(base,key))));
+    if(!nav.some(n=&gt;n[0]===state.tab))state.tab=base.tab;
+    state.current=clamp(state.current|0,0,modes.length-1);
     if(!byId(state.stops,state.stopId))state.stopId=state.stops[0].id;
     if(!byId(state.layers,state.layerId))state.layerId=state.layers[0]?.id??&#x27;&#x27;;
-    state.paletteIndex=clamp(state.paletteIndex|0,0,state.colors.length-1);
     return true;
   }
   const restored=restore(window.openai?.widgetState);
@@ -2209,8 +2201,7 @@ html&gt;body{padding:0}&lt;/style&gt;
   function raw(key,draft=true) {
     if(draft&amp;&amp;picker?.key===key)return picker.value.raw;
     const [kind,id]=key.split(&#x27;:&#x27;);
-    if(kind===&#x27;cat&#x27;)return state.overrides[modes[id]]??raw(&#x27;pal:&#x27;+(Number(id)%state.colors.length),draft);
-    if(kind===&#x27;pal&#x27;)return state.colors[id];
+    if(kind===&#x27;cat&#x27;)return state.overrides[modes[id]]??originalColors[id];
     if(kind===&#x27;stop&#x27;)return byId(state.stops,id)?.raw;
     if(kind===&#x27;layer&#x27;)return byId(state.layers,id)?.raw;
     return ({css:state.cssRaw,line:state.line,bar:state.bar,area:state.area,base:state.baseColor})[key];
@@ -2218,7 +2209,6 @@ html&gt;body{padding:0}&lt;/style&gt;
   function put(key,value) {
     const [kind,id]=key.split(&#x27;:&#x27;);
     if(kind===&#x27;cat&#x27;)state.overrides[modes[id]]=value;
-    else if(kind===&#x27;pal&#x27;){state.colors[id]=value;state.paletteName=&#x27;custom&#x27;;}
     else if(kind===&#x27;stop&#x27;)byId(state.stops,id).raw=value;
     else if(kind===&#x27;layer&#x27;)byId(state.layers,id).raw=value;
     else state[({css:&#x27;cssRaw&#x27;,base:&#x27;baseColor&#x27;})[key]||key]=value;
@@ -2246,7 +2236,6 @@ html&gt;body{padding:0}&lt;/style&gt;
   function target() {
     if(state.tab===&#x27;color&#x27;)return state.single;
     if(state.tab===&#x27;items&#x27;)return state.listScope===&#x27;series&#x27;?state.nativeSeries:&#x27;sector&#x27;;
-    if(state.tab===&#x27;palette&#x27;)return &#x27;sector&#x27;;
     if(state.tab===&#x27;fill&#x27;)return state.fillTarget===&#x27;css&#x27;?&#x27;cssFill&#x27;:&#x27;area&#x27;;
     if(state.tab===&#x27;alpha&#x27;)return state.alphaTarget===&#x27;css&#x27;?&#x27;css&#x27;:&#x27;area&#x27;;
     return ({stops:&#x27;gradient&#x27;,scale:&#x27;heat&#x27;,layers:&#x27;stack&#x27;})[state.tab];
@@ -2270,7 +2259,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     if(grad)return block(label,&#x27;&lt;div class=&quot;pt-row&quot;&gt;&lt;span class=&quot;pt-samplechip&quot;&gt;&lt;i style=&quot;background:&#x27;+nativeGradient+&#x27;&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;pt-hint&quot;&gt;原图渐变&lt;/span&gt;&lt;button type=&quot;button&quot; class=&quot;pt-plain&quot; data-pick=&quot;&#x27;+key+&#x27;&quot; data-pick-label=&quot;&#x27;+esc(label)+&#x27;&quot;&gt;改为单色&lt;/button&gt;&lt;/div&gt;&#x27;);
     return &#x27;&lt;div class=&quot;pt-block&quot;&gt;&lt;label for=&quot;pt-in-&#x27;+key.replace(&#x27;:&#x27;,&#x27;-&#x27;)+&#x27;&quot; class=&quot;pt-label&quot;&gt;&#x27;+esc(label)+&#x27;&lt;/label&gt;&lt;div class=&quot;pt-row&quot;&gt;&lt;div class=&quot;pt-colorbox&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;pt-paintbutton pt-checker&quot; data-pick=&quot;&#x27;+key+&#x27;&quot; data-pick-label=&quot;&#x27;+esc(label)+&#x27;&quot; aria-label=&quot;&#x27;+esc(label)+&#x27;取色&quot; aria-haspopup=&quot;dialog&quot;&gt;&lt;i style=&quot;background:&#x27;+esc(value)+&#x27;&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;input id=&quot;pt-in-&#x27;+key.replace(&#x27;:&#x27;,&#x27;-&#x27;)+&#x27;&quot; aria-label=&quot;&#x27;+esc(label)+&#x27;色值&quot; spellcheck=&quot;false&quot; maxlength=&quot;160&quot; data-color-input=&quot;&#x27;+key+&#x27;&quot; value=&quot;&#x27;+esc(value)+&#x27;&quot;&gt;&lt;/div&gt;&#x27;+(restoreable?iconButton(&#x27;reset-color&#x27;,&#x27;还原&#x27;+label,&#x27;rotate-ccw&#x27;,&#x27;data-key=&quot;&#x27;+key+&#x27;&quot; &#x27;+(canReset(key)?&#x27;&#x27;:&#x27;disabled&#x27;)):&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;div role=&quot;alert&quot; class=&quot;pt-error&quot; data-cerror=&quot;&#x27;+key+&#x27;&quot; hidden&gt;&lt;/div&gt;&lt;/div&gt;&#x27;;
   }
-  function strip(colors,ramp=false){return ramp?&#x27;&lt;span class=&quot;pt-strip pt-ramp&quot; style=&quot;background:linear-gradient(to right,&#x27;+colors.join(&#x27;,&#x27;)+&#x27;)&quot;&gt;&lt;/span&gt;&#x27;:&#x27;&lt;span class=&quot;pt-strip&quot;&gt;&#x27;+colors.map(c=&gt;&#x27;&lt;i style=&quot;background:&#x27;+esc(c)+&#x27;&quot;&gt;&lt;/i&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/span&gt;&#x27;;}
+  function strip(colors){return &#x27;&lt;span class=&quot;pt-strip&quot; style=&quot;background:linear-gradient(to right,&#x27;+colors.join(&#x27;,&#x27;)+&#x27;)&quot;&gt;&lt;/span&gt;&#x27;;}
   const buttons=(pairs)=&gt;&#x27;&lt;div class=&quot;pt-row&quot;&gt;&#x27;+pairs.join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;;
   const action=(key,text,name=&#x27;&#x27;)=&gt;&#x27;&lt;button type=&quot;button&quot; class=&quot;pt-plain&quot; data-action=&quot;&#x27;+key+&#x27;&quot;&gt;&#x27;+(name?icon(name):&#x27;&#x27;)+esc(text)+&#x27;&lt;/button&gt;&#x27;;
   const textureCache=new Map();
@@ -2300,7 +2289,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     if(t===&#x27;bar&#x27;)return {itemStyle:{color:raw(&#x27;bar&#x27;)||defaultNativeGradient}};
     if(t===&#x27;heat&#x27;){const {min,max,show}=activeScale();return {visualMap:{min,max,show,...(state.scaleTarget===&#x27;component&#x27;?{inRange:{color:currentRamp()}}:{})}};}
     const items={...state.overrides};if(picker?.key.startsWith(&#x27;cat:&#x27;)&amp;&amp;picker.value.raw!==picker.initial)items[modes[picker.key.split(&#x27;:&#x27;)[1]]]=picker.value.raw;
-    return {color:state.colors.map((c,i)=&gt;raw(&#x27;pal:&#x27;+i)),itemColors:items};
+    return {itemColors:items};
   }
   function geometryFields() {
     let out=seg(&#x27;渐变类型&#x27;,&#x27;geometry&#x27;,state.geometry,[[&#x27;linear&#x27;,&#x27;线性&#x27;],[&#x27;radial&#x27;,&#x27;径向&#x27;]]);
@@ -2318,17 +2307,12 @@ html&gt;body{padding:0}&lt;/style&gt;
     }
     return group+&#x27;&lt;div class=&quot;pt-items&quot;&gt;&#x27;+modes.map((name,i)=&gt;{
       const own=Object.hasOwn(state.overrides,name),val=raw(&#x27;cat:&#x27;+i);
-      return &#x27;&lt;div class=&quot;pt-item&quot; data-selected=&quot;&#x27;+(i===state.current)+&#x27;&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;pt-item-main&quot; data-action=&quot;item&quot; data-index=&quot;&#x27;+i+&#x27;&quot; aria-pressed=&quot;&#x27;+(i===state.current)+&#x27;&quot;&gt;&lt;span class=&quot;pt-itemchip pt-checker&quot;&gt;&lt;i style=&quot;background:&#x27;+esc(val)+&#x27;&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span&gt;&#x27;+name+&#x27;&lt;/span&gt;&lt;/button&gt;&lt;span class=&quot;pt-hint&quot;&gt;&#x27;+(own?&#x27;单项设置&#x27;:&#x27;跟随色板&#x27;)+&#x27;&lt;/span&gt;&lt;/div&gt;&#x27;;
+      return &#x27;&lt;div class=&quot;pt-item&quot; data-selected=&quot;&#x27;+(i===state.current)+&#x27;&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;pt-item-main&quot; data-action=&quot;item&quot; data-index=&quot;&#x27;+i+&#x27;&quot; aria-pressed=&quot;&#x27;+(i===state.current)+&#x27;&quot;&gt;&lt;span class=&quot;pt-itemchip pt-checker&quot;&gt;&lt;i style=&quot;background:&#x27;+esc(val)+&#x27;&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span&gt;&#x27;+name+&#x27;&lt;/span&gt;&lt;/button&gt;&lt;span class=&quot;pt-hint&quot;&gt;&#x27;+(own?&#x27;单项设置&#x27;:&#x27;图表原色&#x27;)+&#x27;&lt;/span&gt;&lt;/div&gt;&#x27;;
     }).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+colorField(modes[state.current],&#x27;cat:&#x27;+state.current);
   }
-  function palettes(scale=false) {
-    const source=scale?ramps:schemes,chosen=scale?activeScale().preset:state.paletteName;
-    return block(scale?&#x27;色阶配色&#x27;:&#x27;预设色板&#x27;,&#x27;&lt;div class=&quot;pt-palettes&quot;&gt;&#x27;+Object.entries(source).map(([id,[name,colors]])=&gt;&#x27;&lt;button type=&quot;button&quot; class=&quot;pt-palette&quot; data-action=&quot;&#x27;+(scale?&#x27;ramp&#x27;:&#x27;palette&#x27;)+&#x27;&quot; data-key=&quot;&#x27;+id+&#x27;&quot; aria-pressed=&quot;&#x27;+(id===chosen)+&#x27;&quot;&gt;&#x27;+strip(colors,scale)+&#x27;&lt;span&gt;&#x27;+name+&#x27;&lt;/span&gt;&#x27;+(id===chosen?icon(&#x27;check&#x27;):&#x27;&#x27;)+&#x27;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;);
-  }
-  function paletteControls() {
-    const index=state.paletteIndex;
-    const chips=state.colors.map((c,i)=&gt;&#x27;&lt;button type=&quot;button&quot; data-action=&quot;palette-index&quot; data-index=&quot;&#x27;+i+&#x27;&quot; style=&quot;background:&#x27;+esc(raw(&#x27;pal:&#x27;+i))+&#x27;&quot; aria-label=&quot;选择色板第 &#x27;+(i+1)+&#x27; 色&quot; aria-pressed=&quot;&#x27;+(i===index)+&#x27;&quot;&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;);
-    return palettes()+&#x27;&lt;hr class=&quot;pt-rule&quot;&gt;&#x27;+block(&#x27;色板顺序&#x27;,&#x27;&lt;div class=&quot;pt-edit-colors&quot;&gt;&#x27;+chips+&#x27;&lt;/div&gt;&#x27;)+colorField(&#x27;第 &#x27;+(index+1)+&#x27; 色&#x27;,&#x27;pal:&#x27;+index,false)+&#x27;&lt;div class=&quot;pt-row pt-spread&quot;&gt;&#x27;+action(&#x27;add-color&#x27;,&#x27;添加颜色&#x27;,&#x27;plus&#x27;)+&#x27;&lt;div class=&quot;pt-icons&quot;&gt;&#x27;+iconButton(&#x27;color-up&#x27;,&#x27;将选中色向前移&#x27;,&#x27;arrow-left&#x27;,index===0?&#x27;disabled&#x27;:&#x27;&#x27;)+iconButton(&#x27;color-down&#x27;,&#x27;将选中色向后移&#x27;,&#x27;arrow-right&#x27;,index===state.colors.length-1?&#x27;disabled&#x27;:&#x27;&#x27;)+iconButton(&#x27;drop-color&#x27;,&#x27;删除选中色&#x27;,&#x27;trash-2&#x27;,state.colors.length&lt;=1?&#x27;disabled&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;/div&gt;&#x27;;
+  function rampChoices() {
+    const chosen=activeScale().preset;
+    return block(&#x27;色阶配色&#x27;,&#x27;&lt;div class=&quot;pt-ramps&quot;&gt;&#x27;+Object.entries(ramps).map(([id,[name,colors]])=&gt;&#x27;&lt;button type=&quot;button&quot; class=&quot;pt-ramp-choice&quot; data-action=&quot;ramp&quot; data-key=&quot;&#x27;+id+&#x27;&quot; aria-pressed=&quot;&#x27;+(id===chosen)+&#x27;&quot;&gt;&#x27;+strip(colors)+&#x27;&lt;span&gt;&#x27;+name+&#x27;&lt;/span&gt;&#x27;+(id===chosen?icon(&#x27;check&#x27;):&#x27;&#x27;)+&#x27;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;);
   }
   function stopControls() {
     const s=activeStop(),ordered=sortedStops();
@@ -2337,7 +2321,7 @@ html&gt;body{padding:0}&lt;/style&gt;
   }
   function scaleControls() {
     const sc=activeScale(), isNative=state.scaleTarget===&#x27;native&#x27;;
-    return select(&#x27;应用位置&#x27;,&#x27;scaleTarget&#x27;,state.scaleTarget,[[&#x27;component&#x27;,&#x27;公共外观 · 热力图&#x27;],[&#x27;native&#x27;,&#x27;ECharts 原图 · 热力图&#x27;]])+(isNative?block(&#x27;原图色组&#x27;,&#x27;&lt;div class=&quot;pt-row&quot;&gt;&#x27;+strip(currentRamp(),true)+&#x27;&lt;span class=&quot;pt-hint&quot;&gt;由原图提供&lt;/span&gt;&lt;/div&gt;&#x27;):palettes(true))+&#x27;&lt;div class=&quot;pt-two&quot;&gt;&#x27;+number(&#x27;最小值&#x27;,&#x27;scaleMin&#x27;,sc.min,null,null)+number(&#x27;最大值&#x27;,&#x27;scaleMax&#x27;,sc.max,null,null)+&#x27;&lt;/div&gt;&lt;div class=&quot;pt-error&quot; id=&quot;pt-range-error&quot; role=&quot;alert&quot; hidden&gt;&lt;/div&gt;&lt;label class=&quot;pt-switch&quot;&gt;显示色尺&lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; data-check=&quot;scaleShow&quot;&#x27;+(sc.show?&#x27; checked&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;/label&gt;&#x27;;
+    return select(&#x27;应用位置&#x27;,&#x27;scaleTarget&#x27;,state.scaleTarget,[[&#x27;component&#x27;,&#x27;公共外观 · 热力图&#x27;],[&#x27;native&#x27;,&#x27;ECharts 原图 · 热力图&#x27;]])+(isNative?block(&#x27;原图色组&#x27;,&#x27;&lt;div class=&quot;pt-row&quot;&gt;&#x27;+strip(currentRamp())+&#x27;&lt;span class=&quot;pt-hint&quot;&gt;由原图提供&lt;/span&gt;&lt;/div&gt;&#x27;):rampChoices())+&#x27;&lt;div class=&quot;pt-two&quot;&gt;&#x27;+number(&#x27;最小值&#x27;,&#x27;scaleMin&#x27;,sc.min,null,null)+number(&#x27;最大值&#x27;,&#x27;scaleMax&#x27;,sc.max,null,null)+&#x27;&lt;/div&gt;&lt;div class=&quot;pt-error&quot; id=&quot;pt-range-error&quot; role=&quot;alert&quot; hidden&gt;&lt;/div&gt;&lt;label class=&quot;pt-switch&quot;&gt;显示色尺&lt;input type=&quot;checkbox&quot; role=&quot;switch&quot; data-check=&quot;scaleShow&quot;&#x27;+(sc.show?&#x27; checked&#x27;:&#x27;&#x27;)+&#x27;&gt;&lt;/label&gt;&#x27;;
   }
   function layerControls() {
     const active=activeLayer();
@@ -2353,10 +2337,9 @@ html&gt;body{padding:0}&lt;/style&gt;
   function controlsHTML() {
     if(state.tab===&#x27;color&#x27;){
       const t=state.single,k=t===&#x27;sector&#x27;?&#x27;cat:&#x27;+state.current:t,lab=t===&#x27;sector&#x27;?modes[state.current]:({css:&#x27;卡片背景&#x27;,line:&#x27;转化率线条&#x27;,bar:&#x27;柱面颜色&#x27;})[t];
-      return select(&#x27;应用位置&#x27;,&#x27;single&#x27;,t,[[&#x27;sector&#x27;,&#x27;分类占比 · &#x27;+modes[state.current]],[&#x27;css&#x27;,&#x27;HTML/CSS · 卡片背景&#x27;],[&#x27;line&#x27;,&#x27;ECharts · 转化率折线&#x27;],[&#x27;bar&#x27;,&#x27;ECharts · 原图渐变柱面&#x27;]])+colorField(lab,k)+(t===&#x27;css&#x27;?slider(&#x27;颜色不透明度&#x27;,&#x27;cssAlpha&#x27;,color(state.cssRaw).alpha):&#x27;&#x27;)+&#x27;&lt;p class=&quot;pt-hint&quot;&gt;&#x27;+(t===&#x27;sector&#x27;?(canReset(k)?&#x27;颜色来源 · 单项设置&#x27;:&#x27;颜色来源 · 默认色板&#x27;):t===&#x27;css&#x27;?&#x27;支持 CSS 色值与主题变量&#x27;:t===&#x27;bar&#x27;&amp;&amp;!state.bar?&#x27;原渐变保留到确认替换为单色。&#x27;:&#x27;原图色值 · HEX&#x27;)+&#x27;&lt;/p&gt;&#x27;;
+      return select(&#x27;应用位置&#x27;,&#x27;single&#x27;,t,[[&#x27;sector&#x27;,&#x27;分类占比 · &#x27;+modes[state.current]],[&#x27;css&#x27;,&#x27;HTML/CSS · 卡片背景&#x27;],[&#x27;line&#x27;,&#x27;ECharts · 转化率折线&#x27;],[&#x27;bar&#x27;,&#x27;ECharts · 原图渐变柱面&#x27;]])+colorField(lab,k)+(t===&#x27;css&#x27;?slider(&#x27;颜色不透明度&#x27;,&#x27;cssAlpha&#x27;,color(state.cssRaw).alpha):&#x27;&#x27;)+&#x27;&lt;p class=&quot;pt-hint&quot;&gt;&#x27;+(t===&#x27;sector&#x27;?(canReset(k)?&#x27;颜色来源 · 单项设置&#x27;:&#x27;颜色来源 · 图表原色&#x27;):t===&#x27;css&#x27;?&#x27;支持 CSS 色值与主题变量&#x27;:t===&#x27;bar&#x27;&amp;&amp;!state.bar?&#x27;原渐变保留到确认替换为单色。&#x27;:&#x27;原图色值 · HEX&#x27;)+&#x27;&lt;/p&gt;&#x27;;
     }
     if(state.tab===&#x27;items&#x27;)return listItems();
-    if(state.tab===&#x27;palette&#x27;)return paletteControls();
     if(state.tab===&#x27;fill&#x27;) {
       const css=state.fillTarget===&#x27;css&#x27;,v=css?state.cssMode:state.areaMode;
       let out=select(&#x27;应用位置&#x27;,&#x27;fillTarget&#x27;,state.fillTarget,[[&#x27;css&#x27;,&#x27;HTML/CSS · 卡片背景&#x27;],[&#x27;area&#x27;,&#x27;统计图 · 面积填充&#x27;]])+seg(&#x27;填充方式&#x27;,css?&#x27;cssMode&#x27;:&#x27;areaMode&#x27;,v,[[&#x27;solid&#x27;,&#x27;纯色&#x27;],[&#x27;gradient&#x27;,&#x27;渐变&#x27;]]);
@@ -2618,10 +2601,6 @@ html&gt;body{padding:0}&lt;/style&gt;
     }
     const series=controls.querySelector(&#x27;[data-action=&quot;native-series&quot;][data-key=&quot;&#x27;+key+&#x27;&quot;] .pt-itemchip i&#x27;);
     if(series)series.style.background=parsed.raw;
-    if(kind===&#x27;pal&#x27;){
-      controls.querySelector(&#x27;[data-action=&quot;palette-index&quot;][data-index=&quot;&#x27;+id+&#x27;&quot;]&#x27;).style.background=parsed.raw;
-      for(const b of controls.querySelectorAll(&#x27;[data-action=&quot;palette&quot;]&#x27;)){b.setAttribute(&#x27;aria-pressed&#x27;,&#x27;false&#x27;);b.querySelector(&#x27;[data-lucide=&quot;check&quot;]&#x27;)?.remove();}
-    }
     if(kind===&#x27;stop&#x27;)updateStopUI();
     const alphaKey=kind===&#x27;stop&#x27;?&#x27;stopAlpha&#x27;:kind===&#x27;css&#x27;?&#x27;cssAlpha&#x27;:null;
     if(alphaKey)for(const node of controls.querySelectorAll(&#x27;[data-num=&quot;&#x27;+alphaKey+&#x27;&quot;],[data-slide=&quot;&#x27;+alphaKey+&#x27;&quot;]&#x27;))node.value=parsed.alpha;
@@ -2688,13 +2667,8 @@ html&gt;body{padding:0}&lt;/style&gt;
     closePicker(false);const key=b.dataset.key,index=Number(b.dataset.index),layer=activeLayer();
     if(action===&#x27;item&#x27;)state.current=index;
     else if(action===&#x27;native-series&#x27;)state.nativeSeries=key;
-    else if(action===&#x27;palette&#x27;){state.colors=schemes[key][1].slice();state.paletteName=key;state.paletteIndex=0;}
     else if(action===&#x27;ramp&#x27;)activeScale().preset=key;
     else if(action===&#x27;reset-color&#x27;)resetColor(key);
-    else if(action===&#x27;palette-index&#x27;)state.paletteIndex=index;
-    else if(action===&#x27;add-color&#x27;){state.colors.splice(state.paletteIndex+1,0,&#x27;#568FE0&#x27;);state.paletteIndex++;state.paletteName=&#x27;custom&#x27;;}
-    else if(action===&#x27;drop-color&#x27;&amp;&amp;state.colors.length&gt;1){state.colors.splice(state.paletteIndex,1);state.paletteIndex=Math.min(state.paletteIndex,state.colors.length-1);state.paletteName=&#x27;custom&#x27;;}
-    else if(action===&#x27;color-up&#x27;||action===&#x27;color-down&#x27;){const to=state.paletteIndex+(action===&#x27;color-up&#x27;?-1:1);move(state.colors,state.paletteIndex,to);state.paletteIndex=clamp(to,0,state.colors.length-1);state.paletteName=&#x27;custom&#x27;;}
     else if(action===&#x27;open-stops&#x27;){navigate(&#x27;stops&#x27;,true);return;}
     else if(action===&#x27;return-fill&#x27;){navigate(&#x27;fill&#x27;);return;}
     else if(action===&#x27;add-stop&#x27;)addStop();
@@ -2707,7 +2681,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     const next=action===&#x27;item&#x27;?controls.querySelector(&#x27;[data-action=&quot;item&quot;][data-index=&quot;&#x27;+index+&#x27;&quot;]&#x27;):null;
     if(next)next.focus({preventScroll:true});
   });
-  $(&#x27;#pt-nav-list&#x27;).innerHTML=nav.map(([id,name,i],k)=&gt;(k===5?&#x27;&lt;hr class=&quot;pt-navgroup&quot;&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;button type=&quot;button&quot; data-view=&quot;&#x27;+id+&#x27;&quot; class=&quot;pt-navbutton&quot;&gt;&#x27;+icon(i)+&#x27;&lt;span&gt;&#x27;+name+&#x27;&lt;/span&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;);
+  $(&#x27;#pt-nav-list&#x27;).innerHTML=nav.map(([id,name,i])=&gt;(id===&#x27;stops&#x27;?&#x27;&lt;hr class=&quot;pt-navgroup&quot;&gt;&#x27;:&#x27;&#x27;)+&#x27;&lt;button type=&quot;button&quot; data-view=&quot;&#x27;+id+&#x27;&quot; class=&quot;pt-navbutton&quot;&gt;&#x27;+icon(i)+&#x27;&lt;span&gt;&#x27;+name+&#x27;&lt;/span&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;);
   $(&#x27;#pt-nav-select&#x27;).innerHTML=nav.map(([id,name])=&gt;opt(id,name,state.tab)).join(&#x27;&#x27;);
   $(&#x27;#pt-nav-select&#x27;).addEventListener(&#x27;change&#x27;,e=&gt;navigate(e.target.value));
   $(&#x27;#pt-code&#x27;).open=!!state.codeOpen;

@@ -1,12 +1,11 @@
-import { categoricalPresets, continuousPresets, readColor, withAlpha } from '../dist/index.js';
-import { names, paint, layerPaint, barPreview } from './previews.js';
+import { continuousPresets, readColor, withAlpha } from '../dist/index.js';
+import { categoryColor, names, paint, layerPaint, barPreview } from './previews.js';
 
 const tabs = {
   color: '单色输入',
   items: '按项配色',
   fill: '填充方式',
   opacity: '透明度',
-  palette: '有序色板',
   stops: '渐变色标',
   scale: '连续色阶',
   layers: '填充图层'
@@ -45,7 +44,6 @@ const initial = {
   fillHost: 'css',
   alphaHost: 'css',
   focus: names[0],
-  colors: [...categoricalPresets[0].colors],
   overrides: {},
   line: '#ffb34a',
   bar: null,
@@ -76,6 +74,7 @@ const storage = 'glacier:config-panel-controls:examples:1';
 let saved;
 try {
   saved = JSON.parse(localStorage.getItem(storage));
+  if (saved) delete saved.colors;
 } catch {}
 const state = Object.assign(structuredClone(initial), saved);
 if (!Object.hasOwn(tabs, state.tab)) state.tab = 'color';
@@ -86,7 +85,6 @@ let display = [];
 function target(s) {
   if (s.tab === 'color') return s.single;
   if (s.tab === 'items') return s.items === 'sector' ? 'sector' : s.series;
-  if (s.tab === 'palette') return 'sector';
   if (s.tab === 'fill') return s.fillHost === 'area' ? 'area' : s.cssMode === 'gradient' ? 'fill' : 'css';
   if (s.tab === 'stops') return 'fill';
   if (s.tab === 'opacity') return s.alphaHost;
@@ -169,7 +167,6 @@ function field(key, label, format = 'hex', extra = {}) {
     ...extra
   });
 }
-const categoryColor = (id) => state.overrides[id] ?? state.colors[names.indexOf(id) % state.colors.length];
 function categories(id, value) {
   const overrides = { ...state.overrides };
   if (value === undefined) delete overrides[id];
@@ -187,7 +184,7 @@ function single() {
     const id = state.focus;
     control('gpc-color', 'cat:' + id, {
       label: id,
-      value: categoryColor(id),
+      value: categoryColor(id, state.overrides),
       onChange: (v) => update({ overrides: categories(id, v) }),
       onPreview: (v) => preview({ overrides: categories(id, v) }),
       onReset: Object.hasOwn(state.overrides, id) ? () => update({ overrides: categories(id) }) : undefined
@@ -212,7 +209,7 @@ function items() {
       items: names.map((id) => ({
         id,
         label: id,
-        color: categoryColor(id),
+        color: categoryColor(id, state.overrides),
         overridden: Object.hasOwn(state.overrides, id)
       })),
       selectedId: state.focus,
@@ -402,16 +399,6 @@ const builders = {
       field('areaColor', '面积主色');
       areaOpacity();
     }
-  },
-  palette() {
-    control('gpc-palette', 'ordered', {
-      label: '有序色板',
-      value: state.colors,
-      presets: categoricalPresets,
-      editable: true,
-      onChange: (colors) => update({ colors }),
-      onPreview: (colors) => preview({ colors })
-    });
   },
   stops() {
     if (fromFill) action('返回填充方式', () => navigate('fill'));

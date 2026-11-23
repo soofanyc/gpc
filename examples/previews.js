@@ -3,7 +3,11 @@ const create = (tag, text) => {
   if (text != null) el.textContent = text;
   return el;
 };
-export const names = ['轨道交通', '地面公交', '私家车', '网约车', '骑行步行'];
+const originalColors = { 轨道交通: '#00d4ff', 地面公交: '#22e3a0', 私家车: '#ffb020', 网约车: '#9d8bff', 骑行步行: '#4da9ff' };
+export const names = Object.keys(originalColors);
+export function categoryColor(name, overrides) {
+  return overrides[name] ?? originalColors[name];
+}
 const shares = [34.2, 18.6, 26.4, 12.8, 8.0];
 const rates = [74, 37, 63, 71, 44, 65, 66, 55, 41, 23, 62, 59],
   counts = [62, 126, 100, 126, 48, 139, 124, 36, 78, 57, 138, 50];
@@ -48,8 +52,6 @@ export const nativeGradient = {
   ]
 };
 export const barPreview = 'linear-gradient(to right,#58b4c4,#5563a7)';
-const hue = (s, i) =>
-  Object.hasOwn(s.overrides, names[i]) ? s.overrides[names[i]] : s.colors[i % s.colors.length];
 function legend(labels, colors, values, selected) {
   const box = create('div');
   box.className = 'legend';
@@ -82,7 +84,7 @@ function ring(s) {
   el.className = 'donut';
   holder.className = 'plot';
   middle.className = 'center';
-  const colors = names.map((_, i) => hue(s, i));
+  const colors = names.map((name) => categoryColor(name, s.overrides));
   const c = graph(canvas, 320, 173);
   let angle = -Math.PI / 2;
   shares.forEach((v, i) => {
@@ -223,7 +225,7 @@ export function paint(s, target) {
     kind = '杭州交通';
     title = '出行方式结构';
     body = ring(s);
-    config = { color: s.colors, itemColors: s.overrides };
+    config = { itemColors: s.overrides };
   } else if (['area', 'line', 'bar'].includes(target)) {
     const area = target === 'area';
     source = area ? 'ECharts 组件' : 'ECharts Canvas';

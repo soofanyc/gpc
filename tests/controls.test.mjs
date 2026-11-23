@@ -21,8 +21,7 @@ test('实例保留分类覆盖，色标与图层按用户指定的顺序生成�
     const rail = page.getByRole('textbox', { name: '轨道交通', exact: true });
     await rail.fill('#3570aa');
     await rail.press('Enter');
-    await nav('有序色板');
-    await page.getByRole('button', { name: '靛蓝与紫藤' }).click();
+    await page.reload();
     assert.deepEqual(JSON.parse(await current()).itemColors, { 轨道交通: '#3570aa' });
     await nav('渐变色标');
     await page.getByRole('button', { name: '添加色标' }).click();
