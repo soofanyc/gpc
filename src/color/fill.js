@@ -198,7 +198,7 @@ class Fill extends PanelControl {
           ${this.comparison(baseColor,baseOpacity,true)}${this.comparison(color,opacity,false)}
         </div></div>` : nothing}
       <div class="column level"><div class="heading"><strong>整体不透明度</strong>
-        <span>${state.opacity===undefined?html`<span class="muted">跟随画法</span>`:nothing}
+        <span>${state.opacity===undefined?html`<span class="muted">默认</span>`:nothing}
           <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${state.opacity===undefined}
             @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
         <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,
