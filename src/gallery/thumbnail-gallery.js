@@ -338,7 +338,7 @@ export class ThumbnailGallery extends PanelControl {
             class="trigger"
             aria-haspopup="dialog"
             aria-expanded=${String(!!this.opened)}
-            aria-label=${this.action + label}
+            aria-label=${item ? this.action + label + '，当前为' + item.label : this.action + label}
             ?disabled=${disabled}
             @click=${this.open}
           >

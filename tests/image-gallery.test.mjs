@@ -87,6 +87,15 @@ test('背景缩放、定位和平铺可独立设置，点选十二种画法立�
     assert.equal(await layer('backgroundSize'), '96px auto');
     await width.press('Enter');
     assert.equal(await layer('backgroundSize'), '96px auto');
+    await width.fill('120p');
+    await width.press('Enter');
+    assert.equal(await width.inputValue(), '120p');
+    assert.equal(await width.getAttribute('aria-invalid'), 'true');
+    await page.getByRole('alert').filter({ hasText: '宽高可以用像素、百分比或 auto' }).waitFor();
+    assert.equal(await layer('backgroundSize'), '96px auto');
+    await width.press('Escape');
+    assert.equal(await width.inputValue(), '96px');
+    assert.equal(await width.getAttribute('aria-invalid'), 'false');
     await page.getByRole('button', { name: '右下', exact: true }).click();
     const x = page.getByRole('spinbutton', { name: '位置 X' });
     await x.fill('12');
@@ -122,6 +131,7 @@ test('背景缩放、定位和平铺可独立设置，点选十二种画法立�
       if (index) await open.click();
       await dialog.getByRole('button', { name, exact: true }).click();
       assert.equal(await dialog.count(), 0);
+      assert.ok(await page.getByRole('button', { name: '切换图表类型，当前为' + name, exact: true }).isVisible());
       assert.equal(await page.locator('#chart').getAttribute('aria-label'), '月度渠道订单，' + name);
       assert.ok((await page.locator('#chart svg path').count()) > 0);
     }

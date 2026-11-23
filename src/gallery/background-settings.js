@@ -13,13 +13,19 @@ const scaleModes = {
 };
 const repeats = { 'no-repeat': '不重复', 'repeat-x': '横向', 'repeat-y': '纵向', repeat: '双向' };
 const anchorNames = ['左上', '顶部居中', '右上', '左侧居中', '居中', '右侧居中', '左下', '底部居中', '右下'];
+const dimension = /^(?:auto|(?:\d+(?:\.\d+)?|\.\d+)(?:px|%))$/i;
 
 function dimensions(value) {
   const pieces = value.trim().split(/\s+/);
-  return pieces.length <= 2 &&
-    pieces.every((piece) => /^(?:auto|(?:\d+(?:\.\d+)?|\.\d+)(?:px|%))$/i.test(piece))
+  return pieces.length <= 2 && pieces.every((piece) => dimension.test(piece))
     ? [pieces[0], pieces[1] ?? 'auto']
     : null;
+}
+function inputDimension(text) {
+  const value = text.trim().toLowerCase();
+  if (dimension.test(value)) return value;
+  const pixels = value + 'px';
+  return dimension.test(pixels) ? pixels : null;
 }
 function positionPair(value) {
   const parts = value.trim().toLowerCase().split(/\s+/);
@@ -42,7 +48,6 @@ function positionPair(value) {
  * transient value while typing. A new scope selects another layer.
  */
 class BackgroundSettings extends PanelControl {
-  static properties = { error: { state: true } };
   static styles = [
     PanelControl.styles,
     css`
@@ -133,15 +138,11 @@ class BackgroundSettings extends PanelControl {
 
   willUpdate(changes) {
     const previous = changes.get('config');
-    if (!previous || previous.scope !== this.config.scope) {
-      this.lastSize = '160px auto';
-      this.error = '';
-    }
+    if (!previous || previous.scope !== this.config.scope) this.lastSize = '160px auto';
     const size = this.config.value?.size;
     if (size && !Object.hasOwn(scaleModes, size)) this.lastSize = size;
   }
   set(field, value) {
-    this.error = '';
     if (!this.config.disabled && value !== this.config.value?.[field])
       this.config.onChange?.({ ...this.config.value, [field]: value }, field);
   }
@@ -155,29 +156,19 @@ class BackgroundSettings extends PanelControl {
         label,
         value: current,
         disabled: this.config.disabled,
-        onChange: (value) => {
-          if (value && !value.includes(',') && CSS.supports('background-' + field, value))
-            this.set(field, value);
-          else this.error = '请输入有效的单层背景 CSS 值。';
-        }
+        validate: (value) => value && !value.includes(',') && CSS.supports('background-' + field, value)
+          ? '' : '请输入有效的单层背景 CSS 值。',
+        onChange: (value) => this.set(field, value)
       }}
     ></gpc-text>`;
   }
   sizes(size) {
     const pair = dimensions(size);
     if (!pair) return this.raw('size', '自定义缩放', size);
-    const edit = (i, next, commit) => {
-      const unit = next.trim().toLowerCase();
-      const normalized = /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(unit) ? unit + 'px' : unit;
-      if (!normalized || /\s/.test(normalized) || !dimensions(normalized)) {
-        if (commit) this.error = '宽高可以用像素、百分比或 auto。';
-        this.preview('size', size);
-        return;
-      }
-      const nextSize = [...pair];
-      nextSize[i] = normalized;
-      if (commit) this.set('size', nextSize.join(' '));
-      else this.preview('size', normalized === pair[i] ? size : nextSize.join(' '));
+    const nextSize = (i, text) => {
+      const value = inputDimension(text);
+      if (!value || value === pair[i]) return size;
+      return i === 0 ? value + ' ' + pair[1] : pair[0] + ' ' + value;
     };
     return html`<div class="dimensions">
       ${pair.map(
@@ -190,8 +181,9 @@ class BackgroundSettings extends PanelControl {
                 label: i ? '图片高度' : '图片宽度',
                 value,
                 disabled: this.config.disabled,
-                onPreview: (next) => edit(i, next, false),
-                onChange: (next) => edit(i, next, true)
+                validate: (text) => inputDimension(text) ? '' : '宽高可以用像素、百分比或 auto。',
+                onPreview: (text) => this.preview('size', nextSize(i, text)),
+                onChange: (text) => this.set('size', nextSize(i, text))
               }}
             ></gpc-text>
           </div>`
@@ -284,7 +276,6 @@ class BackgroundSettings extends PanelControl {
             ${Object.hasOwn(repeats, repeat) ? nothing : this.raw('repeat', '自定义平铺', repeat)}
           </div>
         </div>
-        ${this.error ? html`<div class="error" role="alert">${this.error}</div>` : nothing}
       </div>`
     );
   }
