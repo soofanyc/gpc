@@ -1,0 +1,128 @@
+.input-examples {
+  max-width: 960px;
+  margin: 0 auto;
+  background: var(--surface);
+}
+.gallery-link {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 13px;
+}
+.samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.samples > span {
+  color: var(--muted);
+  margin-right: 6px;
+  font-size: 12px;
+}
+.samples button {
+  font: inherit;
+  color: var(--muted);
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.samples button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.input-examples main {
+  grid-template-columns: minmax(0, 1.2fr) minmax(255px, 0.8fr);
+  min-height: 0;
+}
+.input-examples .board {
+  min-height: 235px;
+  padding: 15px;
+  flex: 0;
+}
+.input-examples #fields {
+  display: grid;
+  gap: 14px;
+}
+.input-examples article {
+  max-width: 460px;
+  width: 100%;
+  padding: 16px;
+  overflow: hidden;
+}
+.input-examples article h3 {
+  overflow-wrap: anywhere;
+  margin-bottom: 7px;
+}
+.input-examples #card {
+  max-height: 280px;
+}
+.input-examples .board:has(#card:not([hidden])) {
+  overflow: clip;
+  height: 280px;
+}
+.input-examples #card small {
+  color: var(--accent);
+}
+.input-examples #card div {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.input-examples #plot {
+  display: block;
+  width: 100%;
+  height: 168px;
+}
+.input-examples #plot text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.input-examples #legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 22px;
+}
+.input-examples #legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.input-examples #legend b {
+  width: 10px;
+  height: 8px;
+  background: var(--bar);
+  border-radius: 2px;
+}
+.input-examples #legend i {
+  width: 16px;
+  border-top: 2px solid var(--accent);
+}
+.input-examples {
+  --bar: light-dark(#82a3b9, #7595ac);
+}
+.input-examples [hidden] {
+  display: none !important;
+}
+.input-examples .caption {
+  padding: 0 16px;
+}
+@media (max-width: 600px) {
+  .input-examples main {
+    display: block;
+  }
+  .input-examples .board {
+    min-height: 0;
+  }
+  .input-examples #plot {
+    height: 135px;
+  }
+  .samples {
+    padding: 6px 12px;
+  }
+}

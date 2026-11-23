@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>数值、文字与选择 · 配置控件实例</title>
+    <link rel="stylesheet" href="/examples/gallery.css" />
+    <link rel="stylesheet" href="/examples/inputs.css" />
+  </head>
+  <body class="input-examples">
+    <header>
+      <span class="brand" aria-hidden="true">☷</span>
+      <div>
+        <small>配置项组件库</small>
+        <h1>数值、文字与选择</h1>
+      </div>
+      <a class="gallery-link" href="/">颜色与填充</a>
+    </header>
+    <div class="samples" role="group" aria-label="应用示例">
+      <span>应用示例</span><button type="button" data-host="component">组件面板</button
+      ><button type="button" data-host="native">ECharts Canvas</button
+      ><button type="button" data-host="css">HTML/CSS Canvas</button>
+    </div>
+    <main>
+      <section class="stage" aria-label="效果预览">
+        <div class="stagehead"><strong>效果预览</strong><span id="subject"></span></div>
+        <div class="board">
+          <article id="chart">
+            <h3 id="preview-title"></h3>
+            <div id="legend">
+              <span><b></b>订单数</span><span><i></i>转化率</span>
+            </div>
+            <svg id="plot" role="img" aria-label="一月至六月订单数和转化率示例"></svg>
+          </article>
+          <article id="card" hidden>
+            <small>杭州交通</small>
+            <h3></h3>
+            <div>路网流量 · 今日 / 昨日</div>
+            <div>高速出入口 · 入城 / 出城</div>
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <details>
+          <summary>查看控件值</summary>
+          <pre id="current"></pre>
+        </details>
+      </section>
+      <aside>
+        <div class="tab">配置</div>
+        <div id="fields"></div>
+      </aside>
+    </main>
+    <script type="module" src="/examples/inputs.js"></script>
+  </body>
+</html>

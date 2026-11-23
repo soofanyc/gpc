@@ -1,3 +1,6 @@
+import './inputs/number.js';
+import './inputs/text.js';
+import './inputs/choice.js';
 import './inspector/index.js';
 import './color/color-input.js';
 import './color/basic.js';

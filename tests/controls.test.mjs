@@ -54,6 +54,42 @@ before(async () => {
   browser = await chromium.launch({ channel: 'chrome', headless: true });
 });
 
+test('五种输入在同一个示例中预览、校验及独立还原', async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(2500);
+  try {
+    await page.goto(url + '/examples/inputs.html');
+    const width = page.getByRole('spinbutton', { name: '折线线宽', exact: true });
+    const line = page.locator('#rate-line');
+    await width.fill('7');
+    await width.press('Enter');
+    assert.equal(await line.getAttribute('stroke-width'), '7');
+    await width.fill('9');
+    await width.press('Enter');
+    assert.ok(await page.getByRole('alert').isVisible());
+    assert.equal(await line.getAttribute('stroke-width'), '7');
+    await width.press('Escape');
+    await page.getByLabel('折线线型', { exact: true }).selectOption('dashed');
+    await page.getByRole('button', { name: '折线线宽，跟随默认' }).click();
+    assert.equal(await line.getAttribute('stroke-width'), '2');
+    assert.notEqual(await line.getAttribute('stroke-dasharray'), 'none');
+    const title = page.getByRole('textbox', { name: '图表标题' });
+    await title.fill('订单趋势');
+    assert.equal(await page.locator('#preview-title').textContent(), '订单趋势');
+    await title.press('Escape');
+    assert.equal(await page.locator('#preview-title').textContent(), '月度订单与转化率');
+    await page.getByRole('radio', { name: '右', exact: true }).check();
+    await page.getByLabel('显示图例', { exact: true }).uncheck();
+    assert.ok(await page.getByRole('radio', { name: '右', exact: true }).isDisabled());
+    await page.reload();
+    await page.getByLabel('显示图例', { exact: true }).check();
+    assert.ok(await page.getByRole('radio', { name: '右', exact: true }).isChecked());
+    assert.equal(await width.inputValue(), '2');
+  } finally {
+    await page.close();
+  }
+});
+
 test('实例保留分类覆盖，色标与图层按用户指定的顺序生成背景', async () => {
   const page = await browser.newPage();
   page.setDefaultTimeout(3500);

@@ -15,6 +15,8 @@ npm start
 
 [标签、提示与单项操作实例](http://127.0.0.1:43230/examples/inspector.html)包含八项控件。可在环图、双轴图、CSS 卡片之间切换字段示例，试用输入校验和单项还原。序列示例可以定位映射、移出和撤销。筛选示例按列显示或撤掉条件。[八项控件接入说明](docs/inspector.md)
 
+[数值、文字与选择实例](http://127.0.0.1:43230/examples/inputs.html)可试用数字、开关、单行文本、枚举下拉和分段单选。把折线线宽改为 `7 px`，再选虚线。单独还原线宽后，虚线会保留。组件面板、ECharts Canvas 和 HTML/CSS Canvas 三个示例各自保存设置。[五种输入的接入说明](docs/input-controls.md)
+
 ## 在宿主中使用
 
 运行 `npm pack`，将生成的 tgz 放入宿主的 `vendor/`。用 `npm install ./vendor/<包文件名>` 安装实际版本，一并提交包和宿主 lockfile。包里的浏览器模块包含 Lit 和控件样式。原生 DOM 入口直接登记自定义元素。React 入口使用宿主已有的 React 16.8 或以上版本。
