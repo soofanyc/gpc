@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>背景图片与缩略图画廊 · 配置控件实例</title>
+    <link rel="stylesheet" href="./image-gallery.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a href="./index.html">配置工作台</a><span>/</span><strong>月度订单大屏</strong>
+    </header>
+    <main>
+      <section class="stage" aria-label="画布预览">
+        <span class="stage-label">画布预览</span>
+        <article aria-labelledby="chart-title">
+          <div id="wallpaper" aria-hidden="true"></div>
+          <div class="veil" aria-hidden="true"></div>
+          <header>
+            <h1 id="chart-title">月度渠道订单</h1>
+            <p>1–12 月 · <span id="unit">订单数（单）</span></p>
+          </header>
+          <div id="legend" aria-label="图例"></div>
+          <order-chart id="chart" role="img"></order-chart>
+        </article>
+      </section>
+      <aside aria-label="配置面板">
+        <section>
+          <h2>卡片样式</h2>
+          <gpc-image-picker></gpc-image-picker><gpc-background-image-settings></gpc-background-image-settings>
+        </section>
+        <section>
+          <h2>组件配置</h2>
+          <gpc-thumbnail-gallery></gpc-thumbnail-gallery>
+        </section>
+      </aside>
+    </main>
+    <script type="module" src="./image-gallery.js"></script>
+  </body>
+</html>

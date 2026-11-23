@@ -139,10 +139,16 @@ class NumberField extends InputField {
           @input=${(e) => {
             this.draft = e.target.value;
             this.error = '';
+            if (this.config.onPreview) {
+              const next = this.draft === '' ? undefined : e.target.valueAsNumber;
+              const valid = e.target.validity.valid && !this.config.validate?.(next);
+              this.config.onPreview(valid ? next : value);
+            }
           }}
           @blur=${(e) => this.commit(e.target)}
           @keydown=${(e) => {
             if (e.key === 'Escape') {
+              if (this.draft !== null) this.config.onPreview?.(value);
               this.discard();
               this.requestUpdate();
             }

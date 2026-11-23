@@ -15,6 +15,10 @@ const kinds = [
   { id: 'radial', label: '径向高光' },
   { id: 'image', label: '纹理图片' }
 ];
+const textures = [
+  {id:'linen', label:'斜纹底图', path:'linen.svg', src:'/examples/linen.svg'},
+  {id:'dots', label:'点阵底图', path:'dots.svg', src:'/examples/dots.svg'}
+];
 const layer = (id, kind) =>
   kind === 'image'
     ? {
@@ -304,57 +308,18 @@ function layers() {
     }
   });
   if (active?.kind === 'image') {
-    select(
-      'texture',
-      '纹理图片',
-      [
-        ['linen', '斜纹底图'],
-        ['dots', '点阵底图']
-      ],
-      (v) => {
-        update({
-          layers: state.layers.map((l) =>
-            l === active ? { ...l, texture: v, label: v === 'linen' ? '斜纹底图' : '点阵底图' } : l
-          )
-        });
-      },
-      active.texture
-    );
-    select(
-      'size',
-      '缩放',
-      [
-        ['24px 24px', '24 px'],
-        ['48px 48px', '48 px'],
-        ['96px 96px', '96 px'],
-        ['cover', '填满']
-      ],
-      (v) => change('size', v),
-      active.size
-    );
-    select(
-      'repeat',
-      '平铺',
-      [
-        ['repeat', '双向'],
-        ['repeat-x', '横向'],
-        ['repeat-y', '纵向'],
-        ['no-repeat', '不重复']
-      ],
-      (v) => change('repeat', v),
-      active.repeat
-    );
-    select(
-      'position',
-      '位置',
-      [
-        ['center', '居中'],
-        ['left top', '左上'],
-        ['right bottom', '右下']
-      ],
-      (v) => change('position', v),
-      active.position
-    );
+    control('gpc-image-picker', 'texture', {
+      label: '纹理图片', scope: active.id, items: textures,
+      value: textures.find(item => item.id === active.texture),
+      onChange: item => update({
+        layers: state.layers.map(l => l === active ? {...l, texture:item.id, label:item.label} : l)
+      })
+    });
+    control('gpc-background-image-settings', 'geometry', {
+      scope: active.id, value: {size:active.size, position:active.position, repeat:active.repeat},
+      onPreview: (value, field) => change(field, value[field], true),
+      onChange: (value, field) => change(field, value[field])
+    });
   } else if (active) {
     control('gpc-color', 'layerColor:' + active.id, {
       label: '图层颜色',

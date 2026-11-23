@@ -8,7 +8,8 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',
   '.css': 'text/css',
-  '.svg': 'image/svg+xml'
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp'
 };
 
 /** Serve the installed examples and browser module on loopback. Port 0 selects a free port for tests. */

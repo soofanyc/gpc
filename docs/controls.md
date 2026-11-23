@@ -20,3 +20,7 @@
 `continuousPresets` 提供三套低值到高值的连续色带。单独嵌入色带选择器时，给 `gpc-scale-ramp` 传入 `label, value, presets, onChange`，可选 `onReset`。`value` 和回调值均为低值到高值的颜色数组，`presets` 各项包含 `id, label, colors`。CSS 宿主可以用 `readColor(text, 'css', element)` 取得 `{value,hex,alpha}` 或 `null`，再用 `withAlpha(parsed, percent)` 指定绝对不透明度。支持 CSS 相对颜色的浏览器会保留简单的 `var(--accent)` 引用。例如主题色原本为 50%，设为 80% 后，颜色继续跟随主题，不透明度为 80%。
 
 样式封装在 Shadow DOM 中。宿主可以设置 `--gpc-surface`、`--gpc-subtle`、`--gpc-ink`、`--gpc-muted`、`--gpc-border`、`--gpc-accent` 和 `--gpc-tint`。已有工作台的 `--surface`、`--accent` 等变量也能直接继承。取色浮层使用浏览器 Popover API，可以跨过侧栏的滚动裁切。
+
+## 图片与缩略图
+
+共享画廊 `gpc-thumbnail-gallery` 可直接切换画法。`gpc-image-picker` 在画廊上提供图片筛选、上传和应用。`gpc-background-image-settings` 管理所选背景层的缩放、位置和平铺。[数据与回调](image-gallery.md)
