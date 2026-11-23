@@ -396,10 +396,10 @@ class ColorInput extends PanelControl {
     </div>`;
   }
   render() {
-    const { value = '', label = '颜色', previewFill, disabled } = this.config;
+    const { value = '', label = '颜色', previewFill, disabled, swatchOnly } = this.config;
     const visible = this.draft?.parsed.value || previewFill || value;
     return html`<div class="column">
-        ${this.heading()}
+        ${swatchOnly ? nothing : this.heading()}
         <div class="field">
           <button
             type="button"
@@ -411,7 +411,7 @@ class ColorInput extends PanelControl {
           >
             ${chip(visible)}
           </button>
-          ${previewFill && !value
+          ${swatchOnly ? nothing : previewFill && !value
             ? html`<button type="button" ?disabled=${disabled} @click=${() => this.open()}>
                 改为单色
               </button>`

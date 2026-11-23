@@ -328,6 +328,10 @@ test('CSS 颜色草稿可以取消，确认后保留主题变量', async () => {
     });
     assert.equal(await picker.getAttribute('aria-expanded'), 'false');
     assert.equal(await page.evaluate(() => window.painted), '#0000ff');
+    await page.locator('gpc-color').evaluate(el => { el.config = { ...el.config, swatchOnly:true }; });
+    assert.equal(await page.getByRole('textbox', { name:'背景色', exact:true }).count(), 0);
+    await picker.click();
+    assert.equal(await page.getByRole('textbox', { name:'取色器色值' }).inputValue(), '#0000ff');
   } finally {
     await page.close();
   }
