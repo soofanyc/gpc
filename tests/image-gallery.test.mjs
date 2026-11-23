@@ -35,6 +35,16 @@ test('替换背景按当前格式打开，取消放弃候选，应用后保留�
     await open.click();
     assert.equal(await filter.inputValue(), 'svg');
     assert.equal(await dialog.locator('.tile').count(), 5);
+    const search = dialog.getByRole('searchbox', { name: '搜索图片' });
+    const coast = dialog.getByRole('button', { name: '海岸等高线', exact: true });
+    await search.fill('点阵');
+    assert.equal(await dialog.locator('.tile').count(), 1);
+    assert.ok(await dialog.getByRole('button', {name:'应用', exact:true}).isDisabled());
+    await dialog.getByRole('button', { name: '清空关键词' }).click();
+    assert.equal(await dialog.locator('.tile').count(), 5);
+    assert.equal(await filter.inputValue(), 'svg');
+    assert.equal(await coast.getAttribute('aria-pressed'), 'true');
+    assert.ok(await search.evaluate(el => el.matches(':focus')));
     await filter.selectOption('');
     await photo.click();
     await dialog.getByRole('button', { name: '取消' }).click();

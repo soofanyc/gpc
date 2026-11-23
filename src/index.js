@@ -4,6 +4,8 @@ import './gallery/image-picker.js';
 import './gallery/background-settings.js';
 import './inputs/number.js';
 import './inputs/text.js';
+import './inputs/search.js';
+import './inputs/multiline.js';
 import './inputs/choice.js';
 import './inspector/index.js';
 import './color/color-input.js';

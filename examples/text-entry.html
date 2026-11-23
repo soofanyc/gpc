@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>搜索与多行文本 · 配置控件实例</title>
+  <link rel="stylesheet" href="./gallery.css">
+  <link rel="stylesheet" href="./text-entry.css">
+</head><body>
+  <header><span class="brand" aria-hidden="true">☷</span><div><small>配置项组件库</small><h1>搜索与多行文本</h1></div>
+    <a class="gallery-link" href="./index.html">全部控件</a></header>
+  <main class="text-entry">
+    <div class="toolbar"><div role="group" aria-label="配置控件">
+      <button type="button" data-group="search">搜索输入</button><button type="button" data-group="text">多行文本</button></div>
+      <label>应用示例 <select id="example"></select></label></div>
+    <section id="images" aria-label="图片资源库">
+      <div class="query-row"><gpc-search></gpc-search><label>文件格式
+        <select id="format"><option value="">全部格式</option><option value="svg" selected>SVG</option><option value="webp">WebP</option></select></label></div>
+      <div class="image-count"><h2>图片资源</h2><span id="image-count" role="status"></span></div>
+      <div id="pictures"></div><p id="no-pictures" hidden>没有匹配的图片</p>
+    </section>
+    <section id="table" aria-label="出行方式数据表" hidden>
+      <div class="query-row"><gpc-search></gpc-search><label>出行占比
+        <select id="floor"><option value="0">不限</option><option value="25" selected>至少 25%</option></select></label></div>
+      <table><thead><tr><th>勾选</th><th>出行方式</th><th>占比</th></tr></thead><tbody></tbody></table>
+      <p id="matched" role="status"></p>
+    </section>
+    <section class="editing" id="css" aria-label="当前层 CSS 示例" hidden>
+      <gpc-multiline></gpc-multiline>
+      <div class="preview"><h2>已应用背景</h2><div id="paint"><span>路网运行简报</span></div></div>
+    </section>
+    <section class="editing" id="request" aria-label="统计图行为参数" hidden>
+      <gpc-multiline></gpc-multiline><div class="preview"><h2>上次执行结果</h2>
+        <p id="result" role="status"></p><div id="months" aria-label="图中分类"></div></div>
+    </section>
+  </main>
+  <script type="module" src="./text-entry.js"></script>
+</body></html>

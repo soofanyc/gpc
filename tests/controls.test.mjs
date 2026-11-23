@@ -4,6 +4,27 @@ import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 let browser, server, url;
+test('多行 CSS 的草稿在显式应用后才改变背景，非法输入可以放弃', async () => {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(2500);
+    await page.goto(url + '/examples/text-entry.html#css');
+    const input = page.getByRole('textbox', { name:'当前层 CSS' });
+    const painted = () => page.locator('#paint').evaluate(el => getComputedStyle(el).backgroundImage);
+    const previous = await painted();
+    await input.fill('linear-gradient(74deg,\n #123456, #ffffff)');
+    await input.press('End'); await input.press('Enter'); await input.press('Tab');
+    assert.equal(await painted(), previous);
+    await page.getByRole('button', { name:'应用到当前层' }).click();
+    assert.match(await painted(), /74deg/);
+    await input.fill('linear-gradient(');
+    await page.getByRole('button', { name:'应用到当前层' }).click();
+    assert.ok(await page.getByRole('alert').isVisible());
+    assert.match(await painted(), /74deg/);
+    await page.getByRole('button', { name:'放弃草稿' }).click();
+    assert.match(await input.inputValue(), /74deg/);
+  } finally { await page.close(); }
+});
 test('组合填充预览保留径向几何，支持取消和无效输入恢复', async () => {
   const page = await browser.newPage();
   try {

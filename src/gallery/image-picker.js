@@ -1,5 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { register } from '../shared.js';
+import '../inputs/search.js';
 import { ThumbnailGallery } from './thumbnail-gallery.js';
 
 const formats = { svg: 'SVG', webp: 'WebP', png: 'PNG', jpeg: 'JPG / JPEG', gif: 'GIF', avif: 'AVIF' };
@@ -58,7 +59,7 @@ class ImagePicker extends ThumbnailGallery {
         padding: 12px 18px 0;
         flex-wrap: wrap;
       }
-      .tools input[type='search'] {
+      .tools gpc-search {
         flex: 1 1 130px;
       }
       .tools select {
@@ -89,7 +90,7 @@ class ImagePicker extends ThumbnailGallery {
         }
       }
       @media (max-width: 420px) {
-        .tools input[type='search'] {
+        .tools gpc-search {
           flex-basis: 100%;
         }
       }
@@ -112,6 +113,9 @@ class ImagePicker extends ThumbnailGallery {
   }
   get count() {
     return this.visibleItems().length + ' / ' + this.items.length + ' 张图片';
+  }
+  get canApply() {
+    return !this.applying && !this.loading && this.visibleItems().some(item => item.id === this.selectedId);
   }
   get items() {
     const items = [...(this.config.items ?? [])];
@@ -162,7 +166,7 @@ class ImagePicker extends ThumbnailGallery {
   }
   changeFilter(field, value) {
     this[field] = value;
-    if (!this.visibleItems().some((item) => item.id === this.selectedId)) this.candidate = null;
+    if (field === 'filter' && value && formatOf(this.candidate) !== value) this.candidate = null;
   }
   async readFile(file) {
     if (!file) return;
@@ -206,7 +210,7 @@ class ImagePicker extends ThumbnailGallery {
     }
   }
   async apply() {
-    if (!this.candidate || this.applying || this.loading) return;
+    if (!this.canApply) return;
     const revision = this.revision;
     this.applying = true;
     this.error = '';
@@ -228,15 +232,10 @@ class ImagePicker extends ThumbnailGallery {
       if (ext && !options.has(ext)) options.set(ext, ext.toUpperCase());
     }
     return html`<div class="tools">
-      <input
-        type="search"
-        aria-label="搜索图片"
-        placeholder="搜索名称或路径"
-        data-initial-focus
-        .value=${this.search}
-        ?disabled=${this.applying}
-        @input=${(e) => this.changeFilter('search', e.target.value)}
-      />
+      <gpc-search compact data-initial-focus .config=${{
+        label:'搜索图片', placeholder:'搜索名称或路径', value:this.search, disabled:this.applying,
+        onChange:value => this.changeFilter('search', value)
+      }}></gpc-search>
       <select
         aria-label="文件格式"
         ?disabled=${this.applying}
@@ -293,7 +292,7 @@ class ImagePicker extends ThumbnailGallery {
         <button
           type="button"
           class="primary"
-          ?disabled=${!item || this.loading || this.applying}
+          ?disabled=${!this.canApply}
           @click=${this.apply}
         >
           应用
