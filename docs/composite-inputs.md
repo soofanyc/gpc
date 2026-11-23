@@ -13,6 +13,8 @@
 
 将矩形的实际 `width`、`height` 和四边生效的像素值 `value: { top, right, bottom, left }` 传给同一个元素。宿主可以提供状态文字 `modeLabel` 和矩形名称 `areaLabel`，以及可还原的边名数组 `resettable`。[完整接线](../examples/insets.js)
 
+用 `minContentSize` 指定四边留白之间至少保留的宽高，默认各为 1 像素。例如矩形宽 100、右留白 20、最小内容宽 40 时，左留白最大为 40 像素。拖动、键盘、数字输入和四边联动都使用这个限制。
+
 拖动调用 `onPreview(changes, before)`，松手调用一次 `onChange(changes, before)`。两者收到的 `before` 都是开始时的四边数值。预览结束、取消或控件移除时，`onPreview()` 让宿主恢复已提交的显示。数字输入回车或失焦提交。焦点在拖柄上时，方向键移动 1 像素，Shift 加方向键移动 10 像素，Esc 撤销拖动。
 
 独立调整只传一边，例如 `{ left: 32 }`。打开联动后，下一次编辑传四个相同的值。点击「还原左边」只调用 `onReset('left')`。宿主写入或删除覆盖后，传回新的生效值即可。

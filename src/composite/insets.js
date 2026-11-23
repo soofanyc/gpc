@@ -20,10 +20,13 @@ class InsetsControl extends PanelControl {
   linked = false;
 
   limit(side, base, linked) {
-    const { width, height } = this.config;
-    const available = linked ? (Math.min(width, height) - 1) / 2
-      : (horizontal(side) ? width : height) - base[opposite[side]] - 1;
-    return Math.max(0, available);
+    const { width, height, minContentSize } = this.config;
+    const freeWidth = width - Math.max(1, minContentSize?.width ?? 1);
+    const freeHeight = height - Math.max(1, minContentSize?.height ?? 1);
+    const available = linked ? Math.min(freeWidth, freeHeight) / 2
+      : (horizontal(side) ? freeWidth : freeHeight) - base[opposite[side]];
+    // The maximum shown in the field must also be accepted when typed.
+    return Math.max(0, Math.floor(available * 100) / 100);
   }
   patch(side, value) {
     return this.linked ? { left: value, right: value, top: value, bottom: value } : { [side]: value };

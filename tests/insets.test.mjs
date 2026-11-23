@@ -35,4 +35,18 @@ test('留白拖柄支持暂存、取消、联动与单边还原', async (t) => {
   await control.getByRole('button', { name: '还原上边' }).click();
   await page.reload();
   assert.deepEqual(await saved(), { left: 24.5, bottom: 24.5, right: 24.5 });
+  // A host can reserve part of the rectangle for content such as axis labels.
+  const reserveContent = () => control.evaluate(el => {
+    el.config = { ...el.config, width: 100, height: 80, minContentSize: {width: 40, height: 30} };
+  });
+  await reserveContent();
+  await left.press('End');
+  assert.equal((await saved()).left, 35.5);
+  await reserveContent();
+  await control.getByLabel('四边联动').check();
+  await input('上').fill('26');
+  await input('上').press('Enter');
+  assert.ok(await control.getByRole('alert').isVisible());
+  await left.press('End');
+  assert.deepEqual(await saved(), {left:25, right:25, top:25, bottom:25});
 });
