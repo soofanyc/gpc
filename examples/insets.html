@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四周留白 · 配置控件实例</title>
+<style>
+  :root { font: 15px/1.5 system-ui,sans-serif; color-scheme: light dark; }
+  body { max-width: 720px; margin: 8vh auto; padding: 0 16px; }
+  main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 24px; }
+  h1 { font-size: 1.45rem; } h2 { font-size: .95rem; }
+  #frame { aspect-ratio: 3 / 2; position: relative; border: 1px solid #809692; border-radius: 8px; }
+  #plot { position: absolute; display: grid; place-items: center; background: #19836d20; border: 1px solid #338673; }
+  pre { white-space: pre-wrap; font-size: .85rem; }
+</style>
+<h1>四周留白</h1>
+<main>
+  <section><h2>预览</h2><div id="frame"><div id="plot">绘图区</div></div></section>
+  <section><h2>调整留白</h2><gpc-insets></gpc-insets><h2>已保存的覆盖值</h2><pre id="saved"></pre></section>
+</main>
+<script type="module" src="./insets.js"></script></html>

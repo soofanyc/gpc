@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { chromium } from 'playwright';
+import { serve } from '../scripts/serve.mjs';
+
+test('留白拖柄支持暂存、取消、联动与单边还原', async (t) => {
+  const server = await serve(0);
+  t.after(() => new Promise(done => server.close(done)));
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(2500);
+  await page.goto('http://127.0.0.1:' + server.address().port + '/examples/insets.html');
+  const control = page.locator('gpc-insets');
+  const input = (side) => control.getByRole('spinbutton', { name: side + '留白（px）' });
+  const left = control.getByRole('slider', { name: '左留白拖柄' });
+  const saved = () => page.locator('#saved').textContent().then(JSON.parse);
+  const start = Number(await input('左').inputValue());
+  const box = await left.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 8, y, { steps: 3 });
+  await page.waitForFunction((value) => Number(document.querySelector('gpc-insets').shadowRoot.querySelector('[aria-label="左留白（px）"]').value) > value, start);
+  assert.deepEqual(await saved(), {});
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  assert.equal(Number(await input('左').inputValue()), start);
+  await left.press('Shift+ArrowRight');
+  assert.deepEqual(await saved(), { left: start + 10 });
+  await control.getByLabel('四边联动').check();
+  await input('上').fill('24.5');
+  await input('上').press('Enter');
+  assert.deepEqual(await saved(), { left: 24.5, top: 24.5, bottom: 24.5, right: 24.5 });
+  await control.getByRole('button', { name: '还原上边' }).click();
+  await page.reload();
+  assert.deepEqual(await saved(), { left: 24.5, bottom: 24.5, right: 24.5 });
+});

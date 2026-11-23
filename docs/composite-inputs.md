@@ -7,6 +7,15 @@
 | `gpc-range` | 两个数字框，或两个带解析规则的文本框，共用一处错误提示 | 环图的内外半径、坐标轴上下限、缩放起止和 CSS 宽度约束 |
 | `gpc-typed-value` | 文本框加快捷值，或分段单选加数字框 | CSS 宽度、ECharts 柱宽、布尔值或数值类型的平滑度 |
 | `gpc-position` | 两个数字框或两组分段单选 | 绘图区圆心、舞台坐标和图例水平／垂直位置 |
+| `gpc-insets` | 四个数字框与四条可拖动的边 | 调整矩形四边的像素留白 |
+
+## 四周留白
+
+将矩形的实际 `width`、`height` 和四边生效的像素值 `value: { top, right, bottom, left }` 传给同一个元素。宿主可以提供状态文字 `modeLabel` 和矩形名称 `areaLabel`，以及可还原的边名数组 `resettable`。[完整接线](../examples/insets.js)
+
+拖动调用 `onPreview(changes, before)`，松手调用一次 `onChange(changes, before)`。两者收到的 `before` 都是开始时的四边数值。预览结束、取消或控件移除时，`onPreview()` 让宿主恢复已提交的显示。数字输入回车或失焦提交。焦点在拖柄上时，方向键移动 1 像素，Shift 加方向键移动 10 像素，Esc 撤销拖动。
+
+独立调整只传一边，例如 `{ left: 32 }`。打开联动后，下一次编辑传四个相同的值。点击「还原左边」只调用 `onReset('left')`。宿主写入或删除覆盖后，传回新的生效值即可。
 
 ## 分别保存两个字段
 
