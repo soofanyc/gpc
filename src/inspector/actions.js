@@ -46,22 +46,22 @@ class ItemAction extends PanelControl {
         stroke-width: 1.65;
         fill: none;
       }
-      .remove {
+      .action-remove {
         color: var(--gpc-danger, var(--color-error, var(--pc-error)));
       }
-      .remove:hover:enabled {
+      .action-remove:hover:enabled {
         background: color-mix(in srgb, currentColor 12%, transparent);
       }
-      .chip {
+      .action-chip {
         background: var(--pc-tint);
         border: 1px solid var(--pc-line);
         padding: 2px 6px 2px 9px;
         border-radius: 20px;
       }
-      .chip:hover:enabled {
+      .action-chip:hover:enabled {
         border-color: var(--pc-accent);
       }
-      .chip svg {
+      .action-chip svg {
         width: 13px;
         height: 13px;
       }
@@ -92,7 +92,7 @@ class ItemAction extends PanelControl {
       ariaLabel || (kind === 'reset' ? label + '，跟随默认' : kind === 'chip' ? '移除' + label : label);
     return html`<button
       type="button"
-      class=${kind}
+      class=${'action-' + kind}
       aria-label=${name}
       title=${title || name}
       ?disabled=${disabled || !this.config[callback]}

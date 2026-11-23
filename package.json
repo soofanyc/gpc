@@ -1,6 +1,6 @@
 {
   "name": "@glacier/config-panel-controls",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "共享配置面板的数值、文字、选择、颜色与字段操作控件",
   "type": "module",
   "exports": {

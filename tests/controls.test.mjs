@@ -40,7 +40,9 @@ test('键盘定位返回原序列，按列撤销条件保留其他筛选', async
     await page.getByRole('button', { name: '可移除条件标签', exact: true }).click();
     const visible = page.locator('#filtered-count');
     assert.equal(await visible.innerText(), '显示 9 / 12 行');
-    await page.getByRole('button', { name: '移除苹果销量筛选' }).click();
+    const apple = page.getByRole('button', { name: '移除苹果销量筛选' });
+    assert(await apple.evaluate((button) => button.scrollHeight <= button.clientHeight && button.scrollWidth <= button.clientWidth));
+    await apple.click();
     assert.equal(await visible.innerText(), '显示 11 / 12 行');
     await page.getByRole('button', { name: '移除梨销量筛选' }).press('Enter');
     assert.equal(await visible.innerText(), '显示 12 / 12 行');
