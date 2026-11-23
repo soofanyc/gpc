@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>原生 JSON 编辑器 · 配置控件实例</title>
+  <link rel="stylesheet" href="/examples/gallery.css">
+  <link rel="stylesheet" href="/examples/json-editor.css">
+  <script type="importmap">{"imports":{"@glacier/content-view/code-editor":"/dist/code-editor-demo.js"}}</script>
+</head>
+<body class="json-demo">
+  <header><span class="brand" aria-hidden="true">{ }</span><div><small>配置项组件库</small><h1>原生 JSON 编辑器</h1></div><a class="gallery-link" href="/">全部控件</a></header>
+  <main>
+    <div class="scenes" role="group" aria-label="使用场景">
+      <button type="button" data-scene="chart">原图数据</button><button type="button" data-scene="static">静态表</button><button type="button" data-scene="remote">GDMP 只读</button>
+    </div>
+    <section class="example"><small id="source"></small><h2 id="subject"></h2>
+      <div id="preview"><div id="plot" role="img" aria-label="订单量和订单趋势共用一份数据"></div>
+        <div class="rows"><table aria-label="当前数据"></table></div>
+        <div class="commands"><span id="state" role="status"></span><button id="open" type="button">编辑 JSON</button><button id="save" type="button" hidden>保存图表</button></div>
+      </div>
+      <div id="inline"></div>
+    </section>
+    <dialog aria-labelledby="doc-title"><div class="dialog-head"><div><small>ECharts Canvas / 图中数据</small><h2 id="doc-title">编辑共享数据集</h2></div><button id="close" aria-label="关闭数据编辑器">×</button></div><div id="modal"></div></dialog>
+  </main>
+  <script type="module" src="/examples/json-editor.js"></script>
+</body></html>

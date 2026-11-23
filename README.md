@@ -23,6 +23,8 @@ npm start
 
 ## 在宿主中使用
 
+原生 JSON 编辑器提供单独的子入口。在实例中改三月订单可同时预览柱线，切换到 GDMP 可查看和复制整表。[原生 JSON 编辑实例](http://127.0.0.1:43230/examples/json-editor.html) · [接入说明](docs/json-editor.md)
+
 运行 `npm pack`，将生成的 tgz 放入宿主的 `vendor/`。用 `npm install ./vendor/<包文件名>` 安装实际版本，一并提交包和宿主 lockfile。包里的浏览器模块包含 Lit 和控件样式。原生 DOM 入口直接登记自定义元素。React 入口使用宿主已有的 React 16.8 或以上版本。
 
 ```js

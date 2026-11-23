@@ -2,6 +2,7 @@ import { init, use } from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
 import {
   GridComponent,
+  DatasetComponent,
   PolarComponent,
   MarkLineComponent,
   MarkPointComponent,
@@ -13,6 +14,7 @@ use([
   BarChart,
   LineChart,
   GridComponent,
+  DatasetComponent,
   PolarComponent,
   MarkLineComponent,
   MarkPointComponent,
@@ -220,4 +222,20 @@ export function chartThumbnail(item) {
   element.setAttribute('drawing', item.id);
   element.style.background = '#16363d';
   return element;
+}
+
+/** Render the two series which consume the JSON example's shared dataset. */
+export function drawOrders(host, source) {
+  const chart = init(host, null, { renderer: 'svg' });
+  const axisColor = getComputedStyle(host).color;
+  chart.setOption({
+    animation: false, grid: { left: 42, right: 26, top: 14, bottom: 28 },
+    color: ['#449681', '#b77935'], tooltip: { trigger: 'axis' },
+    dataset: { source }, xAxis: { type: 'category', axisLabel: { color: axisColor } },
+    yAxis: { type: 'value', axisLabel: { color: axisColor } },
+    series: ['bar', 'line'].map((type, i) => ({
+      type, name: ['订单量', '订单趋势'][i], encode: { x: '月份', y: '订单' }, barMaxWidth: 40
+    }))
+  });
+  return chart;
 }

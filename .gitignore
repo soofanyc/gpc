@@ -2,3 +2,5 @@ node_modules/
 dist/
 .local/
 *.tgz
+!vendor/glacier-content-view-0.1.1.tgz
+!vendor/glacier-ui-theme-0.1.1.tgz
