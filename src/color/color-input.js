@@ -126,7 +126,7 @@ class ColorInput extends PanelControl {
         color: var(--pc-bg);
       }
       .alpha {
-        width: 52px;
+        flex: 0 0 68px;
       }
       .raw {
         flex: 1;
@@ -161,6 +161,7 @@ class ColorInput extends PanelControl {
       (previous.value !== this.config.value ||
         previous.label !== this.config.label ||
         previous.format !== this.config.format ||
+        previous.previewFill !== this.config.previewFill ||
         previous.disabled !== this.config.disabled)
     ) {
       this.fieldText = null;
@@ -189,7 +190,7 @@ class ColorInput extends PanelControl {
     }
     const { value, onPreview } = this.config;
     const original = readColor(value, this.format, this);
-    const parsed = original || readColor('#5470c6', 'hex', this);
+    const parsed = original || readColor(this.config.initialColor, this.format, this) || readColor('#5470c6', 'hex', this);
     this.draft = {
       parsed,
       original: value,
@@ -357,6 +358,7 @@ class ColorInput extends PanelControl {
             ><input
               type="range"
               aria-label="不透明度滑块"
+              step="any"
               .value=${String(d.parsed.alpha)}
               @input=${alpha}
             />
@@ -364,6 +366,7 @@ class ColorInput extends PanelControl {
               class="alpha"
               type="number"
               aria-label="不透明度数值"
+              step="any"
               min="0"
               max="100"
               .value=${String(d.parsed.alpha)}
@@ -380,7 +383,10 @@ class ColorInput extends PanelControl {
                 class="quick"
                 aria-label=${'使用 ' + c}
                 style=${'background:' + c}
-                @click=${() => this.setDraft(c)}
+                @click=${() => {
+                  const parsed = readColor(c, this.format, this);
+                  if (parsed) this.setDraft(this.format === 'css' ? withAlpha(parsed, d.parsed.alpha) : c);
+                }}
               ></button>`
           )}
         </div>
@@ -413,6 +419,7 @@ class ColorInput extends PanelControl {
                 class="mono"
                 spellcheck="false"
                 aria-label=${label}
+                placeholder=${this.config.placeholder ?? ''}
                 aria-invalid=${Boolean(this.error)}
                 ?disabled=${disabled}
                 .value=${live(this.fieldText ?? this.draft?.parsed.value ?? value)}

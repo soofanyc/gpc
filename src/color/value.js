@@ -14,17 +14,19 @@ export function readColor(text, format, context) {
     ).toLowerCase();
     return { value: format === 'css' ? value : hex, hex, alpha: 100 };
   }
-  // A browser may quantize a computed alpha to eight bits. Keep the authored fraction.
-  const rgba = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(0?\.\d+|[01](?:\.\d+)?)\s*\)$/i.exec(value);
-  if (format === 'css' && rgba && Number(rgba[4]) <= 1 && rgba.slice(1, 4).every(n => Number(n) <= 255)) {
-    return { value, hex: toHex(rgba.slice(1, 4).map(Number)), alpha: Number((Number(rgba[4]) * 100).toPrecision(15)) };
-  }
   if (
     format !== 'css' ||
     !CSS.supports('color', value) ||
     /^(?:inherit|initial|unset|revert(?:-layer)?|currentcolor)$/i.test(value)
   )
     return null;
+  // Computed colors can round alpha to 8 bits. Use the literal from a validated CSS color.
+  const alphaToken = /^(?:rgba?|hsla?|hwb|(?:ok)?l(?:ab|ch)|color)\(/i.test(value) &&
+    (value.match(/\/\s*([-+.\de]+%?)\s*\)$/i) ??
+     value.match(/^(?:rgba?|hsla?)\([^(),]+,[^(),]+,[^(),]+,\s*([-+.\de]+%?)\s*\)$/i))?.[1];
+  const authoredAlpha = alphaToken
+    ? clamp(Number((parseFloat(alphaToken) * (alphaToken.endsWith('%') ? 1 : 100)).toPrecision(15)), 100)
+    : undefined;
   const probe = document.createElement('span');
   probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
   // An unresolved expression inherits the sentinel; try a second parent color to distinguish it.
@@ -47,14 +49,14 @@ export function readColor(text, format, context) {
     return {
       value,
       hex: toHex(m.slice(1, 4).map((v) => Number(v) * (srgb ? 255 : 1))),
-      alpha: Number((Number(m[4] ?? 1) * 100).toPrecision(15))
+      alpha: authoredAlpha ?? Number((Number(m[4] ?? 1) * 100).toPrecision(15))
     };
   }
   const ctx = document.createElement('canvas').getContext('2d');
   ctx.fillStyle = computed;
   ctx.fillRect(0, 0, 1, 1);
   const pixel = ctx.getImageData(0, 0, 1, 1).data;
-  return { value, hex: toHex([...pixel].slice(0, 3)), alpha: (pixel[3] / 255) * 100 };
+  return { value, hex: toHex([...pixel].slice(0, 3)), alpha: authoredAlpha ?? (pixel[3] / 255) * 100 };
 }
 
 /** Set the opacity of a resolved color to 0–100 percent, retaining a simple CSS variable reference. */

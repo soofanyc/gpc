@@ -1,3 +1,5 @@
+import { fillPreview } from '../dist/index.js';
+
 const create = (tag, text) => {
   const el = document.createElement(tag);
   if (text != null) el.textContent = text;
@@ -51,7 +53,7 @@ export const nativeGradient = {
     { offset: 1, color: '#5563a7' }
   ]
 };
-export const barPreview = 'linear-gradient(to right,#58b4c4,#5563a7)';
+export const barPreview = fillPreview(nativeGradient);
 function legend(labels, colors, values, selected) {
   const box = create('div');
   box.className = 'legend';

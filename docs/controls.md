@@ -1,6 +1,6 @@
 # 颜色与填充控件
 
-`gpc-fill` 的 `value` 只含当前对象的覆盖。例如 `{paint:{mode:'solid',solid:'#336699',gradient:previousGradient},opacity:37.5}` 会显示纯色，并在切回时恢复原渐变。缺少 `paint` 或 `opacity` 时取宿主给定的原值。宿主用同一套映射处理预览和应用，只在应用时保存。线性渐变改方向时更新起止坐标，径向渐变编辑色标时保留圆心和半径。
+`gpc-fill` 的 `value` 只含当前对象的覆盖。例如 `{paint:{mode:'solid',solid:'#336699',gradient:previousGradient},opacity:37.5}` 会显示纯色，并在切回时恢复原渐变。缺少 `paint` 或 `opacity` 时取宿主给定的原值。宿主把预览叠加到最新的已应用设置。修改柱宽时，待应用的颜色仍可见。取消、应用、换对象或移除控件都会结束这项预览。线性渐变改方向时更新起止坐标，径向渐变编辑色标时保留圆心和半径。
 
 给元素的 `config` 属性赋一个新对象即可更新控件。控件向宿主回传新值，宿主接受后再传回 `value`。可以在同一个文档里创建多个同类控件。调用 `remove()` 会释放取色浮层的监听，React 卸载时执行相同的清理。
 
@@ -9,13 +9,13 @@
 | `gpc-color` | `label, value, format`。`hex` 接受三位或六位 HEX，回传六位小写。`css` 接受 CSS 色值和当前宿主的主题变量 | 点色样取色，支持色相、饱和度、明度、快捷色和 CSS 不透明度。文本回车或失焦提交。浮层应用触发 `onChange(value)`，Esc、取消或点外部放弃草稿 |
 | `gpc-item-colors` | `items: [{id,label,color,overridden,source?}]`。`color` 是宿主算出的有效单色。可传 `selectedId, onSelect(id)` | 内部共用单色输入。修改调用 `onChange(id,color)`，还原调用 `onReset(id)`。同名项由各自 ID 区分 |
 | `gpc-fill-mode` | `value` 为 `solid` 或 `gradient` | 选择纯色或渐变调用 `onChange(mode)`。CSS 宿主维护几何参数，图表宿主维护 ECharts 渐变对象 |
-| `gpc-fill` | `label, scope, baseColor, baseOpacity, value`。`scope` 标识编辑对象。原色可以是单色或带 `colorStops` 的线性、径向渐变，原不透明度以百分数传入 | 展开色样后改色标或切换填充方式。拖动可预览，应用调用 `onChange(value)`，取消调用无参数的 `onPreview()`。颜色和整体不透明度可分别还原 |
+| `gpc-fill` | `label, scope, baseColor, baseOpacity, value`。可用 `groupLabel` 区分正值、负值等填充组及其不透明度控件。`scope` 标识编辑对象。原色可以是单色或带 `colorStops` 的线性、径向渐变，原不透明度以百分数传入 | 展开色样后改色标或切换填充方式。拖动可预览，应用调用 `onChange(value)`，取消调用无参数的 `onPreview()`。颜色和整体不透明度可分别还原 |
 | `gpc-opacity` | `value` 为 0–100，0 完全透明 | 拖动滑块预览，释放或确认数字后调用 `onChange(percent)`。宿主决定是改变色值的 alpha，还是把百分比换算为面积的 `opacity` |
 | `gpc-gradient-stops` | `value: [{offset,color}]`，至少两项。位置按 0–1 传入，界面用百分数 | 点选、拖动、增删，方向键每次移动 1%，Shift 加方向键移动 10%。返回按位置排序的新数组，色标复用单色和不透明度控件 |
 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
 | `gpc-fill-layers` | `value: [{id,label,preview,visible,...}]`，第一层在最上方。传 `selectedId` 和可添加的 `kinds: [{id,label}]` | 点行调用 `onSelect(id)`，添加调用 `onAdd(kind)`。拖动手柄、上移、下移、显隐或移除调用 `onChange(layers)`。拖动排序后选中刚移动的层。图层附带的宿主字段随原项保留 |
 
-单色的 `onPreview(value)` 可用于临时预览，取消时回传打开前的值。应用时先结束临时预览，再调用 `onChange`。宿主切换编辑对象时，应按对象 ID 挂载控件并绘制新选区。控件卸载或收到新色值时会丢弃旧草稿。单项配色的预览参数为 `(id,color)`。不透明度和渐变色标可传各自值形状的 `onPreview`。还原由宿主移除对应覆盖，再把继承所得的值传回来。输入非法时显示字段错误，宿主不会收到写入。原图带渐变时，可传 `value: null, previewFill: 'linear-gradient(…)'`，由用户确认「改为单色」。
+单色的 `onPreview(value)` 可用于临时预览，取消时回传打开前的值。应用时先结束临时预览，再调用 `onChange`。宿主切换编辑对象时，应按对象 ID 挂载控件并绘制新选区。控件卸载或收到新色值时会丢弃旧草稿。单项配色的预览参数为 `(id,color)`。不透明度和渐变色标可传各自值形状的 `onPreview`。还原由宿主移除对应覆盖，再把继承所得的值传回来。输入非法时显示字段错误，宿主不会收到写入。原图带渐变时，用 `fillPreview(nativePaint)` 取得色样，传入 `value: null, previewFill, initialColor`。`initialColor` 可以取第一枚色标。取消保留整条渐变，确认「改为单色」才提交纯色。没有显式颜色时，宿主可用 `placeholder` 标明来源。CSS 模式的快捷色和色相保留当前不透明度，包括 `37.5%`。
 
 `continuousPresets` 提供三套低值到高值的连续色带。单独嵌入色带选择器时，给 `gpc-scale-ramp` 传入 `label, value, presets, onChange`，可选 `onReset`。`value` 和回调值均为低值到高值的颜色数组，`presets` 各项包含 `id, label, colors`。CSS 宿主可以用 `readColor(text, 'css', element)` 取得 `{value,hex,alpha}` 或 `null`，再用 `withAlpha(parsed, percent)` 指定绝对不透明度。支持 CSS 相对颜色的浏览器会保留简单的 `var(--accent)` 引用。例如主题色原本为 50%，设为 80% 后，颜色继续跟随主题，不透明度为 80%。
 

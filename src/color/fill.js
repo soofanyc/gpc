@@ -15,8 +15,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const modeOf = color => typeof color === 'string' ? 'solid' : 'gradient';
 const activeColor = (state, base) => state.paint?.[state.paint.mode] ?? base;
 
-function cssFill(color) {
+/** Return a CSS swatch for a native solid, linear or radial paint, or undefined for other paints. */
+export function fillPreview(color) {
   if (typeof color === 'string') return color;
+  if (!['linear','radial'].includes(color?.type) || !Array.isArray(color.colorStops) || !color.colorStops.length) return;
   const stops = color.colorStops.map(s => s.color + ' ' + s.offset * 100 + '%').join(',');
   if (color.type === 'radial') {
     const unit = n => color.global ? n + 'px' : n * 100 + '%';
@@ -52,6 +54,7 @@ class Fill extends PanelControl {
   draft = null;
   expanded = false;
   comparing = false;
+  previewing = false;
   editorKey = 0;
   invalid = false;
   get state() { return this.draft ?? this.config.value ?? {}; }
@@ -64,13 +67,29 @@ class Fill extends PanelControl {
       !same(old.baseColor,this.config.baseColor) || old.baseOpacity !== this.config.baseOpacity)) {
       this.draft = null;
       this.comparing = false;
+      this.endPreview(old);
     }
+  }
+  disconnectedCallback() {
+    this.draft = null;
+    this.comparing = false;
+    this.endPreview();
+    super.disconnectedCallback();
+  }
+  endPreview(config = this.config) {
+    if (!this.previewing) return;
+    this.previewing = false;
+    config.onPreview?.();
+  }
+  showPreview(value) {
+    this.previewing = true;
+    this.config.onPreview?.(value);
   }
   resetPreview() {
     this.editorKey++;
     this.draft = null;
     this.comparing = false;
-    this.config.onPreview?.();
+    this.endPreview();
     this.requestUpdate();
   }
   hasError(root = this.renderRoot) {
@@ -97,7 +116,7 @@ class Fill extends PanelControl {
     for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
     this.comparing = false;
     if (!preview) this.draft = next;
-    this.config.onPreview?.(next);
+    this.showPreview(next);
     if (!preview) this.requestUpdate();
   }
   changeColor(color, preview = false) {
@@ -121,13 +140,13 @@ class Fill extends PanelControl {
   }
   compare(original) {
     this.comparing = original;
-    this.config.onPreview?.(original ? {} : this.state);
+    this.showPreview(original ? {} : this.state);
     this.requestUpdate();
   }
   comparison(color, opacity, original) {
     return html`<button type="button" aria-pressed=${this.comparing === original} @click=${() => this.compare(original)}>
       ${original ? '画法原值' : '当前填充'}
-      <span class="strip checker"><i style=${'background:' + cssFill(color) + ';opacity:' + opacity/100}></i></span>
+      <span class="strip checker"><i style=${'background:' + fillPreview(color) + ';opacity:' + opacity/100}></i></span>
     </button>`;
   }
   gradientFields(g) {
@@ -156,18 +175,18 @@ class Fill extends PanelControl {
   }
   render() {
     if (!this.config.baseColor) return nothing;
-    const { value = {}, label = '填充颜色', baseColor, baseOpacity = 100 } = this.config;
+    const { value = {}, label = '填充颜色', groupLabel = label, baseColor, baseOpacity = 100 } = this.config;
     const state = this.state, color = this.color, mode = modeOf(color);
     const opacity = state.opacity ?? baseOpacity;
     const dirty = !same(state.paint, value.paint) || state.opacity !== value.opacity;
     const invalid = this.invalid;
-    return keyed(this.editorKey, html`<div class="column" @input=${this.reflectValidity}
+    return keyed(this.editorKey, html`<div class="column" role="group" aria-label=${groupLabel} @input=${this.reflectValidity}
       @focusout=${this.reflectValidity} @keyup=${this.reflectValidity}>
       <div class="row">
         <button class="opener" type="button" aria-label=${'编辑'+label} aria-expanded=${this.expanded} @click=${()=>{
           this.expanded=!this.expanded;
           this.requestUpdate();
-        }}>${chip(cssFill(color))}<strong>${label}</strong> ${this.expanded?'▾':'▸'}</button>
+        }}>${chip(fillPreview(color))}<strong>${label}</strong> ${this.expanded?'▾':'▸'}</button>
         <button class="subtle" type="button" aria-label=${'还原'+label} ?disabled=${!state.paint}
           @click=${()=>this.edit({paint:undefined})}>↶ 还原</button>
       </div>
@@ -182,14 +201,14 @@ class Fill extends PanelControl {
         <span>${state.opacity===undefined?html`<span class="muted">跟随画法</span>`:nothing}
           <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${state.opacity===undefined}
             @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
-        <gpc-opacity .config=${{label:'整体不透明度',hideLabel:true,value:opacity,
+        <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,
           onChange:n=>this.edit({opacity:n}),onPreview:n=>this.edit({opacity:n},true)}}></gpc-opacity>
       </div>
       <div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
         <button type="button" ?disabled=${!dirty && !this.comparing && !invalid} @click=${()=>this.resetPreview()}>取消</button>
         <button class="apply" type="button" ?disabled=${!dirty || invalid} @click=${()=>{
           if (this.hasError()) return;
-          this.draft=null; this.comparing=false; this.config.onChange(state); this.requestUpdate();
+          this.draft=null; this.comparing=false; this.endPreview(); this.config.onChange(state); this.requestUpdate();
         }}>应用</button></div>
     </div>`);
   }

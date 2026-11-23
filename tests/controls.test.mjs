@@ -289,6 +289,16 @@ test('CSS 颜色草稿可以取消，确认后保留主题变量', async () => {
     });
     assert.equal(finalColor.hex, '#0066cc');
     assert.equal(finalColor.alpha, 100);
+    for (const authored of ['rgba(51, 136, 119, 0.375)', 'rgb(51 136 119 / 37.5%)']) {
+      const raw = page.getByRole('textbox', { name:'背景色', exact:true });
+      await raw.fill(authored);
+      await raw.press('Enter');
+      await picker.click();
+      assert.equal(await alpha.inputValue(), '37.5');
+      await page.getByRole('button', { name:'使用 #6783bb', exact:true }).click();
+      await page.getByRole('button', { name:'应用', exact:true }).click();
+      assert.equal(await raw.inputValue(), 'rgba(103, 131, 187, 0.375)');
+    }
     await picker.click();
     await page.getByRole('textbox', { name: '取色器色值' }).fill('#ff0000');
     await page.locator('gpc-color').evaluate((el) => {

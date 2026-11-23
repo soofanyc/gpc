@@ -1,5 +1,5 @@
 import { continuousPresets, readColor, withAlpha } from '../dist/index.js';
-import { categoryColor, names, paint, layerPaint, barPreview } from './previews.js';
+import { categoryColor, names, paint, layerPaint, barPreview, nativeGradient } from './previews.js';
 
 const tabs = {
   color: '单色输入',
@@ -200,7 +200,8 @@ function single() {
 }
 function nativeColor(key) {
   field(key, key === 'line' ? '转化率线条' : '样本量柱面', 'hex', {
-    previewFill: key === 'bar' && !state.bar ? barPreview : undefined
+    previewFill: key === 'bar' && !state.bar ? barPreview : undefined,
+    initialColor: key === 'bar' ? nativeGradient.colorStops[0].color : undefined
   });
 }
 function items() {
