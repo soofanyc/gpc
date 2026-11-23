@@ -4,6 +4,40 @@ import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 let browser, server, url;
+test('组合填充预览保留径向几何，支持取消和无效输入恢复', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/examples/inspector.html');
+    await page.evaluate(async () => {
+      await import('/dist/index.js');
+      const field = document.createElement('gpc-fill');
+      document.body.replaceChildren(field);
+      field.config = {
+        baseColor:{type:'radial', x:.4, y:.6, r:.75, colorStops:[
+          {offset:.1,color:'rgba(30, 80, 100, 0.375)'}, {offset:1,color:'#ffffff'}
+        ]}, value:{}, onPreview:value => { window.previewed = value; },
+        onChange:value => { field.config = {...field.config,value}; }
+      };
+    });
+    const fill = page.locator('gpc-fill');
+    const action = name => fill.getByRole('button', {name,exact:true});
+    await action('编辑填充颜色').click();
+    await fill.getByRole('textbox',{name:'所选色标'}).fill('#ff3322');
+    await fill.getByRole('textbox',{name:'所选色标'}).press('Enter');
+    assert.deepEqual(await page.evaluate(() => window.previewed.paint.gradient), {
+      type:'radial',x:.4,y:.6,r:.75,colorStops:[{offset:.1,color:'rgba(255, 51, 34, 0.375)'},{offset:1,color:'#ffffff'}]
+    });
+    const opacity = fill.getByRole('spinbutton',{name:'整体不透明度',exact:true});
+    await opacity.fill('120'); await opacity.press('Enter');
+    assert.ok(await action('应用').isDisabled());
+    await action('取消').click();
+    assert.equal(await opacity.inputValue(),'100');
+    assert.deepEqual(await fill.evaluate(el => el.config.value), {});
+    assert.equal(await page.evaluate(() => window.previewed), undefined);
+    assert.equal(await fill.getByRole('spinbutton',{name:'色标不透明度',exact:true}).inputValue(),'37.5');
+  } finally { await page.close(); }
+});
+
 test('字段名能聚焦原生输入，半径无效时保留生效值，单项还原保留外半径', async () => {
   const page = await browser.newPage();
   page.setDefaultTimeout(2500);

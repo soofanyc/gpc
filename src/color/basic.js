@@ -78,17 +78,19 @@ class Opacity extends PanelControl {
   render() {
     const { value = 100, label = '不透明度', disabled, onPreview } = this.config;
     return html`<div class="column">
-      ${this.heading()}
+      ${this.config.hideLabel ? nothing : this.heading()}
       <div class="row">
         <input
           type="range"
           min="0"
           max="100"
+          step="any"
           aria-label=${label + '滑块'}
           ?disabled=${disabled}
           .value=${live(String(this.text ?? value))}
           @input=${(e) => {
-            this.text = e.target.value;
+            this.text = String(Math.round(e.target.valueAsNumber * 10) / 10);
+            e.target.value = this.text;
             this.error = '';
             onPreview?.(e.target.valueAsNumber);
             this.requestUpdate();
@@ -97,7 +99,8 @@ class Opacity extends PanelControl {
         />
         <input
           type="number"
-          style="width:58px"
+          required
+          style="width:76px"
           min="0"
           max="100"
           step="any"

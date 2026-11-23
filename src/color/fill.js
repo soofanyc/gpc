@@ -1,0 +1,197 @@
+import { css, html, nothing } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
+import { PanelControl, chip, register } from '../shared.js';
+import { readColor, withAlpha } from './value.js';
+import './basic.js';
+import './gradient-stops.js';
+
+const directions = {
+  down: ['从上到下', 0, 0, 0, 1], right: ['从左到右', 0, 0, 1, 0],
+  up: ['从下到上', 0, 1, 0, 0], left: ['从右到左', 1, 0, 0, 0]
+};
+const coords = ['x','y','x2','y2'];
+const linearDefaults = {x:0, y:0, x2:1, y2:0};
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const modeOf = color => typeof color === 'string' ? 'solid' : 'gradient';
+const activeColor = (state, base) => state.paint?.[state.paint.mode] ?? base;
+
+function cssFill(color) {
+  if (typeof color === 'string') return color;
+  const stops = color.colorStops.map(s => s.color + ' ' + s.offset * 100 + '%').join(',');
+  if (color.type === 'radial') {
+    const unit = n => color.global ? n + 'px' : n * 100 + '%';
+    const radius = unit(color.r ?? .5);
+    return 'radial-gradient(ellipse ' + radius + ' ' + radius + ' at ' + unit(color.x ?? .5) + ' ' + unit(color.y ?? .5) + ',' + stops + ')';
+  }
+  const {x, y, x2, y2} = {...linearDefaults, ...color};
+  const degrees = Math.atan2(x2 - x, y - y2) * 180 / Math.PI;
+  return 'linear-gradient(' + degrees + 'deg,' + stops + ')';
+}
+
+/** Controlled fill editor. The host supplies the inherited paint and percent opacity.
+ * onPreview receives temporary overrides (no argument restores the committed chart).
+ * onChange receives the overrides only when the user applies the draft. See docs/controls.md.
+ */
+class Fill extends PanelControl {
+  static styles = [PanelControl.styles, css`
+    :host { grid-column: 1 / -1; }
+    .editor { padding: 9px; background: var(--pc-soft); border: 1px solid var(--pc-line); border-radius: 7px; }
+    .opener { display: flex; align-items: center; gap: 7px; flex: 1; text-align: start; border: 0; background: transparent; padding: 3px 0; }
+    .opener .chip { width: 33px; height: 16px; }
+    .modes > :first-child { flex: 1; }
+    .modes select { max-width: 45%; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .compare button { display: grid; gap: 3px; text-align: start; font-size: .9em; }
+    .strip { height: 9px; border-radius: 3px; overflow: hidden; }
+    .strip i { display: block; height: 100%; }
+    .actions { justify-content: end; }
+    .apply { background: var(--pc-accent); color: var(--pc-bg); }
+    .level { border-top: 1px solid var(--pc-line); padding-top: 7px; }
+    .muted { color: var(--pc-muted); font-size: .88em; }
+  `];
+  draft = null;
+  expanded = false;
+  comparing = false;
+  editorKey = 0;
+  invalid = false;
+  get state() { return this.draft ?? this.config.value ?? {}; }
+  get color() { return activeColor(this.state, this.config.baseColor); }
+
+  willUpdate(changed) {
+    const old = changed.get('config');
+    if (old && old.scope !== this.config.scope) this.editorKey++;
+    if (old && (old.scope !== this.config.scope || !same(old.value, this.config.value) ||
+      !same(old.baseColor,this.config.baseColor) || old.baseOpacity !== this.config.baseOpacity)) {
+      this.draft = null;
+      this.comparing = false;
+    }
+  }
+  resetPreview() {
+    this.editorKey++;
+    this.draft = null;
+    this.comparing = false;
+    this.config.onPreview?.();
+    this.requestUpdate();
+  }
+  hasError(root = this.renderRoot) {
+    if (root.querySelector('input:invalid, input[aria-invalid="true"]')) return true;
+    return [...root.querySelectorAll('gpc-color, gpc-opacity, gpc-gradient-stops')].some(
+      child => child.shadowRoot && this.hasError(child.shadowRoot)
+    );
+  }
+  updated() {
+    this.reflectValidity();
+  }
+  reflectValidity() {
+    // Inspect the active fields after nested controls finish updating.
+    queueMicrotask(() => {
+      const invalid = this.hasError();
+      if (this.invalid !== invalid) {
+        this.invalid = invalid;
+        this.requestUpdate();
+      }
+    });
+  }
+  edit(patch, preview = false) {
+    const next = { ...this.state, ...patch };
+    for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+    this.comparing = false;
+    if (!preview) this.draft = next;
+    this.config.onPreview?.(next);
+    if (!preview) this.requestUpdate();
+  }
+  changeColor(color, preview = false) {
+    const mode = modeOf(color);
+    this.edit({ paint: {...this.state.paint, mode, [mode]:color} },preview);
+  }
+  switchMode(mode) {
+    const current = this.color, oldMode = modeOf(current), base = this.config.baseColor;
+    const paint = { ...this.state.paint, [oldMode]:current, mode };
+    if (!paint[mode]) {
+      if (modeOf(base) === mode) paint[mode] = base;
+      else if (mode === 'solid') {
+        const index = this.renderRoot.querySelector('gpc-gradient-stops')?.index ?? 0;
+        paint.solid = current.colorStops[index]?.color ?? current.colorStops[0].color;
+      } else {
+        paint.gradient = {type:'linear', x:0,y:0,x2:0,y2:1,
+          colorStops:[{offset:0,color:current},{offset:1,color:current}]};
+      }
+    }
+    this.edit({paint});
+  }
+  compare(original) {
+    this.comparing = original;
+    this.config.onPreview?.(original ? {} : this.state);
+    this.requestUpdate();
+  }
+  comparison(color, opacity, original) {
+    return html`<button type="button" aria-pressed=${this.comparing === original} @click=${() => this.compare(original)}>
+      ${original ? '画法原值' : '当前填充'}
+      <span class="strip checker"><i style=${'background:' + cssFill(color) + ';opacity:' + opacity/100}></i></span>
+    </button>`;
+  }
+  gradientFields(g) {
+    const update = (stops, preview) => this.changeColor({...g, colorStops:stops},preview);
+    return html`<gpc-gradient-stops .config=${{value:g.colorStops,format:'hex',
+      onChange:stops => update(stops,false),onPreview:stops => update(stops,true)}}></gpc-gradient-stops>`;
+  }
+  solidFields(solid) {
+    const parsed = readColor(solid,'css',this);
+    if (!parsed) return nothing;
+    const rgb = (hex, preview) => this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
+    return html`<gpc-color .config=${{label:'纯色颜色',value:parsed.hex,onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)}}></gpc-color>
+      <gpc-opacity .config=${{label:'单色不透明度',value:parsed.alpha,onChange:n=>this.changeColor(withAlpha(parsed,n)),
+        onPreview:n=>this.changeColor(withAlpha(parsed,n),true)}}></gpc-opacity>`;
+  }
+  direction(g) {
+    if (g.type !== 'linear' || g.global) return nothing;
+    const selected = Object.keys(directions).find(k => coords.every((p,i) => (g[p] ?? linearDefaults[p]) === directions[k][i+1]));
+    return html`<select aria-label="渐变方向" .value=${selected ?? ''} @change=${e=>{
+      const [,x,y,x2,y2] = directions[e.target.value];
+      this.changeColor({...g,x,y,x2,y2});
+    }}>
+      ${!selected ? html`<option value="" selected>原方向</option>` : nothing}
+      ${Object.entries(directions).map(([key,[label]])=>html`<option value=${key} ?selected=${key===selected}>${label}</option>`)}
+    </select>`;
+  }
+  render() {
+    if (!this.config.baseColor) return nothing;
+    const { value = {}, label = '填充颜色', baseColor, baseOpacity = 100 } = this.config;
+    const state = this.state, color = this.color, mode = modeOf(color);
+    const opacity = state.opacity ?? baseOpacity;
+    const dirty = !same(state.paint, value.paint) || state.opacity !== value.opacity;
+    const invalid = this.invalid;
+    return keyed(this.editorKey, html`<div class="column" @input=${this.reflectValidity}
+      @focusout=${this.reflectValidity} @keyup=${this.reflectValidity}>
+      <div class="row">
+        <button class="opener" type="button" aria-label=${'编辑'+label} aria-expanded=${this.expanded} @click=${()=>{
+          this.expanded=!this.expanded;
+          this.requestUpdate();
+        }}>${chip(cssFill(color))}<strong>${label}</strong> ${this.expanded?'▾':'▸'}</button>
+        <button class="subtle" type="button" aria-label=${'还原'+label} ?disabled=${!state.paint}
+          @click=${()=>this.edit({paint:undefined})}>↶ 还原</button>
+      </div>
+      ${this.expanded ? html`<div class="column editor">
+        <div class="row modes"><gpc-fill-mode .config=${{value:mode,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
+          ${mode==='gradient'?this.direction(color):nothing}</div>
+        ${mode==='gradient'?this.gradientFields(color):this.solidFields(color)}
+        <div class="compare" role="group" aria-label="填充对照">
+          ${this.comparison(baseColor,baseOpacity,true)}${this.comparison(color,opacity,false)}
+        </div></div>` : nothing}
+      <div class="column level"><div class="heading"><strong>整体不透明度</strong>
+        <span>${state.opacity===undefined?html`<span class="muted">跟随画法</span>`:nothing}
+          <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${state.opacity===undefined}
+            @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
+        <gpc-opacity .config=${{label:'整体不透明度',hideLabel:true,value:opacity,
+          onChange:n=>this.edit({opacity:n}),onPreview:n=>this.edit({opacity:n},true)}}></gpc-opacity>
+      </div>
+      <div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
+        <button type="button" ?disabled=${!dirty && !this.comparing && !invalid} @click=${()=>this.resetPreview()}>取消</button>
+        <button class="apply" type="button" ?disabled=${!dirty || invalid} @click=${()=>{
+          if (this.hasError()) return;
+          this.draft=null; this.comparing=false; this.config.onChange(state); this.requestUpdate();
+        }}>应用</button></div>
+    </div>`);
+  }
+}
+register('gpc-fill', Fill);

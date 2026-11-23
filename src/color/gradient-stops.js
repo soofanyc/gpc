@@ -105,7 +105,7 @@ class GradientStops extends PanelControl {
     if (left && right) {
       const end = channels(right.hex),
         hex = toHex(channels(left.hex).map((v, k) => (v + end[k]) / 2));
-      color = withAlpha({ value: hex, hex }, Math.round((left.alpha + right.alpha) / 2));
+      color = withAlpha({ value: hex, hex }, (left.alpha + right.alpha) / 2);
     }
     const stop = { offset: (a.offset + b.offset) / 2, color };
     this.submit([...stops, stop], stop);
@@ -136,6 +136,8 @@ class GradientStops extends PanelControl {
     this.index = Math.min(Math.max(0, this.index), stops.length - 1);
     const stop = stops[this.index],
       parsed = readColor(stop.color, 'css', this);
+    const hexInput = this.config.format === 'hex' && parsed;
+    const stopColor = color => hexInput ? withAlpha({hex:color, value:color}, parsed.alpha) : color;
     const pick = (i) => {
       this.index = i;
       this.requestUpdate();
@@ -208,10 +210,10 @@ class GradientStops extends PanelControl {
         html`<gpc-color
           .config=${{
             label: '所选色标',
-            value: stop.color,
-            format: 'css',
-            onChange: (color) => this.change({ color }),
-            onPreview: this.config.onPreview ? (color) => this.change({ color }, true) : undefined
+            value: hexInput ? parsed.hex : stop.color,
+            format: hexInput ? 'hex' : 'css',
+            onChange: (color) => this.change({ color: stopColor(color) }),
+            onPreview: this.config.onPreview ? (color) => this.change({ color: stopColor(color) }, true) : undefined
           }}
         ></gpc-color>`
       )}
@@ -220,6 +222,7 @@ class GradientStops extends PanelControl {
         <input
           class="pos"
           type="number"
+          required
           aria-label="色标位置"
           min="0"
           max="100"

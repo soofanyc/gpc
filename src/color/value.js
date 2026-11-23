@@ -14,6 +14,11 @@ export function readColor(text, format, context) {
     ).toLowerCase();
     return { value: format === 'css' ? value : hex, hex, alpha: 100 };
   }
+  // A browser may quantize a computed alpha to eight bits. Keep the authored fraction.
+  const rgba = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(0?\.\d+|[01](?:\.\d+)?)\s*\)$/i.exec(value);
+  if (format === 'css' && rgba && Number(rgba[4]) <= 1 && rgba.slice(1, 4).every(n => Number(n) <= 255)) {
+    return { value, hex: toHex(rgba.slice(1, 4).map(Number)), alpha: Number((Number(rgba[4]) * 100).toPrecision(15)) };
+  }
   if (
     format !== 'css' ||
     !CSS.supports('color', value) ||
@@ -42,14 +47,14 @@ export function readColor(text, format, context) {
     return {
       value,
       hex: toHex(m.slice(1, 4).map((v) => Number(v) * (srgb ? 255 : 1))),
-      alpha: Math.round(Number(m[4] ?? 1) * 100)
+      alpha: Number((Number(m[4] ?? 1) * 100).toPrecision(15))
     };
   }
   const ctx = document.createElement('canvas').getContext('2d');
   ctx.fillStyle = computed;
   ctx.fillRect(0, 0, 1, 1);
   const pixel = ctx.getImageData(0, 0, 1, 1).data;
-  return { value, hex: toHex([...pixel].slice(0, 3)), alpha: Math.round((pixel[3] / 255) * 100) };
+  return { value, hex: toHex([...pixel].slice(0, 3)), alpha: (pixel[3] / 255) * 100 };
 }
 
 /** Set the opacity of a resolved color to 0–100 percent, retaining a simple CSS variable reference. */

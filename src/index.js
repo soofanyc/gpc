@@ -6,6 +6,7 @@ import './color/color-input.js';
 import './color/basic.js';
 import './color/item-colors.js';
 import './color/gradient-stops.js';
+import './color/fill.js';
 import './color/scale.js';
 import './color/layers.js';
 export { continuousPresets } from './color/presets.js';
