@@ -24,7 +24,17 @@ test('JSON 草稿可取消，错误原文可修正，只读快照可选择', asy
   assert.ok(await button('编辑 JSON').evaluate(el => el === document.activeElement));
   await button('编辑 JSON').click();
   assert.match(await code.innerText(), /59/);
-  await code.fill('[["月份","订单"],["3月",67]]');
+  const draft = '[["月份","订单"],["3月",67]]';
+  await code.fill(draft);
+  await code.press('ControlOrMeta+f');
+  const find = page.getByRole('textbox', { name: 'Find', exact: true });
+  await find.fill('3月');
+  await find.press('Enter');
+  await find.press('Escape');
+  assert.ok(await code.isVisible(), '退出查找后保留 JSON 编辑器');
+  assert.equal(await find.isVisible(), false);
+  assert.ok(await code.evaluate(el => el.matches(':focus')));
+  assert.equal(await code.innerText(), draft);
   await button('应用到图').click();
   assert.match(await page.getByRole('table').innerText(), /67/);
   await button('GDMP 只读').click();

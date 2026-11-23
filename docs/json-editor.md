@@ -31,7 +31,7 @@ dialogBody.append(editor);
 | `context` | 可选的上下文标签和短文本列表。例如引用该数据集的系列，或本表的列数、记录数 |
 | `readOnly` | 为 `true` 时保留选区、滚动和复制，只显示返回操作 |
 | `onApply(next)` | 同步接收解析后的值。返回错误文字或抛出错误会保留原文。成功后由宿主更新预览或表格并关闭视图 |
-| `onCancel()` | 放弃当前输入，返回宿主视图。取消按钮与 Escape 调用同一回调 |
+| `onCancel()` | 点「取消」或在查找框关闭时按 Esc，放弃草稿并返回宿主。查找框打开时，Esc 只关闭查找并将焦点送回 JSON 编辑区 |
 | `applyLabel`、`cancelLabel`、`cleanLabel` | 可选的应用按钮、返回按钮和初始状态文案 |
 
 表格传入完整的 `{columns, rows}`，由原有 `readTable` 校验后写入一次。GDMP 传入当前快照和 `readOnly: true`，将 `cancelLabel` 设为「返回表格」，省略 `onApply`。

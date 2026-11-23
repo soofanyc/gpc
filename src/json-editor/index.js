@@ -65,7 +65,14 @@ class JsonEditor extends HTMLElement {
       } else if (event.key === 'Escape' && !event.isComposing && this.#options?.onCancel) {
         event.preventDefault();
         event.stopPropagation();
-        this.#options.onCancel();
+        // Outside Find, Escape cancels the draft even when document text is selected.
+        const closeFind = this.#ui.code.querySelector('.cm-search button[name="close"]');
+        if (closeFind) {
+          closeFind.click();
+          CodeEditor.focus(this.#ui.code);
+        } else {
+          this.#options.onCancel();
+        }
       }
     }, { capture: true });
   }

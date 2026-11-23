@@ -39,20 +39,22 @@ class SearchField extends PanelControl {
     this.renderRoot.querySelector('input').focus();
     this.change('');
   }
+  handleKeydown(event) {
+    if (event.key === 'Escape' && this.term && !this.composing && !event.isComposing && event.keyCode !== 229) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.clear();
+    }
+  }
   render() {
     const { label = '搜索', placeholder = '', disabled } = this.config;
-    return html`<label for="query">${label}</label><div class="box">
+    return html`<label for="query">${label}</label><div class="box" @keydown=${this.handleKeydown}>
       <span aria-hidden="true" class="lens"></span>
       <input id="query" type="search" aria-label=${label} .value=${this.term} placeholder=${placeholder}
         ?disabled=${disabled} autocomplete="off" spellcheck="false"
         @compositionstart=${() => { this.composing = true; }}
         @compositionend=${(event) => { this.composing = false; this.change(event.target.value); }}
-        @input=${(event) => { if (!this.composing && !event.isComposing) this.change(event.target.value); }}
-        @keydown=${(event) => {
-          if (event.key === 'Escape' && this.term && !this.composing && !event.isComposing && event.keyCode !== 229) {
-            event.preventDefault(); event.stopPropagation(); this.clear();
-          }
-        }}>
+        @input=${(event) => { if (!this.composing && !event.isComposing) this.change(event.target.value); }}>
       <button type="button" aria-label="清空关键词" title="清空关键词" ?disabled=${disabled}
         ?hidden=${!this.term} @click=${this.clear}>×</button>
     </div>`;
