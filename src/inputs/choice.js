@@ -183,7 +183,7 @@ class SegmentsField extends InputField {
   render() {
     const { label, value, disabled, onChange, options, hint } = this.config;
     return html`<div class="field">
-      ${this.caption('分段单选')}
+      ${this.caption('分段单选', this.config.onReset, this.focusChoice)}
       <div class="segments" role="radiogroup" aria-label=${label ?? ''} aria-disabled=${Boolean(disabled)}>
         ${optionsOf(options).map(
           (o) =>
@@ -203,6 +203,10 @@ class SegmentsField extends InputField {
       </div>
       ${hint ? html`<span class="hint">${hint}</span>` : nothing}
     </div>`;
+  }
+  focusChoice() {
+    const radio = this.renderRoot.querySelector('input:enabled:checked') ?? this.renderRoot.querySelector('input:enabled');
+    radio?.focus();
   }
 }
 register('gpc-switch', SwitchField);

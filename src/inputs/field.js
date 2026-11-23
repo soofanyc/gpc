@@ -62,10 +62,12 @@ export class InputField extends PanelControl {
       }
     `
   ];
-  caption(kind, reset = this.config.onReset) {
+  caption(kind, reset = this.config.onReset, focusGroup) {
     const { label, disabled, showKind } = this.config;
     return html`<div class="caption">
-      <gpc-field-label .config=${{ label: this.config.caption ?? label, htmlFor: 'input' }}></gpc-field-label
+      <gpc-field-label
+        .config=${{ label: this.config.caption ?? label, htmlFor: focusGroup ? undefined : 'input' }}
+        @click=${focusGroup ?? nothing}></gpc-field-label
       >${showKind ? html`<small>${kind}</small>` : nothing}
       ${reset ? html`<gpc-reset .config=${{ label, disabled, onReset: reset }}></gpc-reset>` : nothing}
     </div>`;

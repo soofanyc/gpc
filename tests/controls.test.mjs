@@ -119,7 +119,12 @@ test('五种输入在同一个示例中预览、校验及独立还原', async ()
     assert.ok(await page.getByRole('radio', { name: '右', exact: true }).isDisabled());
     await page.reload();
     await page.getByLabel('显示图例', { exact: true }).check();
-    assert.ok(await page.getByRole('radio', { name: '右', exact: true }).isChecked());
+    const right = page.getByRole('radio', { name: '右', exact: true });
+    assert.ok(await right.isChecked());
+    await page.getByText('图例位置', { exact: true }).click();
+    assert.ok(await right.evaluate(radio => radio.matches(':focus')));
+    await page.keyboard.press('ArrowLeft');
+    assert.ok(await page.getByRole('radio', { name: '中', exact: true }).isChecked());
     assert.equal(await width.inputValue(), '2');
   } finally {
     await page.close();
