@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { chromium } from 'playwright';
+import { serve } from '../scripts/serve.mjs';
+
+let browser, server, url;
+before(async () => {
+  server = await serve(0);
+  url = 'http://127.0.0.1:' + server.address().port;
+  browser = await chromium.launch({ channel: 'chrome', headless: true });
+});
+
+test('实例保留分类覆盖，色标与图层按用户指定的顺序生成背景', async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(3500);
+  try {
+    await page.goto(url);
+    const nav = (name) => page.getByRole('navigation').getByRole('button', { name, exact: true }).click();
+    const current = () => page.locator('#current').textContent();
+    await nav('按项配色');
+    const rail = page.getByRole('textbox', { name: '轨道交通', exact: true });
+    await rail.fill('#3570aa');
+    await rail.press('Enter');
+    await nav('有序色板');
+    await page.getByRole('button', { name: '靛蓝与紫藤' }).click();
+    assert.deepEqual(JSON.parse(await current()).itemColors, { 轨道交通: '#3570aa' });
+    await nav('渐变色标');
+    await page.getByRole('button', { name: '添加色标' }).click();
+    const pos = page.getByRole('spinbutton', { name: '色标位置' });
+    await pos.fill('38');
+    await pos.press('Enter');
+    assert.match(await current(), /38%/);
+    const railBox = await page.locator('gpc-gradient-stops .rail').boundingBox();
+    const handle = await page.locator('gpc-gradient-stops .handle').first().boundingBox();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(railBox.x + railBox.width * 0.2, railBox.y + 12, { steps: 3 });
+    await page.locator('gpc-gradient-stops').evaluate((el) => {
+      const stops = [
+        { offset: 0, color: '#eeeeee' },
+        { offset: 1, color: '#222222' }
+      ];
+      el.config = {
+        ...el.config,
+        value: stops,
+        onChange: () => {
+          window.overwroteGradient = true;
+        }
+      };
+    });
+    await page.mouse.up();
+    assert.equal(await page.evaluate(() => Boolean(window.overwroteGradient)), false);
+    await nav('填充图层');
+    await page.getByRole('button', { name: '图层下移' }).click();
+    assert.match(await current(), /background-image: url\(.*?linen\.svg\), radial-gradient/);
+    const list = page.locator('gpc-fill-layers');
+    await list.locator('[data-index="2"] .grip').dragTo(list.locator('[data-index="0"]'));
+    assert.equal(
+      await list.getByRole('button', { name: '线性渐变', exact: true }).getAttribute('aria-pressed'),
+      'true'
+    );
+    await list.getByRole('button', { name: '移除选中图层' }).click();
+    assert.doesNotMatch(await current(), /linear-gradient/);
+    assert.match(await current(), /radial-gradient/);
+  } finally {
+    await page.close();
+  }
+});
+after(async () => {
+  await browser?.close();
+  await new Promise((resolve) => server.close(resolve));
+});
+
+test('面积不透明度独立于主色，原图连续色阶只修改有效范围', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url);
+    const nav = (label) =>
+      page.getByRole('navigation').getByRole('button', { name: label, exact: true }).click();
+    const current = async () => JSON.parse(await page.locator('#current').textContent());
+    await nav('填充方式');
+    await page.getByLabel('应用位置').selectOption('area');
+    await page.getByRole('button', { name: '纯色', exact: true }).click();
+    const solid = (await current()).areaStyle.color;
+    await nav('透明度');
+    await page.getByLabel('作用对象').selectOption('area');
+    const opacity = page.getByRole('spinbutton', { name: '填充不透明度' });
+    await opacity.fill('0');
+    await opacity.press('Enter');
+    assert.deepEqual((await current()).areaStyle, { color: solid, opacity: 0 });
+    await nav('连续色阶');
+    await page.getByLabel('应用位置').selectOption('scaleNative');
+    const max = page.getByRole('spinbutton', { name: '最大值' });
+    await max.fill('-1');
+    await max.press('Enter');
+    assert(await page.getByRole('alert').isVisible());
+    assert.equal((await current()).visualMap.max, 120);
+    assert.equal(await max.inputValue(), '-1');
+    await page.locator('gpc-color-scale').evaluate((el) => {
+      el.config = { ...el.config, value: { ...el.config.value, min: 10, max: 80 } };
+    });
+    assert.equal(await max.inputValue(), '80');
+    assert.equal(await page.getByRole('alert').count(), 0);
+    await max.fill('140');
+    await max.press('Enter');
+    assert.equal((await current()).visualMap.max, 140);
+    assert.equal(await page.getByRole('button', { name: '浅黄 → 琥珀' }).count(), 0);
+    await page.getByRole('checkbox', { name: '显示色尺' }).uncheck();
+    assert.equal((await current()).visualMap.show, false);
+  } finally {
+    await page.close();
+  }
+});
+
+test('CSS 颜色草稿可以取消，确认后保留主题变量', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.route('**/isolated-panel', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' })
+    );
+    await page.goto(url + '/isolated-panel');
+    await page.evaluate(async () => {
+      await import('/dist/index.js');
+      document.body.style.setProperty('--rail', 'rgba(51,136,119,.5)');
+      const el = document.createElement('gpc-color');
+      window.changes = [];
+      el.config = {
+        label: '背景色',
+        format: 'css',
+        value: '#112233',
+        onPreview(value) {
+          window.painted = value;
+        },
+        onChange(value) {
+          window.changes.push(value);
+          el.config = { ...el.config, value };
+        }
+      };
+      document.body.append(el);
+    });
+    const picker = page.getByRole('button', { name: '背景色取色' });
+    await picker.click();
+    await page.getByRole('textbox', { name: '取色器色值' }).fill('var(--rail)');
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await page.evaluate(() => window.changes), []);
+    assert.equal(await page.evaluate(() => window.painted), '#112233');
+    await picker.click();
+    await page.getByRole('textbox', { name: '取色器色值' }).fill('var(--rail)');
+    await page.getByRole('button', { name: '应用', exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => window.changes), ['var(--rail)']);
+    assert.equal(
+      await page.getByRole('textbox', { name: '背景色', exact: true }).inputValue(),
+      'var(--rail)'
+    );
+    await picker.click();
+    const alpha = page.getByRole('spinbutton', { name: '不透明度数值' });
+    assert.equal(await alpha.inputValue(), '50');
+    await alpha.fill('80');
+    assert.equal(await alpha.inputValue(), '80');
+    await page.getByRole('button', { name: '应用', exact: true }).click();
+    await picker.click();
+    assert.equal(await alpha.inputValue(), '80');
+    await alpha.fill('100');
+    await page.getByRole('button', { name: '应用', exact: true }).click();
+    const finalColor = await page.evaluate(async () => {
+      const { readColor } = await import('/dist/index.js');
+      document.body.style.setProperty('--rail', '#0066cc');
+      return readColor(document.querySelector('gpc-color').config.value, 'css', document.body);
+    });
+    assert.equal(finalColor.hex, '#0066cc');
+    assert.equal(finalColor.alpha, 100);
+    await picker.click();
+    await page.getByRole('textbox', { name: '取色器色值' }).fill('#ff0000');
+    await page.locator('gpc-color').evaluate((el) => {
+      window.painted = '#0000ff';
+      el.config = { ...el.config, value: '#0000ff' };
+    });
+    assert.equal(await picker.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.evaluate(() => window.painted), '#0000ff');
+  } finally {
+    await page.close();
+  }
+});

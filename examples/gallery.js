@@ -1,0 +1,455 @@
+import { categoricalPresets, continuousPresets, readColor, withAlpha } from '../dist/index.js';
+import { names, paint, layerPaint, barPreview } from './previews.js';
+
+const tabs = {
+  color: '单色输入',
+  items: '按项配色',
+  fill: '填充方式',
+  opacity: '透明度',
+  palette: '有序色板',
+  stops: '渐变色标',
+  scale: '连续色阶',
+  layers: '填充图层'
+};
+const kinds = [
+  { id: 'linear', label: '线性渐变' },
+  { id: 'radial', label: '径向高光' },
+  { id: 'image', label: '纹理图片' }
+];
+const layer = (id, kind) =>
+  kind === 'image'
+    ? {
+        id,
+        kind,
+        visible: true,
+        label: '斜纹底图',
+        texture: 'linen',
+        size: '48px 48px',
+        position: 'center',
+        repeat: 'repeat'
+      }
+    : {
+        id,
+        kind,
+        visible: true,
+        label: kinds.find((k) => k.id === kind).label,
+        color: kind === 'linear' ? '#387b78' : '#d8f3d5',
+        opacity: kind === 'linear' ? 100 : 75,
+        angle: 130
+      };
+const initial = {
+  tab: 'color',
+  single: 'sector',
+  items: 'sector',
+  series: 'line',
+  fillHost: 'css',
+  alphaHost: 'css',
+  focus: names[0],
+  colors: [...categoricalPresets[0].colors],
+  overrides: {},
+  line: '#ffb34a',
+  bar: null,
+  css: 'var(--traffic-accent)',
+  base: '#e2efe6',
+  cssMode: 'gradient',
+  areaMode: 'gradient',
+  areaColor: '#35877e',
+  areaOpacity: 58,
+  geometry: 'linear',
+  angle: 125,
+  cx: 35,
+  cy: 30,
+  rx: 82,
+  ry: 95,
+  stops: [
+    { offset: 0, color: '#daeee0' },
+    { offset: 0.49, color: '#56ab95' },
+    { offset: 1, color: '#165662' }
+  ],
+  scope: 'scaleComponent',
+  scaleComponent: { min: 0, max: 120, show: true, colors: continuousPresets[0].colors },
+  scaleNative: { min: 0, max: 120, show: true, colors: ['#192c52', '#267b9a', '#70dfbc', '#fde987'] },
+  layers: [layer('a', 'radial'), layer('b', 'image'), layer('c', 'linear')],
+  selectedLayer: 'a'
+};
+const storage = 'glacier:config-panel-controls:examples:1';
+let saved;
+try {
+  saved = JSON.parse(localStorage.getItem(storage));
+} catch {}
+const state = Object.assign(structuredClone(initial), saved);
+if (!Object.hasOwn(tabs, state.tab)) state.tab = 'color';
+let fromFill = false;
+const fields = document.querySelector('#fields'),
+  nodes = new Map();
+let display = [];
+function target(s) {
+  if (s.tab === 'color') return s.single;
+  if (s.tab === 'items') return s.items === 'sector' ? 'sector' : s.series;
+  if (s.tab === 'palette') return 'sector';
+  if (s.tab === 'fill') return s.fillHost === 'area' ? 'area' : s.cssMode === 'gradient' ? 'fill' : 'css';
+  if (s.tab === 'stops') return 'fill';
+  if (s.tab === 'opacity') return s.alphaHost;
+  return s.tab;
+}
+function preview(patch = {}) {
+  const sample = { ...state, ...patch };
+  paint(sample, target(sample));
+}
+function update(patch) {
+  Object.assign(state, patch);
+  try {
+    localStorage.setItem(storage, JSON.stringify(state));
+  } catch {}
+  render();
+}
+function navigate(tab, from = false) {
+  fromFill = from;
+  update({ tab });
+}
+const nav = document.querySelector('#navigation');
+const navSelect = document.createElement('select');
+navSelect.setAttribute('aria-label', '配置控件');
+nav.after(navSelect);
+for (const [id, label] of Object.entries(tabs)) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.dataset.tab = id;
+  b.onclick = () => navigate(id);
+  nav.append(b);
+  navSelect.add(new Option(label, id));
+}
+navSelect.onchange = () => navigate(navSelect.value);
+function control(tag, key, config) {
+  const id = state.tab + '/' + key;
+  let node = nodes.get(id);
+  if (!node || node.localName !== tag) {
+    node = document.createElement(tag);
+    nodes.set(id, node);
+  }
+  node.config = config;
+  display.push(node);
+}
+function select(key, label, options, change = (v) => update({ [key]: v }), value = state[key]) {
+  const row = document.createElement('label'),
+    el = document.createElement('select');
+  row.className = 'host-field';
+  row.append(label, el);
+  for (const [v, text] of options) el.add(new Option(text, v));
+  el.value = value;
+  el.onchange = () => change(el.value);
+  display.push(row);
+}
+function number(key, label, min, max) {
+  const row = document.createElement('label'),
+    el = document.createElement('input');
+  row.className = 'host-field';
+  row.append(label, el);
+  Object.assign(el, { type: 'number', min, max, value: state[key], required: true });
+  el.onchange = () => {
+    if (el.reportValidity()) update({ [key]: el.valueAsNumber });
+  };
+  display.push(row);
+}
+function action(label, fn) {
+  const b = document.createElement('button');
+  b.className = 'action';
+  b.textContent = label;
+  b.onclick = fn;
+  display.push(b);
+}
+function field(key, label, format = 'hex', extra = {}) {
+  control('gpc-color', key, {
+    label,
+    value: state[key],
+    format,
+    onChange: (v) => update({ [key]: v }),
+    onPreview: (v) => preview({ [key]: v }),
+    onReset: state[key] !== initial[key] ? () => update({ [key]: initial[key] }) : undefined,
+    ...extra
+  });
+}
+const categoryColor = (id) => state.overrides[id] ?? state.colors[names.indexOf(id) % state.colors.length];
+function categories(id, value) {
+  const overrides = { ...state.overrides };
+  if (value === undefined) delete overrides[id];
+  else overrides[id] = value;
+  return overrides;
+}
+function single() {
+  select('single', '应用位置', [
+    ['sector', '分类占比 · ' + state.focus],
+    ['css', 'HTML/CSS · 卡片背景'],
+    ['line', 'ECharts · 转化率折线'],
+    ['bar', 'ECharts · 原图渐变柱面']
+  ]);
+  if (state.single === 'sector') {
+    const id = state.focus;
+    control('gpc-color', 'cat:' + id, {
+      label: id,
+      value: categoryColor(id),
+      onChange: (v) => update({ overrides: categories(id, v) }),
+      onPreview: (v) => preview({ overrides: categories(id, v) }),
+      onReset: Object.hasOwn(state.overrides, id) ? () => update({ overrides: categories(id) }) : undefined
+    });
+  } else if (state.single === 'css') {
+    field('css', '卡片背景', 'css');
+    cssOpacity();
+  } else nativeColor(state.single);
+}
+function nativeColor(key) {
+  field(key, key === 'line' ? '转化率线条' : '样本量柱面', 'hex', {
+    previewFill: key === 'bar' && !state.bar ? barPreview : undefined
+  });
+}
+function items() {
+  select('items', '应用位置', [
+    ['sector', '按分类 · 杭州出行方式'],
+    ['series', '按系列 · 原图柱线双轴']
+  ]);
+  if (state.items === 'sector')
+    control('gpc-item-colors', 'categories', {
+      items: names.map((id) => ({
+        id,
+        label: id,
+        color: categoryColor(id),
+        overridden: Object.hasOwn(state.overrides, id)
+      })),
+      selectedId: state.focus,
+      onSelect: (id) => update({ focus: id }),
+      onPreview: (id, v) => preview({ focus: id, overrides: categories(id, v) }),
+      onChange: (id, v) => update({ overrides: categories(id, v) }),
+      onReset: (id) => update({ overrides: categories(id) })
+    });
+  else {
+    select('series', '图表系列', [
+      ['line', '转化率 · 折线'],
+      ['bar', '样本量 · 柱形']
+    ]);
+    nativeColor(state.series);
+  }
+}
+function cssOpacity() {
+  const parsed = readColor(state.css, 'css', document.body);
+  if (parsed)
+    control('gpc-opacity', 'cssAlpha', {
+      label: '颜色不透明度',
+      value: parsed.alpha,
+      onChange: (n) => update({ css: withAlpha(parsed, n) }),
+      onPreview: (n) => preview({ css: withAlpha(parsed, n) })
+    });
+}
+function areaOpacity() {
+  control('gpc-opacity', 'areaAlpha', {
+    label: '填充不透明度',
+    value: state.areaOpacity,
+    onChange: (n) => update({ areaOpacity: n }),
+    onPreview: (n) => preview({ areaOpacity: n })
+  });
+}
+function fill() {
+  select('fillHost', '应用位置', [
+    ['css', 'HTML/CSS · 卡片背景'],
+    ['area', '统计图 · 面积填充']
+  ]);
+  const css = state.fillHost === 'css',
+    key = css ? 'cssMode' : 'areaMode';
+  control('gpc-fill-mode', key, {
+    label: '填充方式',
+    value: state[key],
+    onChange: (v) => update({ [key]: v })
+  });
+  if (!css) {
+    field('areaColor', '面积主色');
+    areaOpacity();
+    return;
+  }
+  if (state.cssMode === 'solid') {
+    field('css', '填充颜色', 'css');
+    return;
+  }
+  select('geometry', '渐变类型', [
+    ['linear', '线性'],
+    ['radial', '径向']
+  ]);
+  if (state.geometry === 'linear') number('angle', '方向（°）', 0, 360);
+  else {
+    number('cx', '圆心 X（%）', 0, 100);
+    number('cy', '圆心 Y（%）', 0, 100);
+    number('rx', '水平半径（%）', 1, 200);
+    number('ry', '垂直半径（%）', 1, 200);
+  }
+  action('编辑色标', () => navigate('stops', true));
+}
+function layers() {
+  const active = state.layers.find((l) => l.id === state.selectedLayer);
+  const change = (key, v, previewing = false) => {
+    const layers = state.layers.map((l) => (l === active ? { ...l, [key]: v } : l));
+    if (previewing) preview({ layers });
+    else update({ layers });
+  };
+  control('gpc-fill-layers', 'list', {
+    label: '图层 · 从上到下',
+    value: state.layers.map((l) => ({ ...l, preview: layerPaint(l) })),
+    selectedId: active?.id,
+    kinds,
+    onSelect: (id) => update({ selectedLayer: id }),
+    onAdd: (kind) => {
+      const id = 'layer-' + Date.now().toString(36);
+      update({ layers: [layer(id, kind), ...state.layers], selectedLayer: id });
+    },
+    onChange: (rows) => {
+      const layers = rows.map(({ preview, ...l }) => l);
+      update({
+        layers,
+        selectedLayer: layers.some((l) => l.id === active?.id) ? active.id : layers[0]?.id
+      });
+    }
+  });
+  if (active?.kind === 'image') {
+    select(
+      'texture',
+      '纹理图片',
+      [
+        ['linen', '斜纹底图'],
+        ['dots', '点阵底图']
+      ],
+      (v) => {
+        update({
+          layers: state.layers.map((l) =>
+            l === active ? { ...l, texture: v, label: v === 'linen' ? '斜纹底图' : '点阵底图' } : l
+          )
+        });
+      },
+      active.texture
+    );
+    select(
+      'size',
+      '缩放',
+      [
+        ['24px 24px', '24 px'],
+        ['48px 48px', '48 px'],
+        ['96px 96px', '96 px'],
+        ['cover', '填满']
+      ],
+      (v) => change('size', v),
+      active.size
+    );
+    select(
+      'repeat',
+      '平铺',
+      [
+        ['repeat', '双向'],
+        ['repeat-x', '横向'],
+        ['repeat-y', '纵向'],
+        ['no-repeat', '不重复']
+      ],
+      (v) => change('repeat', v),
+      active.repeat
+    );
+    select(
+      'position',
+      '位置',
+      [
+        ['center', '居中'],
+        ['left top', '左上'],
+        ['right bottom', '右下']
+      ],
+      (v) => change('position', v),
+      active.position
+    );
+  } else if (active) {
+    control('gpc-color', 'layerColor:' + active.id, {
+      label: '图层颜色',
+      value: active.color,
+      onChange: (v) => change('color', v),
+      onPreview: (v) => change('color', v, true)
+    });
+    control('gpc-opacity', 'layerOpacity:' + active.id, {
+      label: '图层不透明度',
+      value: active.opacity,
+      onChange: (v) => change('opacity', v),
+      onPreview: (v) => change('opacity', v, true)
+    });
+    if (active.kind === 'linear') {
+      const row = document.createElement('label'),
+        angle = document.createElement('input');
+      row.className = 'host-field';
+      row.append('图层方向（°）', angle);
+      Object.assign(angle, { type: 'number', min: 0, max: 360, value: active.angle, required: true });
+      angle.onchange = () => {
+        if (angle.reportValidity()) change('angle', angle.valueAsNumber);
+      };
+      display.push(row);
+    }
+  }
+  field('base', '底色', 'css');
+}
+const builders = {
+  color: single,
+  items,
+  fill,
+  layers,
+  opacity() {
+    select('alphaHost', '作用对象', [
+      ['css', 'HTML/CSS · 背景颜色'],
+      ['area', '统计图 · 整个面积']
+    ]);
+    if (state.alphaHost === 'css') {
+      field('css', '背景色', 'css');
+      cssOpacity();
+    } else {
+      field('areaColor', '面积主色');
+      areaOpacity();
+    }
+  },
+  palette() {
+    control('gpc-palette', 'ordered', {
+      label: '有序色板',
+      value: state.colors,
+      presets: categoricalPresets,
+      editable: true,
+      onChange: (colors) => update({ colors }),
+      onPreview: (colors) => preview({ colors })
+    });
+  },
+  stops() {
+    if (fromFill) action('返回填充方式', () => navigate('fill'));
+    control('gpc-gradient-stops', 'stops', {
+      label: '渐变色标',
+      value: state.stops,
+      onChange: (stops) => update({ stops }),
+      onPreview: (stops) => preview({ stops })
+    });
+  },
+  scale() {
+    select('scope', '应用位置', [
+      ['scaleComponent', '公共外观 · 热力图'],
+      ['scaleNative', 'ECharts 原图 · 热力图']
+    ]);
+    control('gpc-color-scale', state.scope, {
+      value: state[state.scope],
+      presets: state.scope === 'scaleComponent' ? continuousPresets : undefined,
+      onChange: (v) => update({ [state.scope]: v })
+    });
+  }
+};
+function render() {
+  document.querySelector('#heading').textContent = tabs[state.tab];
+  navSelect.value = state.tab;
+  for (const b of nav.children) {
+    if (b.dataset.tab === state.tab) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+  display = [];
+  builders[state.tab]();
+  const keep = new Set(display);
+  for (const el of [...fields.children]) if (!keep.has(el)) el.remove();
+  for (const [key, el] of nodes) if (!keep.has(el)) nodes.delete(key);
+  display.forEach((el, i) => {
+    if (fields.children[i] !== el) fields.insertBefore(el, fields.children[i] || null);
+  });
+  preview();
+}
+render();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => preview());

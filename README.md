@@ -1,0 +1,50 @@
+# config-panel-controls
+
+配置面板共享的浏览器控件。原生 DOM、Alpine 和 React 可以在自己的侧栏里使用同一个取色器。控件管理输入、预览和校验。字段对应哪个系列、怎样更新图表、保存到哪个实例，由宿主决定。
+
+## 运行设计实例
+
+需要 Node.js 22 或以上。在仓库根运行以下命令，打开 [颜色与填充实例](http://127.0.0.1:43230/)。
+
+```sh
+npm ci
+npm start
+```
+
+左侧可选八类控件，中间显示图或背景，右侧使用包里的实际控件。「当前配置值」可查看效果对应的值。先给「轨道交通」指定蓝色，再切换「有序色板」，其余分类会使用新色板。切到「渐变色标」可以拖动色标，切到「填充图层」可以将纹理移到渐变之上。[实例代码](examples/gallery.js) · [设计说明](docs-design/color-fill.md) · [可独立打开的交互设计原稿](docs-design/paint-controls.html)
+
+## 在宿主中使用
+
+运行 `npm pack` 生成 `glacier-config-panel-controls-0.1.0.tgz`。将它放入宿主的 `vendor/`，执行 `npm install ./vendor/glacier-config-panel-controls-0.1.0.tgz`，一并提交包和宿主 lockfile。包里的浏览器模块包含 Lit 和控件样式。原生 DOM 入口直接登记自定义元素。React 入口使用宿主已有的 React 16.8 或以上版本。
+
+```js
+import '@glacier/config-panel-controls';
+
+const field = document.createElement('gpc-color');
+document.querySelector('aside').append(field);
+function show(value) {
+  field.config = { label: '背景色', format: 'css', value, onChange(next) {
+    document.querySelector('.card').style.backgroundColor = next;
+    show(next);
+  }};
+}
+show('var(--accent)');
+```
+
+```jsx
+import { PanelField } from '@glacier/config-panel-controls/react';
+
+<PanelField control="gpc-color" config={{
+  label: '轨道交通', value: sectorColor, onChange: setSectorColor, onReset: followPalette
+}} />
+```
+
+| 宿主 | 共用控件的接法 | 值由谁保存 |
+| --- | --- | --- |
+| HTML/CSS Canvas 接入示例 | 卡片背景可用 `gpc-color` 的 CSS 模式。多层背景先用 `gpc-fill-layers` 选层，再用 `gpc-gradient-stops` 改所选层 | Canvas 将图层顺序、色标和方向组合成原有的 CSS 声明 |
+| ECharts Canvas 接入示例 | 原有双轴图选中「转化率」后，把折线颜色交给 `gpc-color`。热力图可给 `gpc-color-scale` 传原色带和数值范围 | 原图编辑器将改动写入所选图的对应字段，例如 `series[1].lineStyle.color` |
+| Component 配置面板 | 43218 已接入。统计图序列样式用原生 DOM，分类占比用 React，两处共用 `gpc-color` | 宿主将系列色写入该系列的 `style.hue`，分类色写入实例的 `config.plot.itemColors`。单项还原后重新跟随色板 |
+
+`src/color/` 按颜色与填充领域组织基础输入和组合控件。`src/shared.js` 提供字段外观、主题和列表共用操作。`adapters/react.js` 把配置传入同一个浏览器元素。`examples/` 管示例数据、预览图和 CSS 的组合。新配置领域在 `src/` 下另设目录，通过 `src/index.js` 公开。控件新增用例可直接加入实例页。[8 个控件的字段与回调](docs/controls.md)
+
+`npm test` 使用本机 Chrome 验证输入、取消、单项配色、色标和图层。解包安装后，也可用 `node node_modules/@glacier/config-panel-controls/scripts/serve.mjs` 直接运行包内实例。`PORT` 可指定端口。
