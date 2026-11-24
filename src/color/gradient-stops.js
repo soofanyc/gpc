@@ -74,9 +74,9 @@ class GradientStops extends PanelControl {
       .handle[aria-pressed='true'] span {
         box-shadow: 0 0 0 2px var(--pc-accent);
       }
-      .pos {
-        width: 75px;
-      }
+      .stop-fields { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px; }
+      .position { align-self:start; min-height:30px; white-space:nowrap; }
+      .pos { width:8ch; }
     `
   ];
   index = 0;
@@ -235,9 +235,9 @@ class GradientStops extends PanelControl {
             </button>`
         )}
       </div>
-      ${keyed(
+      <div class="stop-fields">${keyed(
         this.index,
-        html`<gpc-color
+        html`<gpc-color compact
           .config=${{
             label: '所选色标',
             disabled,
@@ -251,7 +251,7 @@ class GradientStops extends PanelControl {
           }}
         ></gpc-color>`
       )}
-      <label class="row"
+      <label class="row position"
         >位置
         <input
           class="pos"
@@ -272,7 +272,7 @@ class GradientStops extends PanelControl {
             if (e.key === 'Enter') e.target.blur();
           }}
         />%</label
-      >
+      ></div>
       ${parsed
         ? keyed(this.index, html`<gpc-opacity ?compact=${this.compact}
             .config=${{

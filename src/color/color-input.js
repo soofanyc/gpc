@@ -11,7 +11,6 @@ class ColorInput extends PanelControl {
   static styles = [
     PanelControl.styles,
     css`
-      :host([compact]) .heading { display: none; }
       .field {
         display: flex;
         align-items: center;
@@ -306,7 +305,7 @@ class ColorInput extends PanelControl {
     };
     return html`<div class="column">
       <div class="heading">
-        <h3>${this.config.label}</h3>
+        <h3>${this.hasAttribute('compact') ? '取色器' : this.config.label}</h3>
         <button aria-label="关闭取色器" @click=${() => this.close()}>×</button>
       </div>
       <button
@@ -413,7 +412,7 @@ class ColorInput extends PanelControl {
     const { value = '', label = '颜色', previewFill, disabled, swatchOnly } = this.config;
     const visible = this.draft ? this.paint(this.draft.parsed) : previewFill || value;
     return html`<div class="column">
-        ${swatchOnly ? nothing : this.heading()}
+        ${swatchOnly || this.hasAttribute('compact') ? nothing : this.heading()}
         <div class="field">
           <button
             type="button"

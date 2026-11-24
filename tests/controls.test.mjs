@@ -222,6 +222,11 @@ test('实例保留分类覆盖，色标与图层按用户指定的顺序生成�
     await nav('渐变色标');
     await page.getByRole('button', { name: '添加色标' }).click();
     const pos = page.getByRole('spinbutton', { name: '色标位置' });
+    const stopColor = page.getByRole('textbox', {name:'所选色标',exact:true});
+    const [colorBox, positionBox] = await Promise.all([stopColor.boundingBox(),pos.boundingBox()]);
+    assert.ok(Math.abs(colorBox.y+colorBox.height/2-positionBox.y-positionBox.height/2) < 3);
+    assert.ok(positionBox.x >= colorBox.x + colorBox.width);
+    assert.equal(await page.getByText('所选色标',{exact:true}).first().isVisible(),false);
     await pos.fill('38');
     await pos.press('Enter');
     assert.match(await current(), /38%/);

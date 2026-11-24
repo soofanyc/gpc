@@ -37,6 +37,8 @@
 
 样式封装在 Shadow DOM 中。宿主可以设置 `--gpc-surface`、`--gpc-subtle`、`--gpc-ink`、`--gpc-muted`、`--gpc-border`、`--gpc-accent` 和 `--gpc-tint`。已有工作台的 `--surface`、`--accent` 等变量也能直接继承。取色浮层使用浏览器 Popover API，可以跨过侧栏的滚动裁切。
 
+色标的色块、色值和位置百分比在同一行。点色块打开取色器，色值和位置可直接输入。
+
 `gpc-gradient-stops` 可用 `opacityLabel: '透明度'` 指定所选色标的字段名。色标沿用 `gpc-opacity`，取色弹窗只编辑颜色。直接输入的 CSS 色值仍可包含 alpha。
 
 设置 `compact` 后，`gpc-opacity` 将标签、滑杆、数值和百分号排在同一行。不同对象共用「透明度」标签时，用 `ariaLabel` 指明作用对象。`gpc-gradient-stops` 的 `compact` 同时用于色标透明度，并让「色标」标题和增删按钮并排。
