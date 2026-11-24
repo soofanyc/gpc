@@ -10,10 +10,7 @@ export const cases = {
     keys: ['innerRadius', 'outerRadius'],
     labels: ['内半径', '外半径'],
     defaults: [40, 74],
-    bounds: [
-      [0, 99],
-      [1, 100]
-    ],
+    bounds: [[0], [0]],
     unit: '%'
   },
   axis: {
@@ -108,10 +105,6 @@ export const cases = {
     keys: ['centerX', 'centerY'],
     labels: ['水平 X', '垂直 Y'],
     defaults: [31, 53],
-    bounds: [
-      [0, 100],
-      [0, 100]
-    ],
     unit: '%'
   },
   align: {

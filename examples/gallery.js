@@ -339,7 +339,7 @@ function layers() {
         angle = document.createElement('input');
       row.className = 'host-field';
       row.append('图层方向（°）', angle);
-      Object.assign(angle, { type: 'number', min: 0, max: 360, value: active.angle, required: true });
+      Object.assign(angle, { type: 'number', step: 'any', value: active.angle, required: true });
       angle.onchange = () => {
         if (angle.reportValidity()) change('angle', angle.valueAsNumber);
       };

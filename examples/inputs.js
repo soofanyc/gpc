@@ -152,17 +152,9 @@ function render() {
   $('card').hidden = !css;
   setField('number', css ? '上内边距' : '折线线宽', {
     unit: 'px',
-    min: host === 'component' ? 1 : 0,
-    max: host === 'component' ? 8 : undefined,
-    step: host === 'component' ? 0.5 : undefined,
-    hint:
-      host === 'component'
-        ? '1–8 px，步长 0.5'
-        : css
-          ? visible
-            ? '四边同步调整'
-            : '仅调整上边'
-          : '0 px 起，可输入小数'
+    min: 0,
+    increment: css ? 1 : 0.5,
+    hint: css ? (visible ? '四边同步调整' : '仅调整上边') : undefined
   });
   setField('visible', css ? '四边联动' : '显示图例');
   setField('title', css ? '标题文字' : '图表标题', { onPreview: native ? undefined : previewTitle });

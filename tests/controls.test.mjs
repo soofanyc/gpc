@@ -155,14 +155,9 @@ test('五种输入在同一个示例中预览、校验及独立还原', async ()
     await page.goto(url + '/examples/inputs.html');
     const width = page.getByRole('spinbutton', { name: '折线线宽', exact: true });
     const line = page.locator('#rate-line');
-    await width.fill('7');
+    await width.fill('20.25');
     await width.press('Enter');
-    assert.equal(await line.getAttribute('stroke-width'), '7');
-    await width.fill('9');
-    await width.press('Enter');
-    assert.ok(await page.getByRole('alert').isVisible());
-    assert.equal(await line.getAttribute('stroke-width'), '7');
-    await width.press('Escape');
+    assert.equal(await line.getAttribute('stroke-width'), '20.25');
     await page.getByLabel('折线线型', { exact: true }).selectOption('dashed');
     await page.getByRole('button', { name: '折线线宽，跟随默认' }).click();
     assert.equal(await line.getAttribute('stroke-width'), '2');

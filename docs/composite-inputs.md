@@ -29,7 +29,7 @@ sidebar.append(radius);
 function render(style) {
   const fields = [['innerRadius', '内半径', 40], ['outerRadius', '外半径', 74]].map(
     ([key, label, defaultValue]) => ({ key, label, defaultValue, unit: '%',
-      min: key === 'innerRadius' ? 0 : 1, max: key === 'innerRadius' ? 99 : 100,
+      min: 0,
       value: style[key] ?? defaultValue, resettable: Object.hasOwn(style, key) })
   );
   radius.config = {

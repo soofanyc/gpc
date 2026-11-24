@@ -25,8 +25,7 @@ class InsetsControl extends PanelControl {
     const freeHeight = height - Math.max(1, minContentSize?.height ?? 1);
     const available = linked ? Math.min(freeWidth, freeHeight) / 2
       : (horizontal(side) ? freeWidth : freeHeight) - base[opposite[side]];
-    // The maximum shown in the field must also be accepted when typed.
-    return Math.max(0, Math.floor(available * 100) / 100);
+    return Math.max(0, available);
   }
   patch(side, value) {
     return this.linked ? { left: value, right: value, top: value, bottom: value } : { [side]: value };
@@ -110,7 +109,7 @@ class InsetsControl extends PanelControl {
     const base = this.config.value, max = this.limit(side, base, this.linked);
     const next = this.draft.raw.trim() === '' ? NaN : Number(this.draft.raw);
     if (!Number.isFinite(next) || next < 0 || next > max) {
-      this.error = '请输入 0 至 ' + display(max) + ' 之间的像素值。';
+      this.error = '请输入 0 至 ' + max + ' 之间的像素值。';
       return;
     }
     this.draft = this.error = undefined;
@@ -122,7 +121,7 @@ class InsetsControl extends PanelControl {
     const editing = this.draft?.side === side;
     return html`<label class="edge ${side}" data-active=${this.selected === side}>
       ${names[side]}<input aria-label=${label} type="number" min="0" step="any" inputmode="decimal"
-        .value=${live(editing ? this.draft.raw : display(value))} ?disabled=${this.config.disabled}
+        .value=${live(editing ? this.draft.raw : String(value))} ?disabled=${this.config.disabled}
         aria-invalid=${Boolean(editing && this.error)} aria-describedby=${editing && this.error ? 'error' : nothing}
         @focus=${() => { this.selected = side; }}
         @input=${event => { this.error = undefined; this.draft = { side, raw: event.target.value }; }}

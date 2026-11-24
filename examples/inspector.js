@@ -202,7 +202,6 @@ function fieldExample() {
         return CSS.supports('width', v) ? '' : '请输入有效的 CSS 宽度，如 436px、60% 或 auto。';
       if (!Number.isFinite(v) || v < 0) return '请输入大于或等于 0 的有效数值。';
       if (host === 'ring' && (i === 0 ? v >= value(1) : v <= value(0))) return '内半径必须小于外半径。';
-      if (host === 'ring' && v > 100) return '半径不能超过 100%。';
       return '';
     }
     function message(text) {

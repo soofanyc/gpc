@@ -87,7 +87,7 @@ class NumberField extends InputField {
     if (!this.isConnected || this.config.disabled || this.draft == null) return true;
     if (!input.validity.valid) {
       this.rejected = null;
-      this.setError('请输入范围和步长允许的数值。');
+      this.setError(input.validationMessage);
       return false;
     }
     return this.apply(input.value === '' ? undefined : input.valueAsNumber, input.value === '');

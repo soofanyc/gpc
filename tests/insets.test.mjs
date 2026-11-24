@@ -29,19 +29,21 @@ test('留白拖柄支持暂存、取消、联动与单边还原', async (t) => {
   await left.press('Shift+ArrowRight');
   assert.deepEqual(await saved(), { left: start + 10 });
   await control.getByLabel('四边联动').check();
-  await input('上').fill('24.5');
+  await input('上').fill('24.525');
   await input('上').press('Enter');
-  assert.deepEqual(await saved(), { left: 24.5, top: 24.5, bottom: 24.5, right: 24.5 });
+  assert.deepEqual(await saved(), { left: 24.525, top: 24.525, bottom: 24.525, right: 24.525 });
   await control.getByRole('button', { name: '还原上边' }).click();
   await page.reload();
-  assert.deepEqual(await saved(), { left: 24.5, bottom: 24.5, right: 24.5 });
+  assert.deepEqual(await saved(), { left: 24.525, bottom: 24.525, right: 24.525 });
   // A host can reserve part of the rectangle for content such as axis labels.
   const reserveContent = () => control.evaluate(el => {
     el.config = { ...el.config, width: 100, height: 80, minContentSize: {width: 40, height: 30} };
   });
   await reserveContent();
-  await left.press('End');
-  assert.equal((await saved()).left, 35.5);
+  await input('左').fill('35.475');
+  await input('左').press('Enter');
+  assert.equal((await saved()).left, 35.475);
+  assert.equal(await input('左').inputValue(), '35.475');
   await reserveContent();
   await control.getByLabel('四边联动').check();
   await input('上').fill('26');
