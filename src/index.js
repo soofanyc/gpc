@@ -1,4 +1,5 @@
 import './composite/pair.js';
+export { strokeLineTypes } from './composite/stroke.js';
 import './composite/insets.js';
 import './gallery/thumbnail-gallery.js';
 import './gallery/image-picker.js';

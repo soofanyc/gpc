@@ -3,10 +3,15 @@ export const toHex = (rgb) =>
   '#' + rgb.map((n) => Math.round(clamp(n, 255)).toString(16).padStart(2, '0')).join('');
 export const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-/** Read the actual color at this element. Preserve CSS expressions in the returned value. */
-export function readColor(text, format, context) {
+/** Read the actual color at this element. With an explicit paint context, resolve currentColor too. */
+export function readColor(text, format, context, resolveCurrentColor = false) {
   if (typeof text !== 'string') return null;
   const value = text.trim();
+  if (resolveCurrentColor && format === 'css' && /(?<![\w-])currentcolor(?![\w-])/i.test(value)) {
+    const ink = context.ownerDocument.defaultView.getComputedStyle(context).color;
+    const parsed = readColor(value.replace(/(?<![\w-])currentcolor(?![\w-])/gi, ink), format, context);
+    return parsed && { ...parsed, value };
+  }
   const match = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value);
   if (match) {
     const hex = (

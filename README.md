@@ -23,6 +23,8 @@ npm start
 
 四周留白用 `gpc-insets`。向内拖动左边短柄可增大左留白，松手后保存。勾选「四边联动」，再输入 24.5，四边会一起变成 24.5 像素。[拖动实例](http://127.0.0.1:43230/examples/insets.html) · [控件接线](docs/composite-inputs.md#四周留白)
 
+HTML/CSS Canvas 和地图面板共用 `gpc-stroke` 编辑线宽、线型和颜色。[描边设置接线](docs/composite-inputs.md#描边设置)
+
 搜索框清空关键词后保留格式、列筛选和勾选。多行文本支持换行、草稿、显式应用或执行。可切换图片库、出行方式数据表、当前层 CSS 和统计图行为参数。[可操作实例](http://127.0.0.1:43230/examples/text-entry.html) · [两个字段的接入说明](docs/text-entry.md)
 
 ## 在宿主中使用

@@ -8,6 +8,22 @@
 | `gpc-typed-value` | 文本框加快捷值，或分段单选加数字框 | CSS 宽度、ECharts 柱宽、布尔值或数值类型的平滑度 |
 | `gpc-position` | 两个数字框或两组分段单选 | 绘图区圆心、舞台坐标和图例水平／垂直位置 |
 | `gpc-insets` | 四个数字框与四条可拖动的边 | 调整矩形四边的像素留白 |
+| `gpc-stroke` | 线宽、线型、颜色和可展开的颜色透明度 | HTML/CSS Canvas 的边框、ECharts 地图的区域边界 |
+
+## 描边设置
+
+给 `gpc-stroke.config` 传入 `width`、`line`、`color` 三项。每项沿用基础控件的 `value`、`onChange` 和可选的 `onReset`。线宽和颜色支持 `onPreview`。线宽输入后回车或失焦提交，Esc 恢复。默认宽度单位是 px，默认线型是实线、虚线和点线。切换编辑对象时更换 `target`，丢弃前一对象的输入草稿。
+
+```js
+stroke.config = {
+  target: instanceId,
+  width: {value: 1.5, onPreview: previewWidth, onChange: saveWidth},
+  line: {value: 'dashed', onChange: saveType},
+  color: {value: '#336699', onPreview: previewColor, onChange: saveColor}
+};
+```
+
+需要行内百分比时，另传 `opacity` 的 `gpc-opacity` 配置。只有一个颜色值，宿主把透明度写回该颜色。CSS 宿主通过 `width.edges` 提供一边或四边的文本输入配置，保留原单位和表达式。`line.options` 可以增加双线等 CSS 线型。源码定位、属性详情和原始 CSS 输入通过插槽接入。
 
 ## 四周留白
 

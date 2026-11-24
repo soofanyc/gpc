@@ -11,6 +11,7 @@ class ColorInput extends PanelControl {
   static styles = [
     PanelControl.styles,
     css`
+      :host([compact]) .heading { display: none; }
       .field {
         display: flex;
         align-items: center;
@@ -151,12 +152,7 @@ class ColorInput extends PanelControl {
   }
   parse(text, format = this.format) {
     const context = this.config.colorContext || this;
-    if (this.config.colorContext && format === 'css' && /(?<![\w-])currentcolor(?![\w-])/i.test(text)) {
-      const color = context.ownerDocument.defaultView.getComputedStyle(context).color;
-      const parsed = readColor(text.replace(/(?<![\w-])currentcolor(?![\w-])/gi, color), format, context);
-      return parsed && { ...parsed, value: text.trim() };
-    }
-    return readColor(text, format, context);
+    return readColor(text, format, context, Boolean(this.config.colorContext));
   }
   paint(parsed) {
     if (this.config.colorContext && /var\(|currentcolor/i.test(parsed.value))

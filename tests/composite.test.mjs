@@ -3,6 +3,43 @@ import test from 'node:test';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
+test('描边线宽可以预览和取消，线型及颜色单独提交', async (t) => {
+  const server = await serve(0);
+  t.after(() => new Promise(done => server.close(done)));
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto('http://127.0.0.1:' + server.address().port + '/examples/composite.html');
+  const stroke = page.locator('gpc-stroke');
+  await page.evaluate(() => {
+    const control = document.createElement('gpc-stroke');
+    const sample = document.createElement('div');
+    sample.id = 'stroke-sample';
+    sample.style.border = '3px solid #234567';
+    document.body.replaceChildren(control, sample);
+    control.config = {
+      width: { value: 3, onPreview: n => { sample.style.borderWidth = n + 'px'; },
+        onChange: n => { sample.dataset.width = n; } },
+      line: { value: 'solid', onChange: v => { sample.style.borderStyle = v; } },
+      color: { value: '#234567', onChange: v => { sample.style.borderColor = v; } }
+    };
+  });
+  const width = stroke.getByRole('spinbutton', { name: '线宽', exact: true });
+  await width.fill('1.5', { timeout: 2500 });
+  const sample = page.locator('#stroke-sample');
+  assert.equal(await sample.evaluate(el => el.style.borderWidth), '1.5px');
+  assert.equal(await sample.getAttribute('data-width'), null);
+  await width.press('Escape');
+  assert.equal(await sample.evaluate(el => el.style.borderWidth), '3px');
+  await width.fill('1.5');
+  await width.press('Enter');
+  await stroke.getByRole('combobox', { name: '线型' }).selectOption('dashed');
+  await stroke.getByRole('textbox', { name: '颜色', exact: true }).fill('#bc3542');
+  await stroke.getByRole('textbox', { name: '颜色', exact: true }).press('Enter');
+  assert.equal(await sample.getAttribute('data-width'), '1.5');
+  assert.equal(await sample.evaluate(el => el.style.borderTopStyle + ' ' + el.style.borderTopColor), 'dashed rgb(188, 53, 66)');
+});
+
 test('组合配置保留有效范围、原始值类型和各轴的独立覆盖', async (t) => {
   const server = await serve(0);
   t.after(() => new Promise((done) => server.close(done)));

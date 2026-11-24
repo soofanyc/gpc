@@ -1,0 +1,84 @@
+import { css, html, nothing } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
+import { PanelControl, register } from '../shared.js';
+import './typed.js';
+import '../color/color-input.js';
+import '../color/basic.js';
+
+export const strokeLineTypes = [
+  {value: 'solid', label: '实线'}, {value: 'dashed', label: '虚线'}, {value: 'dotted', label: '点线'}
+];
+
+/** Width, line pattern and color editor. Each field keeps its host's preview and commit callbacks. */
+class Stroke extends PanelControl {
+  static properties = { alphaOpen: { state: true } };
+  static styles = [PanelControl.styles, css`
+    .group { display:grid; gap:8px; }
+    .property { display:grid; grid-template-columns:minmax(54px, 0.36fr) minmax(0, 1fr); align-items:center; gap:4px 8px; }
+    .label, .value, .edge { display:flex; align-items:center; gap:4px; min-width:0; }
+    .label { color:var(--pc-muted); }
+    .value > gpc-color:not([data-swatch]), .edge > gpc-typed-value { flex:1; }
+    .edges { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; grid-column:1/-1; }
+    .edges input { width:100%; min-width:0; }
+    .edges.single { grid-column:auto; grid-template-columns:minmax(0,1fr); }
+    .edges small { color:var(--pc-muted); }
+    .edge input { width:100%; }
+    .tools { justify-self:end; }
+    .width:has(slot[name=width-tools]) { grid-template-columns:minmax(38px,auto) minmax(0,1fr) auto; }
+    .width .tools { grid-column:3; grid-row:1; }
+    .width > .edges.single { grid-column:2; grid-row:1; }
+    .extra, .opacity { grid-column:1/-1; min-width:0; }
+    .alpha { padding:2px; font-size:0.88em; white-space:nowrap; color:var(--pc-muted); border:0; background:transparent; }
+    ::slotted([slot=color-value]) { flex:1; min-width:0; width:0; }
+  `];
+  willUpdate(changes) {
+    const old = changes.get('config');
+    if (old && old.target !== this.config.target) this.alphaOpen = false;
+  }
+  /** Move focus from a host's box diagram to one of its editable edge widths. */
+  async focusWidth(property) {
+    await this.updateComplete;
+    const input = [...this.renderRoot.querySelectorAll('.edge input')].find(el => el.dataset.property === property);
+    if (input) {
+      await input.parentElement.updateComplete;
+      if (!input.disabled) input.focus();
+    }
+  }
+  label(name, text, field) {
+    return html`<div class="label"><span>${text}</span><slot name=${name + '-tools'}></slot>
+      ${field.onReset ? html`<gpc-reset .config=${{label:field.label || text, onReset:field.onReset, disabled:field.disabled}}></gpc-reset>` : nothing}</div>`;
+  }
+  width(field) {
+    if (!field.edges) return html`<div class="property">${this.label('width', field.label || '线宽', field)}
+      <gpc-number compact .config=${{label:'线宽', unit:'px', min:0, ...field}}></gpc-number></div>`;
+    const single = field.edges.length === 1;
+    return html`<div class="property width"><span class="label">线宽</span><span class="tools"><slot name="width-tools"></slot></span>
+      <div class=${'edges' + (single ? ' single' : '')}>${field.edges.map(edge => html`<div>
+        ${single ? nothing : html`<small>${edge.side}</small>`}
+        <div class="edge"><gpc-typed-value compact .config=${edge}><input type="text" aria-label=${edge.label}
+          data-property=${edge.property} aria-describedby=${edge.error ? 'error-' + edge.property : nothing} spellcheck="false"></gpc-typed-value>
+          <slot name=${edge.property}></slot></div>
+        ${edge.error ? html`<gpc-feedback id=${'error-' + edge.property} .config=${{kind:'error',text:edge.error}}></gpc-feedback>` : nothing}
+      </div>`)}</div></div>`;
+  }
+  render() {
+    const { width, line, color, opacity, target } = this.config;
+    if (!width || !line || !color) return nothing;
+    const label = color.label || '颜色';
+    return keyed(target, html`<div class="group">
+      ${this.width(width)}
+      <div class="property">${this.label('line','线型',line)}
+        <gpc-select compact .config=${{label:'线型', options:strokeLineTypes, lineSample:true, ...line}}></gpc-select>
+        <slot class="extra" name="line-note"></slot></div>
+      <div class="property">${this.label('color','颜色',color)}<div class="value">
+        <gpc-color compact ?data-swatch=${color.swatchOnly} .config=${{label, format:'css', hideOpacity:Boolean(opacity), ...color}}></gpc-color>
+        <slot name="color-value"></slot>
+        ${opacity ? html`<button class="alpha" type="button" aria-expanded=${Boolean(this.alphaOpen)}
+          aria-label=${(opacity.ariaLabel || label + '透明度') + ' ' + (opacity.value == null ? '混合值' : opacity.value + '%')}
+          @click=${() => { this.alphaOpen = !this.alphaOpen; }}>${opacity.value == null ? '—' : opacity.value + '%'}</button>` : nothing}
+      </div>${opacity && this.alphaOpen ? html`<gpc-opacity class="opacity" compact .config=${opacity}></gpc-opacity>` : nothing}
+        <slot class="extra" name="color-note"></slot></div>
+    </div>`);
+  }
+}
+register('gpc-stroke', Stroke);
