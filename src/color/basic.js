@@ -51,7 +51,9 @@ class FillMode extends PanelControl {
   }
 }
 
-/** Percentage field in the range 0–100. Range input previews while dragging and commits on release. */
+const opacityError = '请输入 0–100 的不透明度。';
+
+/** Percentage field with optional live number input. onCancel restores the host's preview. */
 class Opacity extends PanelControl {
   text = null;
   error = '';
@@ -64,19 +66,34 @@ class Opacity extends PanelControl {
   }
   commit(input) {
     if (input.value === '' || !input.validity.valid) {
-      this.error = '请输入 0 至 100 之间的数值。';
-      this.requestUpdate();
+      if (this.config.onCancel) this.cancel(opacityError);
+      else {
+        this.error = opacityError;
+        this.requestUpdate();
+      }
       return;
     }
     const n = input.valueAsNumber;
     this.text = null;
-    this.error = '';
+    this.report('');
     if (n !== this.config.value) this.config.onChange(n);
-    else this.config.onPreview?.(this.config.value);
+    else this.config.onPreview?.(n);
     this.requestUpdate();
   }
+  cancel(message) {
+    this.text = null;
+    this.report('');
+    this.config.onCancel?.(message);
+    this.requestUpdate();
+  }
+  report(message) {
+    if (message === this.error) return;
+    this.error = message;
+    this.config.onFeedback?.(message);
+  }
   render() {
-    const { value = 100, label = '不透明度', disabled, onPreview } = this.config;
+    const { value = 100, label = '不透明度', placeholder = '', disabled, onPreview, onCancel } = this.config;
+    const displayed = this.text ?? value ?? '';
     return html`<div class="column">
       ${this.config.hideLabel ? nothing : this.heading()}
       <div class="row">
@@ -87,15 +104,17 @@ class Opacity extends PanelControl {
           step="any"
           aria-label=${label + '滑块'}
           ?disabled=${disabled}
-          .value=${live(String(this.text ?? value))}
+          .value=${live(String(displayed))}
           @input=${(e) => {
             this.text = String(Math.round(e.target.valueAsNumber * 10) / 10);
             e.target.value = this.text;
-            this.error = '';
             onPreview?.(e.target.valueAsNumber);
+            this.report('');
             this.requestUpdate();
           }}
           @change=${(e) => this.commit(e.target)}
+          @pointercancel=${() => { if (onCancel && this.text !== null) this.cancel(); }}
+          @keydown=${(e) => { if (onCancel && e.key === 'Escape' && this.text !== null) this.cancel(); }}
         />
         <input
           type="number"
@@ -105,24 +124,29 @@ class Opacity extends PanelControl {
           max="100"
           step="any"
           aria-label=${label}
+          placeholder=${placeholder}
           ?disabled=${disabled}
-          .value=${live(String(this.text ?? value))}
+          .value=${live(String(displayed))}
           aria-invalid=${Boolean(this.error)}
+          aria-description=${this.config.onFeedback && this.error ? this.error : nothing}
+          aria-describedby=${!this.config.onFeedback && this.error ? 'opacity-error' : nothing}
           @input=${(e) => {
             this.text = e.target.value;
+            if (!onCancel) return;
+            const valid = e.target.validity.valid;
+            onPreview?.(valid ? e.target.valueAsNumber : value);
+            this.report(valid ? '' : opacityError);
+            this.requestUpdate();
           }}
           @change=${(e) => this.commit(e.target)}
+          @blur=${(e) => { if (onCancel && this.text !== null) this.commit(e.target); }}
           @keydown=${(e) => {
             if (e.key === 'Enter') e.target.blur();
-            if (e.key === 'Escape') {
-              this.text = null;
-              this.error = '';
-              this.requestUpdate();
-            }
+            if (e.key === 'Escape') this.cancel();
           }}
         />%
       </div>
-      ${this.error ? html`<small role="alert" class="error">${this.error}</small>` : nothing}
+      ${this.error && !this.config.onFeedback ? html`<small id="opacity-error" role="alert" class="error">${this.error}</small>` : nothing}
     </div>`;
   }
 }

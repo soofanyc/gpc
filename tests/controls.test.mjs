@@ -59,6 +59,43 @@ test('组合填充预览保留径向几何，支持取消和无效输入恢复',
   } finally { await page.close(); }
 });
 
+test('透明度输入可实时预览并在取消或失焦拒绝时恢复已提交值', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/examples/inputs.html');
+    await page.evaluate(async () => {
+      await import('/dist/index.js');
+      const field = document.createElement('gpc-opacity');
+      const result = document.createElement('output');
+      document.body.replaceChildren(field, result);
+      field.config = {
+        label: '颜色透明度', value: 100,
+        onPreview(value) { result.textContent = `预览 ${value}`; },
+        onCancel(message) { result.textContent = message || `恢复 ${field.config.value}`; },
+        onChange(value) {
+          result.textContent = `应用 ${value}`;
+          field.config = { ...field.config, value };
+        }
+      };
+    });
+    const input = page.getByRole('spinbutton', { name: '颜色透明度', exact: true });
+    const result = page.locator('output');
+    await input.fill('37.5');
+    assert.equal(await result.innerText(), '预览 37.5');
+    await input.press('Escape');
+    assert.equal(await input.inputValue(), '100');
+    assert.equal(await result.innerText(), '恢复 100');
+    await input.fill('37.5');
+    await input.press('Tab');
+    assert.equal(await result.innerText(), '应用 37.5');
+    await input.fill('120');
+    await page.getByRole('alert').filter({ hasText: /0.*100/ }).waitFor();
+    await input.press('Tab');
+    assert.match(await result.innerText(), /0.*100/);
+    assert.equal(await input.inputValue(), '37.5');
+  } finally { await page.close(); }
+});
+
 test('字段名能聚焦原生输入，半径无效时保留生效值，单项还原保留外半径', async () => {
   const page = await browser.newPage();
   page.setDefaultTimeout(2500);

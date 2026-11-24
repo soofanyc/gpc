@@ -17,6 +17,10 @@
 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
 | `gpc-fill-layers` | `value: [{id,label,preview,visible,...}]`，第一层在最上方。传 `selectedId` 和可添加的 `kinds: [{id,label}]` | 点行调用 `onSelect(id)`，添加调用 `onAdd(kind)`。拖动手柄、上移、下移、显隐或移除调用 `onChange(layers)`。拖动排序后选中刚移动的层。图层附带的宿主字段随原项保留 |
 
+给 `gpc-opacity` 提供 `onCancel(message?)` 时，输入有效的数字也调用 `onPreview(percent)`。输入无效时用原 `value` 撤回预览。按 Esc 恢复原值并调用 `onCancel()`。无效输入失焦时恢复原值并调用 `onCancel(message)`。提供 `onFeedback(message)` 可由宿主显示当前错误，消息清空时收到空字符串。预览期间继续传入上次应用值，提交后再更新 `value`。
+
+多选出现混合值时，传入 `value: null` 和 `placeholder: '混合值'`。数字框留空，输入 0–100 中任意数值都可提交。
+
 单色的 `onPreview(value)` 可用于临时预览，取消时回传打开前的值。应用时先结束临时预览，再调用 `onChange`。宿主切换编辑对象时，应按对象 ID 挂载控件并绘制新选区。控件卸载或收到新色值时会丢弃旧草稿。单项配色的预览参数为 `(id,color)`。不透明度和渐变色标可传各自值形状的 `onPreview`。还原由宿主移除对应覆盖，再把继承所得的值传回来。输入非法时显示字段错误，宿主不会收到写入。原图带渐变时，用 `fillPreview(nativePaint)` 取得色样，传入 `value: null, previewFill, initialColor`。`initialColor` 可以取第一枚色标。取消保留整条渐变，确认「改为单色」才提交纯色。没有显式颜色时，宿主可用 `placeholder` 标明来源。CSS 模式的快捷色和色相保留当前不透明度，包括 `37.5%`。
 
 `continuousPresets` 提供三套低值到高值的连续色带。单独嵌入色带选择器时，给 `gpc-scale-ramp` 传入 `label, value, presets, onChange`，可选 `onReset`。`value` 和回调值均为低值到高值的颜色数组，`presets` 各项包含 `id, label, colors`。CSS 宿主可以用 `readColor(text, 'css', element)` 取得 `{value,hex,alpha}` 或 `null`，再用 `withAlpha(parsed, percent)` 指定绝对不透明度。支持 CSS 相对颜色的浏览器会保留简单的 `var(--accent)` 引用。例如主题色原本为 50%，设为 80% 后，颜色继续跟随主题，不透明度为 80%。
