@@ -53,3 +53,35 @@ test('组合配置保留有效范围、原始值类型和各轴的独立覆盖',
   await reset('水平 X');
   assert.deepEqual(await effective(), { centerX: 31, centerY: 62 });
 });
+
+test('CSS 输入把每次草稿交回宿主，输入法可单独取消选词', async t => {
+  const server = await serve(0);
+  t.after(() => new Promise(done => server.close(done)));
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto('http://127.0.0.1:' + server.address().port + '/examples/composite.html');
+  await page.evaluate(async () => {
+    const field = document.createElement('gpc-typed-value');
+    document.body.append(field);
+    await field.updateComplete;
+    const input = document.createElement('input');
+    input.setAttribute('aria-label', '测试宽度');
+    field.append(input);
+    const events = window.unitEvents = [];
+    field.config = {value: '50%', onStart: () => events.push('start'),
+      onPreview: raw => events.push(raw), onFinish: commit => events.push(commit)};
+  });
+  const input = page.getByRole('textbox', {name: '测试宽度'});
+  await input.fill('60%');
+  await input.evaluate(node => {
+    node.dispatchEvent(new InputEvent('input', {isComposing:true, data:'p', bubbles:true, composed:true}));
+    node.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', isComposing:true, bubbles:true, composed:true}));
+  });
+  assert.deepEqual(await page.evaluate(() => window.unitEvents), ['start', '60%']);
+  await input.press('Escape');
+  await input.press('Tab');
+  assert.deepEqual(await page.evaluate(() => window.unitEvents), ['start', '60%', false]);
+  await input.fill('80%'); await input.press('Enter');
+  assert.deepEqual(await page.evaluate(() => window.unitEvents), ['start', '60%', false, 'start', '80%', true]);
+});

@@ -61,4 +61,6 @@ width.config = {
 
 快捷值填入草稿，回车或失焦提交，Esc 放弃。解析器接收去掉首尾空白的文本，可返回原字符串、数值或布尔值，也可抛出错误并提供提示。空输入按 `undefined` 校验和清除覆盖。数值 `0` 有效。原图柱宽 `60` 表示 60 像素，`"60%"` 表示类目槽宽的六成。CSS 宿主可以将 `"240px"`、`"60%"`、`"auto"` 作为字符串写回。
 
+Canvas 的字号和宽度由宿主实时预览。把文本 `input` 放入默认插槽，传入字符串 `value`、`presets` 和可选的 `placeholder`、`disabled`、`invalid`。输入框保留自己的标签、ID 和提示。聚焦调用 `onStart()`，输入或点快捷值调用 `onPreview(raw)`。回车或失焦调用 `onFinish(true)`，Esc 调用 `onFinish(false)`。宽度设置 `keepFocusOnError: true`，输入无效时可按回车继续修改。宿主回传草稿或还原后的值，负责 CSS 校验、历史和文件保存。例如宽度 `60%` 在 400px 的父容器里可生效为 240px。
+
 平滑度传 `format: 'boolean-number'` 和 `number: { label:'系数', min:0, max:1, increment:0.05, defaultValue:0.35 }`。关闭写入 `false`，开启写入 `true`，指定系数写入数值。加减按钮每次调整 0.05，也可以直接输入 0.37。输入数值 0 和选择关闭会得到两种不同的类型。

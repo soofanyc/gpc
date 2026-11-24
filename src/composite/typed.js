@@ -4,7 +4,7 @@ import '../inputs/text.js';
 import '../inputs/number.js';
 import '../inputs/choice.js';
 
-/** A field that preserves the host's value type. Only committed, validated values reach the host. */
+/** Edit a typed value, or host a native CSS input with onPreview(raw) and onFinish(commit). */
 class TypedValue extends PanelControl {
   static styles = [
     PanelControl.styles,
@@ -52,6 +52,60 @@ class TypedValue extends PanelControl {
     } catch (error) {
       return error.message || '请输入有效的值。';
     }
+  }
+  updated() {
+    const input = this.querySelector('input');
+    if (!input) return;
+    const {value = '', placeholder = '', disabled, invalid} = this.config;
+    if (!this.composing && input.value !== value) input.value = value;
+    input.placeholder = placeholder;
+    input.disabled = Boolean(disabled);
+    input.setAttribute('aria-invalid', String(Boolean(invalid)));
+  }
+  startInput() {
+    if (this.editing) return;
+    this.editing = true;
+    this.config.onStart?.();
+  }
+  finishInput(commit) {
+    if (!this.editing) return;
+    this.editing = false;
+    this.config.onFinish?.(commit);
+  }
+  previewInput(event) {
+    if (event.isComposing || this.composing) return;
+    this.startInput();
+    this.config.onPreview?.(event.target.value);
+  }
+  inputKey(event) {
+    if (event.isComposing || this.composing || event.keyCode === 229) {
+      event.stopPropagation();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.finishInput(false);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!(this.config.invalid && this.config.keepFocusOnError)) event.target.blur();
+    }
+  }
+  nativeSlot() {
+    return html`<slot
+      @slotchange=${() => this.requestUpdate()}
+      @focusin=${this.startInput}
+      @focusout=${() => this.finishInput(true)}
+      @compositionstart=${() => { this.composing = true; }}
+      @compositionend=${event => { this.composing = false; this.previewInput(event); }}
+      @input=${this.previewInput}
+      @keydown=${this.inputKey}
+    ></slot>`;
+  }
+  fillPreset(value) {
+    const input = this.querySelector('input');
+    if (!input) return this.renderRoot.querySelector('gpc-text').setDraft(value);
+    input.focus();
+    input.value = String(value);
+    input.dispatchEvent(new Event('input', {bubbles:true}));
   }
   render() {
     const c = this.config;
@@ -106,7 +160,8 @@ class TypedValue extends PanelControl {
     };
     const type =
       c.value == null ? '' : { number: '数值', string: '字符串', boolean: '布尔值' }[typeof c.value];
-    return html`<gpc-text .config=${text}></gpc-text> ${c.presets?.length
+    const input = this.querySelector('input');
+    return html`${this.nativeSlot()}${input ? nothing : html`<gpc-text .config=${text}></gpc-text>`} ${c.presets?.length
         ? html`<div class="picks">
             <span>填入</span>${c.presets.map(
               (p) =>
@@ -115,7 +170,7 @@ class TypedValue extends PanelControl {
                   aria-label=${'填入 ' + p}
                   ?disabled=${c.disabled}
                   @mousedown=${(e) => e.preventDefault()}
-                  @click=${() => this.renderRoot.querySelector('gpc-text').setDraft(p)}
+                  @click=${() => this.fillPreset(p)}
                 >
                   ${p}
                 </button>`
