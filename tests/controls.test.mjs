@@ -56,6 +56,19 @@ test('组合填充预览保留径向几何，支持取消和无效输入恢复',
     assert.deepEqual(await fill.evaluate(el => el.config.value), {});
     assert.equal(await page.evaluate(() => window.previewed), undefined);
     assert.equal(await fill.getByRole('spinbutton',{name:'色标不透明度',exact:true}).inputValue(),'37.5');
+    const radius = fill.getByRole('spinbutton', {name:'半径',exact:true});
+    await radius.fill('62.5', {timeout:2500}); await radius.press('Enter');
+    assert.equal(await page.evaluate(() => window.previewed.paint.gradient.r), .625);
+    await fill.getByLabel('渐变类型').selectOption('linear');
+    const handle = fill.getByRole('slider',{name:'调整渐变方向'});
+    await handle.press('ArrowRight');
+    const angle = fill.getByLabel('渐变角度');
+    await angle.fill('45'); await angle.press('Enter');
+    await action('应用').click();
+    const saved = await fill.evaluate(el => el.config.value.paint.gradient);
+    assert.equal(saved.type,'linear');
+    assert.ok(Math.abs((saved.x2-saved.x)-(saved.y-saved.y2)) < 1e-9);
+    assert.equal(saved.colorStops[0].color, 'rgba(30, 80, 100, 0.375)');
   } finally { await page.close(); }
 });
 

@@ -2,6 +2,16 @@
 
 `gpc-fill` 的 `value` 只含当前对象的覆盖。例如 `{paint:{mode:'solid',solid:'#336699',gradient:previousGradient},opacity:37.5}` 会显示纯色，并在切回时恢复原渐变。缺少 `paint` 或 `opacity` 时取宿主给定的原值。宿主把预览叠加到最新的已应用设置。修改柱宽时，待应用的颜色仍可见。取消、应用、换对象或移除控件都会结束这项预览。线性渐变改方向时更新起止坐标，径向渐变编辑色标时保留圆心和半径。
 
+背景和文字可直接在侧栏嵌入 `gpc-fill`。给 `config` 传 `{scope, fields}`，宿主继续管理草稿和保存。三种填充共用以下字段。
+
+| `fields.type` | 设置 |
+| --- | --- |
+| `solid` | `color` 和 `opacity` 分别接收取色和透明度控件配置。使用 `color.swatchOnly` 时，宿主原值输入放在 `slot="value"`。可用 `collapseOpacity` 显示折叠后的百分比。 |
+| `linear` | `angle` 用度数，输入或方向键提交。拖动方向柄调用 `onPreviewAngle(angle)`，松手调用 `onChange('angle', angle)`，Esc 调用 `onCancel()`。 |
+| `radial` | `radial.center: [x,y]` 使用 `radial.unit`；圆形传一个数值半径，CSS 椭圆传两个含单位的半径，例如 `radii: ['85%', '64px']`。 |
+
+渐变字段接收 `preview`（CSS 色样）、`stops`（色标控件配置）、`disabled` 及 `onChange(field,value)`。字段名为 `type, angle, x, y, r, rx, ry`。CSS 方向尚未解析成度数时，传 `angle: null` 和原值 `angleHint`。切换选区时按 `scope` 重新挂载。图表继续传入原生坐标，调整角度时保留中点、线段长度和坐标单位。
+
 给元素的 `config` 属性赋一个新对象即可更新控件。控件向宿主回传新值，宿主接受后再传回 `value`。可以在同一个文档里创建多个同类控件。调用 `remove()` 会释放取色浮层的监听，React 卸载时执行相同的清理。
 
 宿主已有 CSS 声明输入框时，给 `gpc-color` 传入 `swatchOnly: true`。字段内只显示取色按钮，`label` 提供按钮的读屏名称和弹窗标题，预览、取消和应用沿用相同的回调。

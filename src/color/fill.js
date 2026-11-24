@@ -4,6 +4,7 @@ import { PanelControl, chip, register } from '../shared.js';
 import { readColor, withAlpha } from './value.js';
 import './basic.js';
 import './gradient-stops.js';
+import { chartGeometry, changeChartGeometry } from './fill-geometry.js';
 
 const directions = {
   down: ['从上到下', 0, 0, 0, 1], right: ['从左到右', 0, 0, 1, 0],
@@ -32,7 +33,8 @@ export function fillPreview(color) {
 
 /** Controlled fill editor. The host supplies the inherited paint and percent opacity.
  * onPreview receives temporary overrides (no argument restores the committed chart).
- * onChange receives the overrides only when the user applies the draft. See docs/controls.md.
+ * onChange receives the overrides only when the user applies the draft.
+ * For a host-owned transaction, config.fields embeds the active paint fields directly. See docs/controls.md.
  */
 class Fill extends PanelControl {
   static styles = [PanelControl.styles, css`
@@ -47,6 +49,12 @@ class Fill extends PanelControl {
     .strip { height: 9px; border-radius: 3px; overflow: hidden; }
     .strip i { display: block; height: 100%; }
     .actions { justify-content: end; }
+    .solid-row { display:flex; align-items:center; gap:6px; }
+    .solid-row gpc-color { flex:1; }
+    .solid-row:has(slot[name=value]) gpc-color { flex:none; }
+    ::slotted([slot=value]) { flex:1; min-width:0; }
+    .alpha-disclosure { padding:4px 6px; font-variant-numeric:tabular-nums; }
+
     .apply { background: var(--pc-accent); color: var(--pc-bg); }
     .level { border-top: 1px solid var(--pc-line); padding-top: 7px; }
     .muted { color: var(--pc-muted); font-size: .88em; }
@@ -54,6 +62,7 @@ class Fill extends PanelControl {
   draft = null;
   expanded = false;
   comparing = false;
+  alphaOpen = false;
   previewing = false;
   editorKey = 0;
   invalid = false;
@@ -62,7 +71,10 @@ class Fill extends PanelControl {
 
   willUpdate(changed) {
     const old = changed.get('config');
-    if (old && old.scope !== this.config.scope) this.editorKey++;
+    if (old && old.scope !== this.config.scope) {
+      this.editorKey++;
+      this.alphaOpen = false;
+    }
     if (old && (old.scope !== this.config.scope || !same(old.value, this.config.value) ||
       !same(old.baseColor,this.config.baseColor) || old.baseOpacity !== this.config.baseOpacity)) {
       this.draft = null;
@@ -94,7 +106,7 @@ class Fill extends PanelControl {
   }
   hasError(root = this.renderRoot) {
     if (root.querySelector('input:invalid, input[aria-invalid="true"]')) return true;
-    return [...root.querySelectorAll('gpc-color, gpc-opacity, gpc-gradient-stops')].some(
+    return [...root.querySelectorAll('gpc-color, gpc-opacity, gpc-gradient-stops, gpc-fill-geometry')].some(
       child => child.shadowRoot && this.hasError(child.shadowRoot)
     );
   }
@@ -149,18 +161,36 @@ class Fill extends PanelControl {
       <span class="strip checker"><i style=${'background:' + fillPreview(color) + ';opacity:' + opacity/100}></i></span>
     </button>`;
   }
-  gradientFields(g) {
-    const update = (stops, preview) => this.changeColor({...g, colorStops:stops},preview);
-    return html`<gpc-gradient-stops .config=${{value:g.colorStops,format:'hex',
-      onChange:stops => update(stops,false),onPreview:stops => update(stops,true)}}></gpc-gradient-stops>`;
+  chartFields(color) {
+    if (typeof color !== 'string') {
+      const change = (field,value,preview = false) => this.changeColor(changeChartGeometry(color,field,value),preview);
+      return {type:color.type,preview:fillPreview(color),...chartGeometry(color),
+        onChange:change, onPreviewAngle:value=>change('angle',value,true),
+        onCancel:()=>this.draft ? this.showPreview(this.draft) : this.endPreview(),
+        stops:{value:color.colorStops,format:'hex',
+          onChange:colorStops=>this.changeColor({...color,colorStops}),
+          onPreview:colorStops=>this.changeColor({...color,colorStops},true)}};
+    }
+    const parsed = readColor(color,'css',this);
+    if (!parsed) return;
+    const rgb = (hex,preview) => this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
+    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
+      opacity:{label:'单色不透明度',value:parsed.alpha,onChange:n=>this.changeColor(withAlpha(parsed,n)),
+        onPreview:n=>this.changeColor(withAlpha(parsed,n),true)}};
   }
-  solidFields(solid) {
-    const parsed = readColor(solid,'css',this);
-    if (!parsed) return nothing;
-    const rgb = (hex, preview) => this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
-    return html`<gpc-color .config=${{label:'纯色颜色',value:parsed.hex,onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)}}></gpc-color>
-      <gpc-opacity .config=${{label:'单色不透明度',value:parsed.alpha,onChange:n=>this.changeColor(withAlpha(parsed,n)),
-        onPreview:n=>this.changeColor(withAlpha(parsed,n),true)}}></gpc-opacity>`;
+  paintFields(fields) {
+    if (!fields) return nothing;
+    const compact = this.hasAttribute('compact');
+    if (fields.type === 'solid') {
+      const {color,opacity,collapseOpacity} = fields;
+      return html`<div class="column"><div class="solid-row"><gpc-color .config=${color}></gpc-color>
+        ${color.swatchOnly ? html`<slot name="value"></slot>` : nothing}
+        ${collapseOpacity ? html`<button type="button" class="alpha-disclosure" aria-expanded=${this.alphaOpen}
+          aria-label=${opacity.ariaLabel+' '+collapseOpacity} @click=${()=>{this.alphaOpen=!this.alphaOpen;this.requestUpdate();}}>${collapseOpacity}</button>` : nothing}
+      </div>${!collapseOpacity || this.alphaOpen ? html`<gpc-opacity ?compact=${compact} .config=${opacity}></gpc-opacity>` : nothing}</div>`;
+    }
+    return html`<div class="column"><gpc-fill-geometry .config=${fields}></gpc-fill-geometry>
+      ${fields.stops ? html`<gpc-gradient-stops ?compact=${compact} .config=${fields.stops}></gpc-gradient-stops>` : nothing}</div>`;
   }
   direction(g) {
     if (g.type !== 'linear' || g.global) return nothing;
@@ -174,6 +204,7 @@ class Fill extends PanelControl {
     </select>`;
   }
   render() {
+    if (this.config.fields) return keyed(this.editorKey,this.paintFields(this.config.fields));
     if (!this.config.baseColor) return nothing;
     const { value = {}, label = '填充颜色', groupLabel = label, baseColor, baseOpacity = 100 } = this.config;
     const state = this.state, color = this.color, mode = modeOf(color);
@@ -193,7 +224,7 @@ class Fill extends PanelControl {
       ${this.expanded ? html`<div class="column editor">
         <div class="row modes"><gpc-fill-mode .config=${{value:mode,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
           ${mode==='gradient'?this.direction(color):nothing}</div>
-        ${mode==='gradient'?this.gradientFields(color):this.solidFields(color)}
+        ${this.paintFields(this.chartFields(color))}
         <div class="compare" role="group" aria-label="填充对照">
           ${this.comparison(baseColor,baseOpacity,true)}${this.comparison(color,opacity,false)}
         </div></div>` : nothing}

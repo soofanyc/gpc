@@ -57,7 +57,7 @@ import { PanelField } from '@glacier/config-panel-controls/react';
 
 | 宿主 | 共用控件的接法 | 值由谁保存 |
 | --- | --- | --- |
-| HTML/CSS Canvas 接入示例 | 卡片背景可用 `gpc-color` 的 CSS 模式。多层背景先用 `gpc-fill-layers` 选层，再用 `gpc-gradient-stops` 改所选层 | Canvas 将图层顺序、色标和方向组合成原有的 CSS 声明 |
+| HTML/CSS Canvas 接入示例 | 背景与文字的纯色、线性和径向渐变可嵌入 `gpc-fill`。多层背景先选层，再编辑这层的颜色、方向或半径 | Canvas 将图层顺序、色标和方向组合成原有的 CSS 声明 |
 | ECharts Canvas 接入示例 | 原有双轴图选中「转化率」后，把折线颜色交给 `gpc-color`。热力图可给 `gpc-color-scale` 传原色带和数值范围 | 原图编辑器将改动写入所选图的对应字段，例如 `series[1].lineStyle.color` |
 | Component 配置面板 | 43218 的统计图和占比图共用外观面板。系列色和分类色用 `gpc-color`，统计图的柱体和面积填充用 `gpc-fill` | 系列色存入 `style.hue`，分类色存入 `config.plot.itemColors`。每个填充部位分别保存纯色、渐变和整体不透明度 |
 
