@@ -1,27 +1,31 @@
 import { css, html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { PanelControl, register } from '../shared.js';
+import './scale-strip.js';
 
-/** Choose the low-to-high gradient for a continuous numeric scale. */
+/** Choose colors for either a continuous or a banded scale without changing the host's breaks. */
 class ScaleRamp extends PanelControl {
   static styles = [
     PanelControl.styles,
     css`
       .choices { display: grid; gap: 4px; }
       .ramp { text-align: start; gap: 10px; }
-      .strip { width: 66px; height: 15px; flex: none; border-radius: 3px; }
+      gpc-scale-strip { width:66px; height:15px; flex:none; }
+      :host([compact]) .choices { grid-template-columns:repeat(auto-fit,minmax(65px,1fr)); }
+      :host([compact]) .ramp { display:grid; gap:3px; font-size:0.92em; padding:4px; }
+      :host([compact]) .ramp gpc-scale-strip { width:100%; height:8px; }
     `
   ];
   render() {
-    const { label, value = [], presets = [], onChange } = this.config;
+    const { label, value = [], presets = [], mode, positions, onChange } = this.config;
     const selected = presets.find(({ colors }) => colors.length === value.length &&
       colors.every((color, i) => color.toLowerCase() === String(value[i]).toLowerCase()));
-    const strip = (colors) => html`<i class="strip" style=${'background:linear-gradient(to right,' + colors.join(',') + ')'}></i>`;
+    const strip = colors => html`<gpc-scale-strip .config=${{colors, mode, positions}}></gpc-scale-strip>`;
     return html`<div class="column">
-      ${this.heading()}
+      ${!this.hasAttribute('compact') || this.config.onReset ? this.heading() : nothing}
       <div class="choices" role="group" aria-label=${label}>
         ${presets.map((preset) => html`<button type="button" class="row ramp" aria-pressed=${preset === selected}
-          @click=${() => onChange([...preset.colors])}>
+          @click=${() => onChange([...preset.colors], preset.id)}>
           ${strip(preset.colors)}<span class="fill">${preset.label}</span>
           ${preset === selected ? html`<span aria-hidden="true">✓</span>` : nothing}
         </button>`)}
@@ -95,12 +99,7 @@ class ColorScale extends PanelControl {
             }}
           ></gpc-scale-ramp>`
         : html`<div class="row">
-            <i
-              style=${'width:80px;height:12px;border-radius:3px;background:linear-gradient(to right,' +
-              value.colors.join(',') +
-              ')'}
-            ></i
-            >原图色组
+            <gpc-scale-strip .config=${{colors:value.colors}}></gpc-scale-strip>原图色组
           </div>`}
       <div class="row">${this.bound('min', '最小值')}${this.bound('max', '最大值')}</div>
       ${this.invalid

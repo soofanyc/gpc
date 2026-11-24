@@ -271,6 +271,29 @@ after(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
+test('分档表按宿主给定的区间计数，选色带保留现有分界', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/examples/index.html#bands');
+    const table = page.getByRole('table', {name:'分档明细'});
+    const counts = () => table.locator('[data-count]').allTextContents();
+    const split = page.getByRole('spinbutton', {name:'两档分界'});
+    await table.waitFor();
+    assert.deepEqual(await counts(), ['10','11']);
+    await split.fill('30');
+    await split.press('Enter');
+    await page.getByRole('button', {name:'浅蓝 → 靛蓝'}).click();
+    assert.deepEqual(await counts(), ['2','19']);
+    const firstCell = page.locator('.heat b').first();
+    assert.equal(await firstCell.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(238, 242, 252)');
+    await page.reload();
+    assert.equal(await split.inputValue(), '30');
+    assert.deepEqual(await counts(), ['2','19']);
+  } finally {
+    await page.close();
+  }
+});
+
 test('面积不透明度独立于主色，原图连续色阶只修改有效范围', async () => {
   const page = await browser.newPage();
   try {

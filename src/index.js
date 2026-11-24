@@ -16,6 +16,7 @@ import './color/item-colors.js';
 import './color/gradient-stops.js';
 export { fillPreview } from './color/fill.js';
 import './color/scale.js';
+import './color/scale-bands.js';
 import './color/layers.js';
 export { continuousPresets } from './color/presets.js';
 export { readColor, withAlpha } from './color/value.js';

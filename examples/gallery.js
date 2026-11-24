@@ -1,5 +1,5 @@
 import { continuousPresets, readColor, withAlpha } from '../dist/index.js';
-import { categoryColor, names, paint, layerPaint, barPreview, nativeGradient } from './previews.js';
+import { categoryColor, names, paint, layerPaint, barPreview, nativeGradient, heatValues } from './previews.js';
 
 const tabs = {
   color: '单色输入',
@@ -8,6 +8,7 @@ const tabs = {
   opacity: '透明度',
   stops: '渐变色标',
   scale: '连续色阶',
+  bands: '分档色阶',
   layers: '填充图层'
 };
 const kinds = [
@@ -69,6 +70,7 @@ const initial = {
     { offset: 1, color: '#165662' }
   ],
   scope: 'scaleComponent',
+  bands: { min:0, max:120, show:true, split:60, colors:['#edf6f1','#286f62'] },
   scaleComponent: { min: 0, max: 120, show: true, colors: continuousPresets[0].colors },
   scaleNative: { min: 0, max: 120, show: true, colors: ['#192c52', '#267b9a', '#70dfbc', '#fde987'] },
   layers: [layer('a', 'radial'), layer('b', 'image'), layer('c', 'linear')],
@@ -81,6 +83,8 @@ try {
   if (saved) delete saved.colors;
 } catch {}
 const state = Object.assign(structuredClone(initial), saved);
+const linkedTab = () => location.hash.slice(1);
+if (Object.hasOwn(tabs, linkedTab())) state.tab = linkedTab();
 if (!Object.hasOwn(tabs, state.tab)) state.tab = 'color';
 let fromFill = false;
 const fields = document.querySelector('#fields'),
@@ -107,8 +111,12 @@ function update(patch) {
 }
 function navigate(tab, from = false) {
   fromFill = from;
+  history.replaceState(null, '', '#' + tab);
   update({ tab });
 }
+window.addEventListener('hashchange', () => {
+  if (Object.hasOwn(tabs, linkedTab())) navigate(linkedTab());
+});
 const nav = document.querySelector('#navigation');
 const navSelect = document.createElement('select');
 navSelect.setAttribute('aria-label', '配置控件');
@@ -385,6 +393,23 @@ const builders = {
       presets: state.scope === 'scaleComponent' ? continuousPresets : undefined,
       onChange: (v) => update({ [state.scope]: v })
     });
+  },
+  bands() {
+    const scale = state.bands;
+    control('gpc-scale-ramp','band-palette',{label:'指标色带',mode:'bands',value:scale.colors,
+      presets:continuousPresets.map(p => ({...p, colors:[p.colors[0], p.colors.at(-1)]})),
+      onChange:colors => update({bands:{...scale,colors}})});
+    control('gpc-number','split',{label:'两档分界',value:scale.split,
+      validate:n => Number.isFinite(n) ? '' : '请输入分界值。',
+      onChange:split => update({bands:{...scale,split}})});
+    const low = heatValues.filter(value => value <= scale.split).length;
+    control('gpc-scale-bands','details',{label:'分档明细', countLabel:'格数',
+      rows:scale.colors.map((color,i) => {
+        const recolor = value => ({...scale,colors:scale.colors.map((old,j) => i === j ? value : old)});
+        return {range:(i ? '> ' : '≤ ') + scale.split, count:i ? heatValues.length-low : low,
+          color:{value:color, onChange:value => update({bands:recolor(value)}),
+            onPreview:value => preview({bands:recolor(value)})}};
+      })});
   }
 };
 function render() {

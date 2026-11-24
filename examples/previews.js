@@ -183,6 +183,7 @@ function chart(s, area) {
   );
   return el;
 }
+export const heatValues = Array.from({length:21}, (_,i) => 30 + ((i % 7 * 13 + Math.floor(i / 7) * 29) % 81));
 function heat(sc) {
   const box = create('div'),
     grid = create('div');
@@ -192,8 +193,9 @@ function heat(sc) {
   ['早间', '午间', '晚间'].forEach((name, h) => {
     grid.append(create('span', name));
     for (let d = 0; d < 7; d++) {
-      const value = 30 + ((d * 13 + h * 29) % 81),
-        ratio = Math.max(0, Math.min(1, (value - sc.min) / (sc.max - sc.min))) * (sc.colors.length - 1);
+      const value = heatValues[h * 7 + d];
+      const ratio = sc.split == null ? Math.max(0, Math.min(1, (value - sc.min) / (sc.max - sc.min))) * (sc.colors.length - 1)
+        : Number(value > sc.split);
       const i = Math.min(Math.floor(ratio), sc.colors.length - 2),
         fraction = ratio - i;
       const parse = (c) => [1, 3, 5].map((j) => parseInt(c.slice(j, j + 2), 16));
@@ -210,9 +212,10 @@ function heat(sc) {
   box.append(grid);
   if (sc.show) {
     const row = create('div'),
-      bar = create('i');
+      bar = create('gpc-scale-strip');
     row.className = 'scale';
-    bar.style.background = 'linear-gradient(to right,' + sc.colors.join(',') + ')';
+    bar.config = {colors:sc.colors, mode:sc.split == null ? 'continuous' : 'bands',
+      positions:sc.split == null ? undefined : [Math.max(0,Math.min(100,100*(sc.split-sc.min)/(sc.max-sc.min)))]};
     row.append(create('small', sc.min), bar, create('small', sc.max));
     box.append(row);
   }
@@ -257,13 +260,14 @@ export function paint(s, target) {
       : target === 'line'
         ? { lineStyle: { color: s.line } }
         : { itemStyle: { color: s.bar || nativeGradient } };
-  } else if (target === 'scale') {
-    const sc = s[s.scope];
-    source = s.scope === 'scaleNative' ? 'ECharts Canvas' : 'ECharts 组件';
+  } else if (target === 'scale' || target === 'bands') {
+    const sc = target === 'bands' ? s.bands : s[s.scope];
+    source = target === 'scale' && s.scope === 'scaleNative' ? 'ECharts Canvas' : 'ECharts 组件';
     kind = '周内分布';
     title = '分时段流量';
     body = heat(sc);
-    config = { visualMap: { min: sc.min, max: sc.max, show: sc.show, inRange: { color: sc.colors } } };
+    config = sc.split == null ? { visualMap: { min: sc.min, max: sc.max, show: sc.show, inRange: { color: sc.colors } } }
+      : { visualMap:{type:'piecewise',pieces:[{lte:sc.split,color:sc.colors[0]},{gt:sc.split,color:sc.colors[1]}]} };
   } else {
     source = 'HTML/CSS Canvas';
     kind = '卡片背景';

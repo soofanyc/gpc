@@ -207,7 +207,7 @@ article canvas {
   gap: 6px;
   margin-top: 14px;
 }
-.scale i {
+.scale gpc-scale-strip {
   flex: 1;
   height: 9px;
   border-radius: 3px;
