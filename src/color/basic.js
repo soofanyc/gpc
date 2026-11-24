@@ -51,10 +51,21 @@ class FillMode extends PanelControl {
   }
 }
 
-const opacityError = '请输入 0–100 的不透明度。';
+const opacityError = '请输入 0–100 的百分比。';
 
 /** Percentage field with optional live number input. onCancel restores the host's preview. */
 class Opacity extends PanelControl {
+  static styles = [
+    PanelControl.styles,
+    css`
+      :host([compact]) .column:has(> .heading) {
+        grid-template-columns: max-content minmax(0, 1fr);
+        align-items: center;
+      }
+      :host([compact]) .heading { font-size: inherit; }
+      :host([compact]) .error { grid-column: 1 / -1; }
+    `
+  ];
   text = null;
   error = '';
   willUpdate(changed) {

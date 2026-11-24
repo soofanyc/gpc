@@ -66,6 +66,8 @@ test('透明度输入可实时预览并在取消或失焦拒绝时恢复已提�
     await page.evaluate(async () => {
       await import('/dist/index.js');
       const field = document.createElement('gpc-opacity');
+      field.setAttribute('compact', '');
+      field.style.width = '240px';
       const result = document.createElement('output');
       document.body.replaceChildren(field, result);
       field.config = {
@@ -79,6 +81,13 @@ test('透明度输入可实时预览并在取消或失焦拒绝时恢复已提�
       };
     });
     const input = page.getByRole('spinbutton', { name: '颜色透明度', exact: true });
+    const centers = await Promise.all([
+      page.getByText('颜色透明度', { exact: true }), page.getByRole('slider'), input
+    ].map(async control => {
+      const { y, height } = await control.boundingBox();
+      return y + height / 2;
+    }));
+    assert.ok(Math.max(...centers) - Math.min(...centers) < 3, '紧凑透明度的标签、滑杆和数值应在同一行');
     const result = page.locator('output');
     await input.fill('37.5');
     assert.equal(await result.innerText(), '预览 37.5');

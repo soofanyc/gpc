@@ -21,6 +21,7 @@ const band = (stops) =>
  * onPreview(stops, { dragging: true }) identifies an in-progress pointer drag.
  */
 class GradientStops extends PanelControl {
+  static properties = { compact: { type: Boolean, reflect: true } };
   static styles = [
     PanelControl.styles,
     css`
@@ -273,7 +274,7 @@ class GradientStops extends PanelControl {
         />%</label
       >
       ${parsed
-        ? keyed(this.index, html`<gpc-opacity
+        ? keyed(this.index, html`<gpc-opacity ?compact=${this.compact}
             .config=${{
               label: this.config.opacityLabel || '色标不透明度',
               ariaLabel: this.config.opacityLabel && `色标 ${this.index+1} ${this.config.opacityLabel}`,

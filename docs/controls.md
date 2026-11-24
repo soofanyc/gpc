@@ -29,7 +29,7 @@
 
 `gpc-gradient-stops` 可用 `opacityLabel: '透明度'` 指定所选色标的字段名。色标沿用 `gpc-opacity`，取色弹窗只编辑颜色。直接输入的 CSS 色值仍可包含 alpha。
 
-设置 `compact` 可让「色标」标题和增删按钮并排。多个对象使用同一标题时，`gpc-opacity` 的 `ariaLabel` 可标明数值和滑块的作用对象。
+设置 `compact` 后，`gpc-opacity` 将标签、滑杆、数值和百分号排在同一行。不同对象共用「透明度」标签时，用 `ariaLabel` 指明作用对象。`gpc-gradient-stops` 的 `compact` 同时用于色标透明度，并让「色标」标题和增删按钮并排。
 
 ## 图片与缩略图
 
