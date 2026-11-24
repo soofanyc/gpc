@@ -13,7 +13,7 @@
 | `gpc-fill-mode` | `value` 为 `solid` 或 `gradient` | 选择纯色或渐变调用 `onChange(mode)`。CSS 宿主维护几何参数，图表宿主维护 ECharts 渐变对象 |
 | `gpc-fill` | `label, scope, baseColor, baseOpacity, value`。可用 `groupLabel` 区分正值、负值等填充组及其不透明度控件。`scope` 标识编辑对象。原色可以是单色或带 `colorStops` 的线性、径向渐变，原不透明度以百分数传入 | 展开色样后改色标或切换填充方式。拖动可预览，应用调用 `onChange(value)`，取消调用无参数的 `onPreview()`。颜色和整体不透明度可分别还原 |
 | `gpc-opacity` | `value` 为 0–100，0 完全透明 | 拖动滑块预览，释放或确认数字后调用 `onChange(percent)`。宿主决定是改变色值的 alpha，还是把百分比换算为面积的 `opacity` |
-| `gpc-gradient-stops` | `value: [{offset,color}]`，至少两项。位置按 0–1 传入，界面用百分数 | 点选、拖动、增删，方向键每次移动 1%，Shift 加方向键移动 10%。返回按位置排序的新数组，色标复用单色和不透明度控件 |
+| `gpc-gradient-stops` | `value: [{offset,color}]`，至少两项。位置按 0–1 传入，界面用百分数。`colorContext` 可传原页面元素来读取 CSS 颜色，`displayColor` 可提供已解析色样 | 点选、拖动、增删，Esc 取消拖动预览。方向键每次移动 1%，Shift 加方向键移动 10%。返回按位置排序的新数组，色标复用单色和不透明度控件 |
 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
 | `gpc-fill-layers` | `value: [{id,label,preview,visible,...}]`，第一层在最上方。传 `selectedId` 和可添加的 `kinds: [{id,label}]` | 点行调用 `onSelect(id)`，添加调用 `onAdd(kind)`。拖动手柄、上移、下移、显隐或移除调用 `onChange(layers)`。拖动排序后选中刚移动的层。图层附带的宿主字段随原项保留 |
 

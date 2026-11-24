@@ -4,7 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { PanelControl, register } from '../shared.js';
 
 /**
- * Thumbnail chooser. Set config.items to {id, label, src?} entries and config.value to the
+ * Thumbnail chooser. Set config.items to {id, label, src?, title?} entries and config.value to the
  * selected ID. renderPreview(item) can supply a DOM node. onChange(id) applies a choice.
  */
 export class ThumbnailGallery extends PanelControl {
@@ -215,15 +215,10 @@ export class ThumbnailGallery extends PanelControl {
   }
 
   updated(changes) {
-    const previous = changes.get('config');
-    if (
-      this.opened &&
-      previous &&
-      (previous.scope !== this.config.scope ||
-        this.valueId(previous.value) !== this.valueId(this.config.value) ||
-        this.config.disabled)
-    )
-      this.close();
+    if (this.opened && changes.has('config') &&
+      (this.openScope !== this.config.scope ||
+        this.openValue !== this.valueId(this.config.value) ||
+        this.config.disabled)) this.close();
   }
   valueId(value) {
     return typeof value === 'object' ? value?.id : value;
@@ -231,6 +226,8 @@ export class ThumbnailGallery extends PanelControl {
 
   async open() {
     if (this.config.disabled || this.opened) return;
+    this.openScope = this.config.scope;
+    this.openValue = this.valueId(this.config.value);
     this.opened = true;
     await this.updateComplete;
     if (!this.opened || !this.isConnected) return;
@@ -295,8 +292,8 @@ export class ThumbnailGallery extends PanelControl {
           html`<button
             type="button"
             class="tile"
-            title=${item.label}
-            aria-label=${item.label}
+            title=${item.title || item.label}
+            aria-label=${item.title || item.label}
             aria-pressed=${String(item.id === this.selectedId)}
             @click=${() => this.choose(item)}
           >
@@ -316,10 +313,10 @@ export class ThumbnailGallery extends PanelControl {
     return nothing;
   }
   render() {
-    const { label = '', disabled, onRemove, hint } = this.config;
+    const { label = '', disabled, onRemove, hint, dialogOnly } = this.config;
     const item = this.current;
     const detail = item?.path || hint;
-    return html`<div class="column">
+    return html`${dialogOnly ? nothing : html`<div class="column">
         <div class="heading">
           <span>${label}</span> ${item && onRemove
             ? html`<button
@@ -351,7 +348,7 @@ export class ThumbnailGallery extends PanelControl {
             <span class="action">${this.action} ›</span>
           </button>
         </div>
-      </div>
+      </div>`}
       <dialog
         aria-labelledby="gallery-title"
         @cancel=${(event) => {

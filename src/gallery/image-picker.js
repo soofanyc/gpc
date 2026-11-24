@@ -35,6 +35,9 @@ function formatOf(item) {
  * Choose an image asset ({id, label, src, path?, type?, width?, height?}). config.value
  * is the current asset or null. onChange(asset) and optional onUpload(file, dimensions) run on Apply.
  * onRemove() clears an existing reference. File storage and stable URLs belong to the host.
+ * With dialogOnly, the host calls open() and may provide onClose() and a slot named options.
+ * Set filterOnOpen to false to start with all formats. itemsStatus describes a loading list.
+ * onApplyCurrent() lets the host apply its options when the current image stays selected.
  */
 class ImagePicker extends ThumbnailGallery {
   static properties = {
@@ -125,12 +128,15 @@ class ImagePicker extends ThumbnailGallery {
   open() {
     if (this.opened || this.config.disabled) return;
     this.search = '';
-    this.filter = formatOf(this.current);
+    this.filter = this.config.filterOnOpen === false ? '' : formatOf(this.current);
     this.candidate = this.current;
     this.error = '';
+    this.notifyClose = this.config.onClose;
     return super.open();
   }
   close() {
+    const onClose = this.notifyClose;
+    this.notifyClose = null;
     super.close();
     this.revision++;
     for (const { item } of this.drafts.values()) URL.revokeObjectURL(item.src);
@@ -138,6 +144,7 @@ class ImagePicker extends ThumbnailGallery {
     this.candidate = null;
     this.applying = false;
     this.loading = false;
+    if (onClose) onClose();
   }
   dismiss() {
     if (!this.applying) this.close();
@@ -218,6 +225,7 @@ class ImagePicker extends ThumbnailGallery {
       const draft = this.drafts.get(this.candidate.id);
       if (draft) await this.config.onUpload(draft.file, { width: draft.item.width, height: draft.item.height });
       else if (this.candidate.id !== this.current?.id) await this.config.onChange?.(this.candidate);
+      else await this.config.onApplyCurrent?.();
       if (revision === this.revision) this.close();
     } catch (error) {
       if (revision === this.revision) this.error = error?.message || '图片未能应用，请重试。';
@@ -270,23 +278,21 @@ class ImagePicker extends ThumbnailGallery {
   }
   body() {
     const items = this.visibleItems();
-    return items.length ? this.tiles(items) : html`<p class="empty-list">没有符合条件的图片。</p>`;
+    const status = this.config.itemsStatus;
+    return html`${status ? html`<p class="empty-list" role="status">${status}</p>` : nothing}
+      ${items.length ? this.tiles(items) : !status ? html`<p class="empty-list">没有符合条件的图片。</p>` : nothing}`;
   }
   footer() {
     const item = this.candidate;
-    return html`${this.error ? html`<p class="error" role="alert">${this.error}</p>` : nothing}
+    const detail = item && [item.path !== item.label ? item.path : '', item.width && item.height ? item.width + ' × ' + item.height : '']
+      .filter(Boolean).join(' · ');
+    return html`<slot name="options"></slot>${this.error ? html`<p class="error" role="alert">${this.error}</p>` : nothing}
       <footer>
         ${item
           ? html`<span class="thumb pending-thumb" aria-hidden="true">${this.preview(item)}</span>`
           : nothing}
         <div class="summary" aria-live="polite">
-          <span class="name">${this.loading ? '正在读取图片…' : item?.label || '请选择图片'}</span> ${item
-            ? html`<small class="detail"
-                >${[item.path, item.width && item.height ? item.width + ' × ' + item.height : '']
-                  .filter(Boolean)
-                  .join(' · ')}</small
-              >`
-            : nothing}
+          <span class="name">${this.loading ? '正在读取图片…' : item?.label || '请选择图片'}</span> ${detail ? html`<small class="detail" title=${detail}>${detail}</small>` : nothing}
         </div>
         <button type="button" ?disabled=${this.applying} @click=${this.close}>取消</button>
         <button

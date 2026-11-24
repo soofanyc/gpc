@@ -149,6 +149,20 @@ class ColorInput extends PanelControl {
   get format() {
     return this.config.format || 'hex';
   }
+  parse(text, format = this.format) {
+    const context = this.config.colorContext || this;
+    if (this.config.colorContext && format === 'css' && /(?<![\w-])currentcolor(?![\w-])/i.test(text)) {
+      const color = context.ownerDocument.defaultView.getComputedStyle(context).color;
+      const parsed = readColor(text.replace(/(?<![\w-])currentcolor(?![\w-])/gi, color), format, context);
+      return parsed && { ...parsed, value: text.trim() };
+    }
+    return readColor(text, format, context);
+  }
+  paint(parsed) {
+    if (this.config.colorContext && /var\(|currentcolor/i.test(parsed.value))
+      return withAlpha({ ...parsed, value: parsed.hex }, parsed.alpha);
+    return parsed.value;
+  }
   get invalidMessage() {
     return this.format === 'css'
       ? '请输入有效的 CSS 颜色或主题变量。'
@@ -189,8 +203,12 @@ class ColorInput extends PanelControl {
       return;
     }
     const { value, onPreview } = this.config;
-    const original = readColor(value, this.format, this);
-    const parsed = original || readColor(this.config.initialColor, this.format, this) || readColor('#5470c6', 'hex', this);
+    let original = this.parse(value);
+    if (!original && value && this.format === 'css' && this.config.colorContext && this.config.previewFill) {
+      const rendered = this.parse(this.config.previewFill);
+      if (rendered) original = { ...rendered, value };
+    }
+    const parsed = original || this.parse(this.config.initialColor) || readColor('#5470c6', 'hex', this);
     this.draft = {
       parsed,
       original: value,
@@ -240,7 +258,7 @@ class ColorInput extends PanelControl {
   }
   setDraft(text, syncPlane = true) {
     const d = this.draft;
-    const parsed = readColor(text, this.format, this);
+    const parsed = this.parse(text);
     d.text = text;
     d.error = parsed ? '' : this.invalidMessage;
     if (parsed) {
@@ -270,7 +288,7 @@ class ColorInput extends PanelControl {
   }
   commitText() {
     if (this.fieldText === null) return;
-    const parsed = readColor(this.fieldText, this.format, this);
+    const parsed = this.parse(this.fieldText);
     this.error = parsed ? '' : this.invalidMessage;
     if (parsed) {
       this.fieldText = null;
@@ -324,7 +342,7 @@ class ColorInput extends PanelControl {
       <div class="row">
         <span class="chip checker pair" aria-label="原色与预览色"
           ><i style=${'background:' + (this.config.previewFill || d.original || 'transparent')}></i
-          ><i style=${'background:' + d.parsed.value}></i
+          ><i style=${'background:' + this.paint(d.parsed)}></i
         ></span>
         <input
           class="hue"
@@ -397,7 +415,7 @@ class ColorInput extends PanelControl {
   }
   render() {
     const { value = '', label = '颜色', previewFill, disabled, swatchOnly } = this.config;
-    const visible = this.draft?.parsed.value || previewFill || value;
+    const visible = this.draft ? this.paint(this.draft.parsed) : previewFill || value;
     return html`<div class="column">
         ${swatchOnly ? nothing : this.heading()}
         <div class="field">

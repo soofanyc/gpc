@@ -27,6 +27,8 @@ export function readColor(text, format, context) {
   const authoredAlpha = alphaToken
     ? clamp(Number((parseFloat(alphaToken) * (alphaToken.endsWith('%') ? 1 : 100)).toPrecision(15)), 100)
     : undefined;
+  const document = context.ownerDocument;
+  const view = document.defaultView;
   const probe = document.createElement('span');
   probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
   // An unresolved expression inherits the sentinel; try a second parent color to distinguish it.
@@ -35,9 +37,9 @@ export function readColor(text, format, context) {
   (context.shadowRoot || context).append(parent);
   probe.style.color = value;
   parent.style.color = '#010203';
-  const computed = getComputedStyle(probe).color;
+  const computed = view.getComputedStyle(probe).color;
   parent.style.color = '#040506';
-  const valid = computed === getComputedStyle(probe).color;
+  const valid = computed === view.getComputedStyle(probe).color;
   parent.remove();
   if (!valid) return null;
   const rgb = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/i.exec(computed);
