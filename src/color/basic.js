@@ -93,6 +93,7 @@ class Opacity extends PanelControl {
   }
   render() {
     const { value = 100, label = '不透明度', placeholder = '', disabled, onPreview, onCancel } = this.config;
+    const inputLabel = this.config.ariaLabel || label;
     const displayed = this.text ?? value ?? '';
     return html`<div class="column">
       ${this.config.hideLabel ? nothing : this.heading()}
@@ -102,7 +103,7 @@ class Opacity extends PanelControl {
           min="0"
           max="100"
           step="any"
-          aria-label=${label + '滑块'}
+          aria-label=${inputLabel + '滑块'}
           ?disabled=${disabled}
           .value=${live(String(displayed))}
           @input=${(e) => {
@@ -123,7 +124,7 @@ class Opacity extends PanelControl {
           min="0"
           max="100"
           step="any"
-          aria-label=${label}
+          aria-label=${inputLabel}
           placeholder=${placeholder}
           ?disabled=${disabled}
           .value=${live(String(displayed))}

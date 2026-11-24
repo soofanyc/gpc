@@ -370,7 +370,7 @@ class ColorInput extends PanelControl {
             if (e.key === 'Enter') this.close(true);
           }}
       /></label>
-      ${this.format === 'css'
+      ${this.format === 'css' && !this.config.hideOpacity
         ? html`<div class="row">
             <small>不透明度</small
             ><input

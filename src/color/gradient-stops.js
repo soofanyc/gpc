@@ -24,6 +24,11 @@ class GradientStops extends PanelControl {
   static styles = [
     PanelControl.styles,
     css`
+      :host([compact]) .column { grid-template-columns:minmax(0,1fr) auto; }
+      :host([compact]) .column > * { grid-column:1/-1; }
+      :host([compact]) .column > .heading { grid-column:1; grid-row:1; }
+      :host([compact]) .stop-tools { grid-column:2; grid-row:1; gap:4px; }
+      :host([compact]) .stop-tools button { width:25px; height:24px; padding:0; }
       .rail {
         position: relative;
         margin: 2px 13px 6px;
@@ -163,7 +168,7 @@ class GradientStops extends PanelControl {
       this.cancelDrag();
     }}>
       ${this.heading()}
-      <div class="row">
+      <div class="row stop-tools">
         <button aria-label="添加色标" ?disabled=${disabled} @click=${() => this.add()}>＋</button>
         <button
           aria-label="删除选中色标"
@@ -239,6 +244,7 @@ class GradientStops extends PanelControl {
             previewFill: stop.displayColor,
             colorContext: this.config.colorContext,
             format: hexInput ? 'hex' : 'css',
+            hideOpacity: Boolean(this.config.opacityLabel),
             onChange: (color) => this.change({ color: stopColor(color) }),
             onPreview: onPreview ? (color) => this.change({ color: stopColor(color) }, true) : undefined
           }}
@@ -267,9 +273,10 @@ class GradientStops extends PanelControl {
         />%</label
       >
       ${parsed
-        ? html`<gpc-opacity
+        ? keyed(this.index, html`<gpc-opacity
             .config=${{
-              label: '色标不透明度',
+              label: this.config.opacityLabel || '色标不透明度',
+              ariaLabel: this.config.opacityLabel && `色标 ${this.index+1} ${this.config.opacityLabel}`,
               value: parsed.alpha,
               disabled,
               onChange: (n) => this.change({ color: withAlpha({ ...parsed, value: stop.color }, n) }),
@@ -279,7 +286,7 @@ class GradientStops extends PanelControl {
               } : undefined,
               onCancel: onPreview ? () => onPreview(this.config.value) : undefined
             }}
-          ></gpc-opacity>`
+          ></gpc-opacity>`)
         : nothing}
     </div>`;
   }

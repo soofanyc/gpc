@@ -27,6 +27,10 @@
 
 样式封装在 Shadow DOM 中。宿主可以设置 `--gpc-surface`、`--gpc-subtle`、`--gpc-ink`、`--gpc-muted`、`--gpc-border`、`--gpc-accent` 和 `--gpc-tint`。已有工作台的 `--surface`、`--accent` 等变量也能直接继承。取色浮层使用浏览器 Popover API，可以跨过侧栏的滚动裁切。
 
+`gpc-gradient-stops` 可用 `opacityLabel: '透明度'` 指定所选色标的字段名。色标沿用 `gpc-opacity`，取色弹窗只编辑颜色。直接输入的 CSS 色值仍可包含 alpha。
+
+设置 `compact` 可让「色标」标题和增删按钮并排。多个对象使用同一标题时，`gpc-opacity` 的 `ariaLabel` 可标明数值和滑块的作用对象。
+
 ## 图片与缩略图
 
 共享画廊 `gpc-thumbnail-gallery` 可直接切换画法。`gpc-image-picker` 在画廊上提供图片筛选、上传和应用。`gpc-background-image-settings` 管理所选背景层的缩放、位置和平铺。[数据与回调](image-gallery.md)
