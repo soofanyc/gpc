@@ -15,6 +15,8 @@ npm start
 
 左侧选择控件，中间预览，右侧编辑。「按项配色」可单独给「轨道交通」指定蓝色。「分档色阶」可以改分界、查看每档格数，或只改其中一档的颜色。「渐变色标」可拖动色标，「填充图层」可将纹理移到渐变之上。[分档色阶实例](http://127.0.0.1:43230/examples/index.html#bands) · [实例代码](examples/gallery.js) · [设计说明](docs-design/color-fill.md) · [可独立打开的交互设计原稿](docs-design/paint-controls.html)
 
+区域销售额、矩阵格值和地理热度如何共用色阶编辑器，见[三个场景的对照、控件设计与验收](docs-design/color-scales.md)。
+
 [标签、提示与单项操作实例](http://127.0.0.1:43230/examples/inspector.html)包含八项控件。可在环图、双轴图、CSS 卡片之间切换字段示例，试用输入校验和单项还原。序列示例可以定位映射、移出和撤销。筛选示例按列显示或撤掉条件。[八项控件接入说明](docs/inspector.md)
 
 [数值、文字与选择实例](http://127.0.0.1:43230/examples/inputs.html)可试用数字、开关、单行文本、枚举下拉和分段单选。把折线线宽改为 `7 px`，再选虚线。单独还原线宽后，虚线会保留。组件面板、ECharts Canvas 和 HTML/CSS Canvas 三个示例各自保存设置。[五种输入的接入说明](docs/input-controls.md)
