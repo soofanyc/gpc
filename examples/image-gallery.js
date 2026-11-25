@@ -7,7 +7,7 @@ const key = 'glacier:examples:background-and-gallery:1';
 const defaults = {
   assetId: 'coast',
   drawing: 'bar-basic',
-  layout: { size: 'auto', position: '50% 50%', repeat: 'repeat' }
+  layout: { size: 'auto', position: '50% 50%', repeat: 'no-repeat' }
 };
 let saved;
 try {
@@ -28,6 +28,7 @@ function remember() {
   localStorage.setItem(key, JSON.stringify({ ...state, assetId }));
 }
 function changeAsset(next) {
+  if (next && !asset) state.layout = { ...defaults.layout };
   asset = next;
   renderBackground();
   remember();

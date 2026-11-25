@@ -28,9 +28,9 @@ const layer = (id, kind) =>
         visible: true,
         label: '斜纹底图',
         texture: 'linen',
-        size: '48px 48px',
+        size: 'auto',
         position: 'center',
-        repeat: 'repeat'
+        repeat: 'no-repeat'
       }
     : {
         id,
@@ -73,7 +73,7 @@ const initial = {
   bands: { min:0, max:120, show:true, split:60, colors:['#edf6f1','#286f62'] },
   scaleComponent: { min: 0, max: 120, show: true, colors: continuousPresets[0].colors },
   scaleNative: { min: 0, max: 120, show: true, colors: ['#192c52', '#267b9a', '#70dfbc', '#fde987'] },
-  layers: [layer('a', 'radial'), layer('b', 'image'), layer('c', 'linear')],
+  layers: [layer('a', 'radial'), { ...layer('b', 'image'), size: '48px 48px', repeat: 'repeat' }, layer('c', 'linear')],
   selectedLayer: 'a'
 };
 const storage = 'glacier:config-panel-controls:examples:1';

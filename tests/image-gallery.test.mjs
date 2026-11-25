@@ -80,6 +80,8 @@ test('背景缩放、定位和平铺可独立设置，点选十二种画法立�
     await page.goto(url);
     const layer = (field) => page.locator('#wallpaper').evaluate((el, key) => el.style[key], field);
     const scale = page.getByLabel('缩放', { exact: true });
+    assert.ok(await page.getByRole('radio', {name:'不重复', exact:true}).isChecked());
+    assert.equal(await layer('backgroundRepeat'), 'no-repeat');
     await page.getByRole('radio', {name:'横向', exact:true}).check();
     for (const mode of ['cover', 'contain', 'auto']) {
       await scale.selectOption(mode);
@@ -171,6 +173,12 @@ test('背景缩放、定位和平铺可独立设置，点选十二种画法立�
     assert.equal(await layer('backgroundPosition'), '23.5% 100%');
     assert.equal(await layer('backgroundRepeat'), 'repeat-x');
     assert.match(await layer('backgroundImage'), /coast.svg/);
+    await scale.selectOption('cover');
+    await scale.selectOption('custom');
+    assert.equal(await widthUnit.inputValue(), 'auto');
+    assert.equal(await heightUnit.inputValue(), 'auto');
+    assert.equal(await layer('backgroundSize'), 'auto');
+    assert.equal(await layer('backgroundRepeat'), 'repeat-x');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally {
     await page.close();

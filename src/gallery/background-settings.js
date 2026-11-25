@@ -138,7 +138,6 @@ class BackgroundSettings extends PanelControl {
       }
     `
   ];
-  lastSize = 'auto';
   customAuto = false;
   pendingUnits = {};
 
@@ -147,26 +146,29 @@ class BackgroundSettings extends PanelControl {
     const previous = changes.get('config');
     const size = this.config.value?.size;
     if (!previous || previous.scope !== this.config.scope) {
-      this.lastSize = 'auto';
       this.customAuto = false;
       this.pendingUnits = {};
     } else if (size !== previous.value?.size) {
       this.pendingUnits = {};
     }
-    if (size && !Object.hasOwn(scaleModes, size)) this.lastSize = size;
+  }
+  get layout() {
+    const { size = 'auto', position = '0% 0%', repeat = 'no-repeat' } = this.config.value ?? {};
+    return { ...this.config.value, size, position, repeat };
   }
   selectScale(mode) {
     this.customAuto = mode === 'custom';
     this.pendingUnits = {};
     this.requestUpdate();
-    this.set('size', this.customAuto ? this.lastSize : mode);
+    this.set('size', this.customAuto ? 'auto' : mode);
   }
   set(field, value) {
-    if (!this.config.disabled && value !== this.config.value?.[field])
-      this.config.onChange?.({ ...this.config.value, [field]: value }, field);
+    const layout = this.layout;
+    if (!this.config.disabled && value !== layout[field])
+      this.config.onChange?.({ ...layout, [field]: value }, field);
   }
   preview(field, value) {
-    if (!this.config.disabled) this.config.onPreview?.({ ...this.config.value, [field]: value }, field);
+    if (!this.config.disabled) this.config.onPreview?.({ ...this.layout, [field]: value }, field);
   }
   raw(field, label, current) {
     return html`<gpc-text
@@ -196,8 +198,7 @@ class BackgroundSettings extends PanelControl {
       const commit = next => {
         delete this.pendingUnits[axis];
         this.customAuto = true;
-        this.lastSize = nextSize(axis, next);
-        this.set('size', this.lastSize);
+        this.set('size', nextSize(axis, next));
         this.requestUpdate();
       };
       const selectUnit = next => {
@@ -280,7 +281,7 @@ class BackgroundSettings extends PanelControl {
     </div>`;
   }
   render() {
-    const { size = 'auto', position = '0% 0%', repeat = 'repeat' } = this.config.value ?? {};
+    const { size, position, repeat } = this.layout;
     const mode = size === 'auto' && this.customAuto ? 'custom' : Object.hasOwn(scaleModes, size) ? size : 'custom';
     return keyed(
       this.config.scope,
