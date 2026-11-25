@@ -2,12 +2,11 @@ import { html, css, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
 import { PanelControl, register } from '../shared.js';
-import { readColor, withAlpha, channels, toHex } from './value.js';
+import { readColor, withAlpha } from './value.js';
+import { interpolatedColor, ordered, pointerOffset, visibleColor } from './stops.js';
 import './basic.js';
 import './color-input.js';
 
-const visibleColor = (stop) => stop.displayColor ?? stop.color;
-const ordered = (stops) => [...stops].sort((a, b) => a.offset - b.offset);
 const band = (stops) =>
   'linear-gradient(to right,' +
   ordered(stops)
@@ -118,21 +117,12 @@ class GradientStops extends PanelControl {
       i = Math.min(this.index, stops.length - 2),
       a = stops[i],
       b = stops[i + 1];
-    const left = readColor(visibleColor(a), 'css', this),
-      right = readColor(visibleColor(b), 'css', this);
-    let color = visibleColor(a);
-    if (left && right) {
-      const end = channels(right.hex),
-        hex = toHex(channels(left.hex).map((v, k) => (v + end[k]) / 2));
-      color = withAlpha({ value: hex, hex }, (left.alpha + right.alpha) / 2);
-    }
-    const stop = { offset: (a.offset + b.offset) / 2, color };
+    const stop = {offset:(a.offset + b.offset) / 2, color:interpolatedColor(a, b, 0.5, this, {premultiply:false})};
     this.submit([...stops, stop], stop);
   }
   slide(e) {
     if (!this.drag || e.pointerId !== this.drag.pointer) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const offset = Math.max(0, Math.min(1, Math.round(((e.clientX - r.left) / r.width) * 100) / 100));
+    const offset = Math.round(pointerOffset(e, e.currentTarget) * 100) / 100;
     this.drag.stops[this.index] = { ...this.drag.stops[this.index], offset };
     this.drag.moved = true;
     this.config.onPreview?.(ordered(this.drag.stops), { dragging: true });

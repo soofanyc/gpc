@@ -158,6 +158,16 @@ class ColorInput extends PanelControl {
       return withAlpha({ ...parsed, value: parsed.hex }, parsed.alpha);
     return parsed.value;
   }
+  /** Whether the current inline text and any open picker draft can be applied. */
+  get valid() {
+    return !this.draft?.error && (this.fieldText === null || Boolean(this.parse(this.fieldText)));
+  }
+  updated() {
+    if (!this.config.onValidityChange) return;
+    const valid = this.valid;
+    if (valid !== this.lastValid) this.config.onValidityChange(valid);
+    this.lastValid = valid;
+  }
   get invalidMessage() {
     return this.format === 'css'
       ? '请输入有效的 CSS 颜色或主题变量。'
@@ -484,6 +494,13 @@ class ColorInput extends PanelControl {
         popover="auto"
         role="dialog"
         aria-label=${label + '取色器'}
+        @keydown=${event => {
+          if (event.key !== 'Escape' || event.isComposing) return;
+          event.preventDefault();
+          event.stopPropagation();
+          this.close();
+          this.renderRoot.querySelector('.field button')?.focus({preventScroll:true});
+        }}
         @beforetoggle=${(e) => {
           if (e.newState === 'closed' && this.draft) this.discard();
         }}

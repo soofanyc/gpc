@@ -16,6 +16,8 @@
 
 给元素的 `config` 属性赋一个新对象即可更新控件。控件向宿主回传新值，宿主接受后再传回 `value`。可以在同一个文档里创建多个同类控件。调用 `remove()` 会释放取色浮层的监听，React 卸载时执行相同的清理。
 
+组合弹窗可用 `gpc-color` 的 `onValidityChange(valid)` 跟随色值草稿的校验结果，决定是否开放应用。
+
 宿主已有 CSS 声明输入框时，给 `gpc-color` 传入 `swatchOnly: true`。字段内只显示取色按钮，`label` 提供按钮的读屏名称和弹窗标题，预览、取消和应用沿用相同的回调。
 
 | 元素 | 输入 | 用户操作与回调 |
@@ -26,8 +28,9 @@
 | `gpc-fill` | `label, scope, baseColor, baseOpacity, value`。可用 `groupLabel` 区分正值、负值等填充组及其不透明度控件。`scope` 标识编辑对象。原色可以是单色或带 `colorStops` 的线性、径向渐变，原不透明度以百分数传入 | 展开色样后改色标或切换填充方式。拖动可预览，应用调用 `onChange(value)`，取消调用无参数的 `onPreview()`。颜色和整体不透明度可分别还原 |
 | `gpc-opacity` | `value` 为 0–100，0 完全透明 | 拖动滑块预览，释放或确认数字后调用 `onChange(percent)`。宿主决定是改变色值的 alpha，还是把百分比换算为面积的 `opacity` |
 | `gpc-gradient-stops` | `value: [{offset,color}]`，至少两项。位置按 0–1 传入，界面用百分数。`colorContext` 可传原页面元素来读取 CSS 颜色，`displayColor` 可提供已解析色样 | 点选、拖动、增删，Esc 取消拖动预览。方向键每次移动 1%，Shift 加方向键移动 10%。返回按位置排序的新数组，色标复用单色和不透明度控件 |
+| `gpc-color-ramp-editor` | 单条色带的名称、色标数组及可选的对象 ID | 弹窗中编辑色标，点「应用」提交整条色带。[接口与示例](#色带编辑器) |
 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
-| `gpc-scale-strip` | `colors` 按低值到高值排列。连续色带的 `positions` 是每枚色标的百分比。分档传 `mode:'bands'`，`positions` 是各内部分界的百分比。省略位置时等距显示 | 只读色样，可给单独使用的色样传 `label` |
+| `gpc-scale-strip` | `colors` 按低值到高值排列。连续色带的 `positions` 是每枚色标的百分比，`interpolation: 'srgb'` 可指定按 sRGB 插值。分档传 `mode:'bands'`，`positions` 是各内部分界的百分比。省略位置时等距显示 | 只读色样，可给单独使用的色样传 `label` |
 | `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立预览、应用颜色。宿主给出区间和计数，可在 `boundary-0` 等具名插槽放分界输入。传 `actions:true` 后，可在 `actions-0` 等插槽放拆分、合并按钮。行号从 0 起，`target` 改变会关闭旧行取色器 |
 | `gpc-fill-layers` | `value: [{id,label,preview,visible,...}]`，第一层在最上方。传 `selectedId` 和可添加的 `kinds: [{id,label}]` | 点行调用 `onSelect(id)`，添加调用 `onAdd(kind)`。拖动手柄、上移、下移、显隐或移除调用 `onChange(layers)`。拖动排序后选中刚移动的层。图层附带的宿主字段随原项保留 |
 
@@ -50,6 +53,30 @@ CSS 宿主可以用 `readColor(text, 'css', element)` 取得 `{value,hex,alpha}`
 `gpc-gradient-stops` 可用 `opacityLabel: '透明度'` 指定所选色标的字段名。色标沿用 `gpc-opacity`，取色弹窗只编辑颜色。直接输入的 CSS 色值仍可包含 alpha。
 
 设置 `compact` 后，`gpc-opacity` 将标签、滑杆、数值和百分号排在同一行。不同对象共用「透明度」标签时，用 `ariaLabel` 指明作用对象。`gpc-gradient-stops` 的 `compact` 同时用于色标透明度，并让「色标」标题和增删按钮并排。
+
+## 色带编辑器
+
+`gpc-color-ramp-editor` 展示并编辑一条连续色带。传入至少两个 `{offset, color}`，按位置从小到大排列。首尾位置固定为 `0`、`1`，颜色均可修改。界面用百分数，例如位置 `37.125%` 对应 `offset: 0.37125`。颜色可用 HEX 或带透明度的 CSS 色值。
+
+```js
+import '@glacier/config-panel-controls';
+
+const editor = document.createElement('gpc-color-ramp-editor');
+document.querySelector('aside').append(editor);
+function show(stops) {
+  editor.config = {
+    label: '晚高峰',
+    scope: 'evening',
+    value: stops,
+    onChange: show
+  };
+}
+show([{offset: 0, color: '#c2d8dd'}, {offset: 0.5, color: '#ac80b1'}, {offset: 1, color: '#88456f'}]);
+```
+
+宿主在 `onChange(stops)` 中保存并回传新值。一次编辑中，只有应用改动才触发该回调。需要预览时提供 `onPreview(stops)`，收到无参数的 `onPreview()` 时清除临时预览。换 `scope`、替换已应用色带、禁用或移除控件会撤回草稿。可用 `allowOpacity: false` 隐藏不透明度输入，改色时仍保留原透明度。
+
+双击色带在该处插入色标。「＋」在相邻两枚色标的中间插入，插入色取自当前位置。方向键移动 1%，按住 Shift 移动 10%。「更多操作」可以反转、还原到打开时的色带，也可以逐个选中挨得很近的色标。拖动中按 Esc 撤销这次拖动，编辑中按 Esc 取消本次编辑。[操作实例](http://127.0.0.1:43230/examples/index.html#ramp) · [弹窗截图](../docs-design/color-ramp-editor.png)
 
 ## 图片与缩略图
 

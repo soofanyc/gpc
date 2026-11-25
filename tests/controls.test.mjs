@@ -4,6 +4,91 @@ import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 let browser, server, url;
+test('色带弹窗只在应用时提交有序色标，取消保留原值', async () => {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(2800);
+    await page.goto(url + '/examples/index.html#ramp');
+    const open = page.getByRole('button', {name:'编辑晚高峰'});
+    const dialog = page.getByRole('dialog', {name:'晚高峰',exact:true});
+    const action = name => dialog.getByRole('button', {name,exact:true});
+    const position = dialog.getByRole('spinbutton', {name:'色标位置'});
+    const alpha = dialog.getByRole('spinbutton', {name:'色标不透明度'});
+    const value = () => page.locator('gpc-color-ramp-editor').evaluate(el => el.config.value);
+    await open.click();
+    const before = await value();
+    await action('色标颜色取色').click();
+    const picker = page.getByRole('dialog', {name:'色标颜色取色器'});
+    await picker.getByRole('button', {name:'使用 #6783bb'}).click();
+    await page.keyboard.press('Escape');
+    assert.ok(await picker.isHidden());
+    assert.ok(await dialog.isVisible());
+    await position.fill('37.125');
+    await alpha.fill('52.5');
+    await action('添加色标').click();
+    assert.deepEqual(await value(), before);
+    await action('取消').click();
+    await open.click();
+    assert.equal(await position.inputValue(), '50');
+    await position.fill('37.125');
+    await alpha.fill('52.5');
+    await action('应用').click();
+    await page.reload();
+    assert.deepEqual((await value())[1], {offset:.37125,color:'rgba(172, 128, 177, 0.525)'});
+    await open.click();
+    await position.fill('100');
+    assert.ok(await action('应用').isDisabled());
+    await position.fill('45');
+    await action('更多操作').click();
+    await action('反转色带').click();
+    assert.equal(await position.inputValue(), '55');
+    await page.keyboard.press('Escape');
+    assert.ok(await dialog.isHidden());
+    assert.equal((await value())[1].offset, .37125);
+  } finally { await page.close(); }
+});
+test('色带编辑在宿主重载或卸载时撤回当前对象的预览', async () => {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(2800);
+    await page.goto(url + '/examples/index.html#ramp');
+    const editor = page.locator('gpc-color-ramp-editor');
+    await editor.evaluate(el => {
+      const value = [{offset:0,color:'rgba(255,0,0,0)'},{offset:1,color:'#0000ff'}];
+      window.rampWrites = [];
+      window.rampPreviews = {};
+      window.bindRamp = (scope, stops) => {
+        el.config = {label:scope, scope, value:stops, allowOpacity:false,
+          onPreview:draft => { window.rampPreviews[scope] = draft ?? null; },
+          onChange:next => window.rampWrites.push({scope,next})};
+      };
+      window.bindRamp('左图', value);
+    });
+    await editor.getByRole('button',{name:'编辑左图'}).click();
+    const add = editor.getByRole('button',{name:'添加色标'});
+    await add.click();
+    assert.deepEqual(await page.evaluate(() => window.rampPreviews['左图'][1]),
+      {offset:.5,color:'rgba(0, 0, 255, 0.5)'});
+    assert.ok(await editor.getByRole('spinbutton',{name:'色标不透明度'}).isHidden());
+    const pos = editor.getByRole('spinbutton',{name:'色标位置'});
+    await pos.fill('38.25');
+    await editor.evaluate(el => window.bindRamp('左图', structuredClone(el.config.value)));
+    assert.equal(await pos.inputValue(), '38.25');
+    assert.ok(await pos.evaluate(el => el.matches(':focus')));
+    await editor.evaluate(el => window.bindRamp('右图', el.config.value));
+    assert.ok(await editor.getByRole('dialog').isHidden());
+    assert.equal(await page.evaluate(() => window.rampPreviews['左图']), null);
+    await editor.getByRole('button',{name:'编辑右图'}).click();
+    await add.click();
+    await editor.evaluate(el => window.bindRamp('右图', [{offset:0,color:'#fff'},{offset:1,color:'#000'}]));
+    assert.ok(await editor.getByRole('dialog').isHidden());
+    await editor.getByRole('button',{name:'编辑右图'}).click();
+    await add.click();
+    await editor.evaluate(el => el.remove());
+    assert.equal(await page.evaluate(() => window.rampPreviews['右图']), null);
+    assert.deepEqual(await page.evaluate(() => window.rampWrites), []);
+  } finally { await page.close(); }
+});
 test('多行 CSS 的草稿在显式应用后才改变背景，非法输入可以放弃', async () => {
   const page = await browser.newPage();
   try {

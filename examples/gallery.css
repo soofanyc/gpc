@@ -329,3 +329,6 @@ select,
     height: 110px;
   }
 }
+.ramp-sample { margin:24px 0 14px; height:48px; border-radius:8px;
+  background:repeating-conic-gradient(#bfcbc6 0 25%,#eff3f1 0 50%) 0 0/12px 12px; }
+.ramp-sample gpc-scale-strip { display:block; width:100%; height:100%; border-radius:inherit; }

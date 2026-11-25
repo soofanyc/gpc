@@ -21,8 +21,9 @@ class ScaleStrip extends PanelControl {
       if (banded) return color + ' ' + edge(i) + '% ' + edge(i + 1) + '%';
       return positions.length === colors.length ? color + ' ' + positions[i] + '%' : color;
     });
+    const direction = this.config.interpolation === 'srgb' ? 'to right in srgb' : 'to right';
     const paint = colors.length < 2 ? {backgroundColor:colors[0]} :
-      {backgroundImage:'linear-gradient(to right,' + stops.join(',') + ')'};
+      {backgroundImage:'linear-gradient(' + direction + ',' + stops.join(',') + ')'};
     return html`<i role=${label ? 'img' : nothing} aria-label=${label || nothing}
       aria-hidden=${label ? nothing : 'true'} style=${styleMap(paint)}></i>`;
   }

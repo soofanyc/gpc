@@ -14,6 +14,7 @@ import './color/color-input.js';
 import './color/basic.js';
 import './color/item-colors.js';
 import './color/gradient-stops.js';
+import './color/ramp-editor.js';
 export { fillPreview } from './color/fill.js';
 import './color/scale.js';
 import './color/scale-bands.js';

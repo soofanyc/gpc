@@ -7,6 +7,7 @@ const tabs = {
   fill: '填充方式',
   opacity: '透明度',
   stops: '渐变色标',
+  ramp: '色带编辑',
   scale: '连续色阶',
   bands: '分档色阶',
   layers: '填充图层'
@@ -68,6 +69,11 @@ const initial = {
     { offset: 0, color: '#daeee0' },
     { offset: 0.49, color: '#56ab95' },
     { offset: 1, color: '#165662' }
+  ],
+  rampStops: [
+    {offset:0, color:'#c2d8dd'},
+    {offset:0.5, color:'#ac80b1'},
+    {offset:1, color:'#88456f'}
   ],
   scope: 'scaleComponent',
   bands: { min:0, max:120, show:true, split:60, colors:['#edf6f1','#286f62'] },
@@ -381,6 +387,13 @@ const builders = {
       value: state.stops,
       onChange: (stops) => update({ stops }),
       onPreview: (stops) => preview({ stops })
+    });
+  },
+  ramp() {
+    control('gpc-color-ramp-editor', 'ramp', {
+      label:'晚高峰', value:state.rampStops,
+      onPreview:rampStops => preview(rampStops ? {rampStops} : {}),
+      onChange:rampStops => update({rampStops})
     });
   },
   scale() {

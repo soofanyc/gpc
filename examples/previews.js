@@ -260,6 +260,17 @@ export function paint(s, target) {
       : target === 'line'
         ? { lineStyle: { color: s.line } }
         : { itemStyle: { color: s.bar || nativeGradient } };
+  } else if (target === 'ramp') {
+    source = '共享控件';
+    kind = '连续色带';
+    title = '晚高峰';
+    body = create('div');
+    body.className = 'ramp-sample';
+    const strip = create('gpc-scale-strip');
+    strip.config = {interpolation:'srgb', colors:s.rampStops.map(stop => stop.color),
+      positions:s.rampStops.map(stop => stop.offset * 100), label:title};
+    body.append(strip);
+    config = s.rampStops;
   } else if (target === 'scale' || target === 'bands') {
     const sc = target === 'bands' ? s.bands : s[s.scope];
     source = target === 'scale' && s.scope === 'scaleNative' ? 'ECharts Canvas' : 'ECharts 组件';
