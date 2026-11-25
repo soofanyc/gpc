@@ -12,6 +12,7 @@ const scaleModes = {
   custom: '自定义'
 };
 const repeats = { 'no-repeat': '不重复', 'repeat-x': '横向', 'repeat-y': '纵向', repeat: '双向' };
+const dimensionUnits = { auto: '自动', px: 'px', '%': '%' };
 const anchorNames = ['左上', '顶部居中', '右上', '左侧居中', '居中', '右侧居中', '左下', '底部居中', '右下'];
 const dimension = /^(?:auto|(?:\d+(?:\.\d+)?|\.\d+)(?:px|%))$/i;
 
@@ -21,11 +22,10 @@ function dimensions(value) {
     ? [pieces[0], pieces[1] ?? 'auto']
     : null;
 }
-function inputDimension(text) {
+function inputDimension(text, unit) {
   const value = text.trim().toLowerCase();
   if (dimension.test(value)) return value;
-  const pixels = value + 'px';
-  return dimension.test(pixels) ? pixels : null;
+  return value && dimension.test(value + unit) ? value + unit : null;
 }
 function positionPair(value) {
   const parts = value.trim().toLowerCase().split(/\s+/);
@@ -121,10 +121,14 @@ class BackgroundSettings extends PanelControl {
         color: var(--pc-muted);
         font-size: 0.85em;
       }
-      .dimensions {
+      .dimension {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        grid-template-columns: minmax(0, 1fr) 64px;
+        align-items: start;
+        gap: 5px;
+      }
+      .dimension > gpc-select:only-child {
+        grid-column: 1 / -1;
       }
       @media (pointer: coarse) {
         .anchors button {
@@ -134,13 +138,28 @@ class BackgroundSettings extends PanelControl {
       }
     `
   ];
-  lastSize = '160px auto';
+  lastSize = 'auto';
+  customAuto = false;
+  pendingUnits = {};
 
   willUpdate(changes) {
+    if (!changes.has('config')) return;
     const previous = changes.get('config');
-    if (!previous || previous.scope !== this.config.scope) this.lastSize = '160px auto';
     const size = this.config.value?.size;
+    if (!previous || previous.scope !== this.config.scope) {
+      this.lastSize = 'auto';
+      this.customAuto = false;
+      this.pendingUnits = {};
+    } else if (size !== previous.value?.size) {
+      this.pendingUnits = {};
+    }
     if (size && !Object.hasOwn(scaleModes, size)) this.lastSize = size;
+  }
+  selectScale(mode) {
+    this.customAuto = mode === 'custom';
+    this.pendingUnits = {};
+    this.requestUpdate();
+    this.set('size', this.customAuto ? this.lastSize : mode);
   }
   set(field, value) {
     if (!this.config.disabled && value !== this.config.value?.[field])
@@ -164,31 +183,55 @@ class BackgroundSettings extends PanelControl {
   }
   sizes(size) {
     const pair = dimensions(size);
-    if (!pair) return this.raw('size', '自定义缩放', size);
-    const nextSize = (i, text) => {
-      const value = inputDimension(text);
-      if (!value || value === pair[i]) return size;
-      return i === 0 ? value + ' ' + pair[1] : pair[0] + ' ' + value;
+    if (!pair) return html`<div class="setting"><span class="caption">宽高</span>${this.raw('size', '自定义缩放', size)}</div>`;
+    const nextSize = (axis, value) => {
+      if (!value || value === pair[axis]) return size;
+      const next = pair.with(axis, value);
+      return next.every(v => v === 'auto') ? 'auto' : next.join(' ');
     };
-    return html`<div class="dimensions">
-      ${pair.map(
-        (value, i) =>
-          html`<div class="axis">
-            <span>${i ? '高' : '宽'}</span
-            ><gpc-text
-              compact
-              .config=${{
-                label: i ? '图片高度' : '图片宽度',
-                value,
-                disabled: this.config.disabled,
-                validate: (text) => inputDimension(text) ? '' : '宽高可以用像素、百分比或 auto。',
-                onPreview: (text) => this.preview('size', nextSize(i, text)),
-                onChange: (text) => this.set('size', nextSize(i, text))
-              }}
-            ></gpc-text>
-          </div>`
-      )}
-    </div>`;
+    return pair.map((value, axis) => {
+      const label = axis ? '高度' : '宽度';
+      const unit = value === 'auto' ? (this.pendingUnits[axis] ?? 'auto') : value.endsWith('%') ? '%' : 'px';
+      const number = value === 'auto' ? '' : value.slice(0, -unit.length);
+      const commit = next => {
+        delete this.pendingUnits[axis];
+        this.customAuto = true;
+        this.lastSize = nextSize(axis, next);
+        this.set('size', this.lastSize);
+        this.requestUpdate();
+      };
+      const selectUnit = next => {
+        if (next === 'auto' || value !== 'auto') {
+          commit(next === 'auto' ? 'auto' : number + next);
+        } else {
+          // Choosing a unit for an automatic axis does not change CSS until a number is entered.
+          this.pendingUnits[axis] = next;
+          this.requestUpdate();
+          this.updateComplete.then(() => this.renderRoot.querySelector(`[data-axis="${axis}"] gpc-text`)?.input?.focus());
+        }
+      };
+      return html`<div class="setting">
+        <span class="caption">${label}</span>
+        <div class="dimension" data-axis=${axis}>
+          ${unit === 'auto' ? nothing : html`<gpc-text compact .config=${{
+            label: '图片' + label, value: number, placeholder: '数值', disabled: this.config.disabled,
+            validate: text => inputDimension(text, unit) ? '' : '宽高可以用像素、百分比或 auto。',
+            onPreview: text => this.preview('size', nextSize(axis, inputDimension(text, unit))),
+            onChange: text => commit(inputDimension(text, unit))
+          }} @keydown=${event => {
+            if (event.key !== 'Escape' || value !== 'auto') return;
+            delete this.pendingUnits[axis];
+            this.requestUpdate();
+            const select = event.currentTarget.parentElement.querySelector('gpc-select');
+            select.renderRoot.querySelector('select')?.focus();
+          }}></gpc-text>`}
+          <gpc-select compact .config=${{
+            label: '图片' + label + '单位', value: unit, options: dimensionUnits,
+            disabled: this.config.disabled, onChange: selectUnit
+          }}></gpc-select>
+        </div>
+      </div>`;
+    });
   }
   positions(position) {
     const pair = positionPair(position);
@@ -238,7 +281,7 @@ class BackgroundSettings extends PanelControl {
   }
   render() {
     const { size = 'auto', position = '0% 0%', repeat = 'repeat' } = this.config.value ?? {};
-    const mode = Object.hasOwn(scaleModes, size) ? size : 'custom';
+    const mode = size === 'auto' && this.customAuto ? 'custom' : Object.hasOwn(scaleModes, size) ? size : 'custom';
     return keyed(
       this.config.scope,
       html`<div class="column">
@@ -253,14 +296,14 @@ class BackgroundSettings extends PanelControl {
                 value: mode,
                 options: scaleModes,
                 disabled: this.config.disabled,
-                onChange: (mode) => this.set('size', mode === 'custom' ? this.lastSize : mode)
+                onChange: (mode) => this.selectScale(mode)
               }}
             ></gpc-select>
-            ${mode === 'custom' ? this.sizes(size) : nothing}
           </div>
         </div>
+        ${mode === 'custom' ? this.sizes(size) : nothing}
         <div class="setting"><span class="caption">位置</span>${this.positions(position)}</div>
-        <div class="setting">
+        ${mode === 'cover' ? nothing : html`<div class="setting">
           <span class="caption">平铺</span>
           <div class="inner">
             <gpc-segments
@@ -275,7 +318,7 @@ class BackgroundSettings extends PanelControl {
             ></gpc-segments>
             ${Object.hasOwn(repeats, repeat) ? nothing : this.raw('repeat', '自定义平铺', repeat)}
           </div>
-        </div>
+        </div>`}
       </div>`
     );
   }

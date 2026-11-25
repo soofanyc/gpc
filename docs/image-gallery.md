@@ -40,7 +40,7 @@ function showLayer(layer, assets) {
 }
 ```
 
-`picker` 和 `geometry` 是页面上的两个控件。`saveLayer` 是宿主的保存函数，写回选中层后再次调用 `showLayer`。例如 `{size:'96px auto', position:'25% 100%', repeat:'repeat-x'}` 表示宽 96 像素、高度等比、横向平铺。自定义宽高支持像素、百分比和 `auto`。位置支持九个锚点及 X/Y 百分比。已有的复杂 CSS 位置会显示原值。多层背景可先用 `gpc-fill-layers` 选层。[填充图层实例](../examples/gallery.js)
+`picker` 和 `geometry` 是页面上的两个控件。`saveLayer` 是宿主的保存函数，写回选中层后再次调用 `showLayer`。例如 `{size:'96px auto', position:'25% 100%', repeat:'repeat-x'}` 表示宽 96 像素、高度等比、横向平铺。选「自定义」后，宽度和高度分别选「自动」、px 或 %。选单位再输入数字，一边设为自动可按图片比例计算。选择「填满」时只显示位置，换回其他缩放模式可继续调原有平铺方向。位置支持九个锚点及 X/Y 百分比。已有的复杂 CSS 位置会显示原值。多层背景可先用 `gpc-fill-layers` 选层。[填充图层实例](../examples/gallery.js)
 
 输入宽高或百分比位置时，宿主可用 `onPreview(next, field)` 临时绘制背景。回车或失焦提交有效值，Esc 恢复已保存的尺寸或位置。例如输入 `120p` 后回车，宽度框会保留原文并提示可用单位，改成 `120px` 后即可提交。实例中的上传图片保留到本页关闭或刷新，内置背景、布局和画法保存在浏览器本地。
 

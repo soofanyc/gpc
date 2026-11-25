@@ -1,6 +1,6 @@
 {
   "name": "@glacier/config-panel-controls",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "共享配置面板的输入、颜色与填充、图片设置、缩略图、字段操作和原生 JSON 编辑器",
   "type": "module",
   "exports": {
