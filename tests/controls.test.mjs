@@ -189,10 +189,18 @@ test('五种输入在同一个示例中预览、校验及独立还原', async ()
     assert.equal(await page.locator('#preview-title').textContent(), '订单趋势');
     await title.press('Escape');
     assert.equal(await page.locator('#preview-title').textContent(), '月度订单与转化率');
+    const ime = await page.context().newCDPSession(page);
+    await title.fill('A');
+    await ime.send('Input.imeSetComposition', { text: 'suanli', selectionStart: 6, selectionEnd: 6 });
+    assert.equal(await page.locator('#preview-title').textContent(), 'A');
+    await ime.send('Input.insertText', { text: '算力节点' });
+    assert.equal(await page.locator('#preview-title').textContent(), 'A算力节点');
+    await title.press('Tab');
     await page.getByRole('radio', { name: '右', exact: true }).check();
     await page.getByLabel('显示图例', { exact: true }).uncheck();
     assert.ok(await page.getByRole('radio', { name: '右', exact: true }).isDisabled());
     await page.reload();
+    assert.equal(await title.inputValue(), 'A算力节点');
     await page.getByLabel('显示图例', { exact: true }).check();
     const right = page.getByRole('radio', { name: '右', exact: true });
     assert.ok(await right.isChecked());

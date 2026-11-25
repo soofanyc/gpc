@@ -4,9 +4,11 @@ import { InputField } from './field.js';
 
 class TextField extends InputField {
   draft = null;
+  composing = false;
   willUpdate(changes) {
     const previous = changes.get('config');
     if (previous && previous.value !== this.config.value) {
+      this.composing = false;
       this.draft = null;
       this.clearError();
     } else if (previous && this.rejected) this.validate(this.rejected.value);
@@ -15,10 +17,12 @@ class TextField extends InputField {
     return this.querySelector('input') ?? this.renderRoot?.querySelector('input');
   }
   updated() {
+    if (this.composing) return;
     const value = this.draft ?? this.config.value ?? '';
     if (this.input.value !== value) this.input.value = value;
   }
   preview(input) {
+    if (this.draft === input.value) return;
     if (this.draft === null && this.config.draftHint) this.requestUpdate();
     this.draft = input.value;
     this.clearError();
@@ -59,12 +63,18 @@ class TextField extends InputField {
           })
       )}
       <div
+        @compositionstart=${() => { this.composing = true; }}
+        @compositionend=${(e) => {
+          if (!this.composing) return;
+          this.composing = false;
+          this.preview(e.target);
+        }}
         @input=${(e) => {
-          if (!e.isComposing) this.preview(e.target);
+          if (!this.composing && !e.isComposing) this.preview(e.target);
         }}
         @focusout=${() => this.commit()}
         @keydown=${(e) => {
-          if (e.isComposing || e.keyCode === 229) return;
+          if (this.composing || e.isComposing || e.keyCode === 229) return;
           if (e.key === 'Enter' && this.commit()) e.target.blur();
           if (e.key === 'Escape' && this.draft !== null) {
             this.draft = null;
