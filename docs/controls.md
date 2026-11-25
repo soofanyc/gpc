@@ -31,6 +31,8 @@
 | `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立预览、应用颜色。宿主给出区间和计数，可在 `boundary-0` 等具名插槽放分界输入。传 `actions:true` 后，可在 `actions-0` 等插槽放拆分、合并按钮。行号从 0 起，`target` 改变会关闭旧行取色器 |
 | `gpc-fill-layers` | `value: [{id,label,preview,visible,...}]`，第一层在最上方。传 `selectedId` 和可添加的 `kinds: [{id,label}]` | 点行调用 `onSelect(id)`，添加调用 `onAdd(kind)`。拖动手柄、上移、下移、显隐或移除调用 `onChange(layers)`。拖动排序后选中刚移动的层。图层附带的宿主字段随原项保留 |
 
+给 `gpc-fill-layers` 加 `compact` 属性时，每行显示六点手柄、名称、显隐和删除图标。可传 `detail` 显示类型，传 `shape`（`circle`、`diamond`、`rect`、`pin`）显示色块形状。拖动或聚焦手柄后按 ↑、↓ 可排序，当前选区保留。行内删除通过 `onChange` 返回剩余图层，宿主按 ID 处理数据绑定和撤销。
+
 给 `gpc-opacity` 提供 `onCancel(message?)` 时，输入有效的数字也调用 `onPreview(percent)`。输入无效时用原 `value` 撤回预览。按 Esc 恢复原值并调用 `onCancel()`。无效输入失焦时恢复原值并调用 `onCancel(message)`。提供 `onFeedback(message)` 可由宿主显示当前错误，消息清空时收到空字符串。预览期间继续传入上次应用值，提交后再更新 `value`。
 
 多选出现混合值时，传入 `value: null` 和 `placeholder: '混合值'`。数字框留空，输入 0–100 中任意数值都可提交。
