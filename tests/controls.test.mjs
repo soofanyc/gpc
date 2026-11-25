@@ -158,6 +158,34 @@ test('组合填充预览保留径向几何，支持取消和无效输入恢复',
   } finally { await page.close(); }
 });
 
+test('撤回一次取色保留继承填充和已经设置的不透明度', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/examples/inputs.html');
+    const fill = page.locator('gpc-fill');
+    for (const gradient of [false, true]) {
+      for (const immediate of [false, true]) {
+        await page.evaluate(async ({gradient, immediate}) => {
+          await import('/dist/index.js');
+          const el = document.createElement('gpc-fill');
+          document.body.replaceChildren(el);
+          const baseColor = gradient ? {type:'linear',x:0,y:0,x2:1,y2:0,
+            colorStops:[{offset:0,color:'rgba(31, 74, 103, 0.375)'},{offset:1,color:'#33aaaa'}]} : '#112233';
+          el.config = {label:'填充', baseColor, immediate, value:{opacity:37.5},
+            onChange:value => { el.config = {...el.config,value}; }};
+        }, {gradient, immediate});
+        await fill.getByRole('button', {name:'编辑填充'}).click();
+        await fill.getByRole('button', {name:gradient ? '所选色标取色' : '纯色颜色取色'}).click();
+        const raw = fill.getByRole('textbox', {name:'取色器色值'});
+        await raw.fill('#6783bb'); await raw.press('Enter');
+        await raw.press('Escape');
+        assert.deepEqual(await fill.evaluate(el => el.config.value), {opacity:37.5});
+        if (!immediate) assert.ok(await fill.getByRole('button',{name:'应用',exact:true}).isDisabled());
+      }
+    }
+  } finally { await page.close(); }
+});
+
 test('即时取色允许连续输入和多次选色，外部替换值会关闭旧取色器', async () => {
   const page = await browser.newPage();
   try {

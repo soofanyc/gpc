@@ -136,9 +136,12 @@ class Fill extends PanelControl {
       }
       return;
     }
-    if (!preview) this.draft = next;
+    if (!preview) {
+      this.draft = same(next, this.config.value ?? {}) ? null : next;
+      this.requestUpdate();
+      if (!this.draft) { this.endPreview(); return; }
+    }
     this.showPreview(next);
-    if (!preview) this.requestUpdate();
   }
   changeColor(color, preview = false) {
     const mode = modeOf(color);
@@ -171,12 +174,25 @@ class Fill extends PanelControl {
     </button>`;
   }
   chartFields(color) {
+    const openingPaint = this.state.paint;
+    const mode = modeOf(color);
+    // Esc restores inheritance as well as the displayed color. Keep any other edits made since opening.
+    const restore = reverted => {
+      const paint = {...this.state.paint, mode, [mode]:reverted};
+      const opening = {...openingPaint, mode, [mode]:color};
+      this.edit({paint:same(paint, opening) ? openingPaint : paint});
+    };
     if (typeof color !== 'string') {
       const change = (field,value,preview = false) => this.changeColor(changeChartGeometry(color,field,value),preview);
       return {type:color.type,preview:fillPreview(color),...chartGeometry(color),
         onChange:change, onPreviewAngle:value=>change('angle',value,true),
         onCancel:()=>this.draft ? this.showPreview(this.draft) : this.endPreview(),
         stops:{value:color.colorStops,format:'hex',
+          onRestoreColor:(index, original) => {
+            const gradient = this.color;
+            const colorStops = gradient.colorStops.map((stop, i) => i === index ? {...stop,color:original} : stop);
+            restore({...gradient,colorStops});
+          },
           onChange:colorStops=>this.changeColor({...color,colorStops}),
           onPreview:colorStops=>this.changeColor({...color,colorStops},true)}};
     }
@@ -186,7 +202,7 @@ class Fill extends PanelControl {
       if (this.config.immediate && preview && hex === parsed.hex) this.endPreview();
       else this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
     };
-    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
+    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,onRestore:()=>restore(color),onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
       opacity:{label:'单色不透明度',value:parsed.alpha,onChange:n=>this.changeColor(withAlpha(parsed,n)),
         onPreview:n=>this.changeColor(withAlpha(parsed,n),true)}};
   }

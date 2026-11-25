@@ -139,6 +139,7 @@ class GradientStops extends PanelControl {
     super.disconnectedCallback();
   }
   render() {
+    const {onRestoreColor} = this.config;
     const stops = this.stops;
     if (stops.length < 2) return html`<span role="alert">渐变至少需要两个色标。</span>`;
     this.index = Math.min(Math.max(0, this.index), stops.length - 1);
@@ -238,6 +239,7 @@ class GradientStops extends PanelControl {
             colorContext: this.config.colorContext,
             format: hexInput ? 'hex' : 'css',
             hideOpacity: Boolean(this.config.opacityLabel),
+            onRestore: onRestoreColor && (() => onRestoreColor(this.index, stop.color)),
             onChange: (color) => this.change({ color: stopColor(color) }),
             onPreview: onPreview ? (color) => this.change({ color: stopColor(color) }, true) : undefined
           }}
