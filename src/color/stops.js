@@ -1,5 +1,8 @@
 import { channels, readColor, toHex, withAlpha } from './value.js';
 
+export const copyStops = stops => stops.map(({offset, color}) => ({offset, color}));
+export const sameStops = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length &&
+  a.every((stop, i) => stop.offset === b[i]?.offset && stop.color === b[i]?.color);
 export const visibleColor = stop => stop.displayColor ?? stop.color;
 export const ordered = stops => [...stops].sort((a, b) => a.offset - b.offset);
 

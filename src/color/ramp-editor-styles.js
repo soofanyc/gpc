@@ -1,6 +1,8 @@
 import { css } from 'lit';
 
 export const rampEditorStyles = css`
+  :host([dialog-only]) { display:contents; }
+  :host([dialog-only]) .entry { display:none; }
   .entry { display:flex; align-items:center; gap:10px; width:100%; text-align:start; min-height:38px; }
   .entry .thumbnail { width:52px; height:15px; }
   .entry .edit { margin-inline-start:auto; color:var(--pc-muted); font-size:.88em; }

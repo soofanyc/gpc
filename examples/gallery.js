@@ -8,6 +8,7 @@ const tabs = {
   opacity: '透明度',
   stops: '渐变色标',
   ramp: '色带编辑',
+  'ramp-picker': '色带选择',
   scale: '连续色阶',
   bands: '分档色阶',
   layers: '填充图层'
@@ -42,7 +43,15 @@ const layer = (id, kind) =>
         opacity: kind === 'linear' ? 100 : 75,
         angle: 130
       };
+const palettes = [
+  ['original', '青橙', ['#257d94','#54b9a8','#c2df91','#f4b65e','#dc563b']],
+  ['ocean', '海洋蓝', ['#a4dada','#6ac4c7','#309bb6','#2972a2','#334c89']],
+  ['ember', '暖焰', ['#9275a6','#bd7090','#dc6e64','#f4a354','#f8d478']],
+  ['evening', '晚高峰', ['#c2d8dd','#ac80b1','#88456f']]
+].map(([id, label, colors]) => ({id, label, stops:colors.map((color, i) => ({color, offset:i / (colors.length - 1)}))}));
 const initial = {
+  palettes,
+  chosenRamp:structuredClone(palettes[0]),
   tab: 'color',
   single: 'sector',
   items: 'sector',
@@ -396,6 +405,13 @@ const builders = {
       label:'晚高峰', value:state.rampStops,
       onPreview:rampStops => preview(rampStops ? {rampStops} : {}),
       onChange:rampStops => update({rampStops})
+    });
+  },
+  'ramp-picker'() {
+    control('gpc-color-ramp-picker', 'library', {
+      palettes:state.palettes, value:state.chosenRamp,
+      onPalettesChange:palettes => update({palettes}),
+      onChange:chosenRamp => update({chosenRamp})
     });
   },
   scale() {

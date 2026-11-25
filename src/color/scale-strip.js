@@ -2,6 +2,14 @@ import { css, html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { PanelControl, register } from '../shared.js';
 
+/** Render stop positions and alpha identically in the editor and the picker. */
+export function rampStrip(stops, preview) {
+  return html`<gpc-scale-strip .config=${{
+    interpolation:'srgb', colors:stops.map(s => preview?.stop === s ? preview.color : s.color),
+    positions:stops.map(s => Number((100 * s.offset).toPrecision(15)))
+  }}></gpc-scale-strip>`;
+}
+
 /** Draw a low-to-high color strip. Positions are percentages of stops or internal band boundaries. */
 class ScaleStrip extends PanelControl {
   static styles = css`

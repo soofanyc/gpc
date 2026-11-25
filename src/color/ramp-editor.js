@@ -4,10 +4,10 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { PanelControl, register } from '../shared.js';
 import { readColor, withAlpha } from './value.js';
-import { interpolatedColor, ordered, pointerOffset } from './stops.js';
+import { copyStops, sameStops, interpolatedColor, ordered, pointerOffset } from './stops.js';
 import { rampEditorStyles } from './ramp-editor-styles.js';
 import './color-input.js';
-import './scale-strip.js';
+import { rampStrip } from './scale-strip.js';
 
 const icons = {
   add: svg`<path d="M4 10h12M10 4v12"/>`,
@@ -16,20 +16,10 @@ const icons = {
   previous: svg`<path d="m12 5-5 5 5 5"/>`,
   next: svg`<path d="m8 5 5 5-5 5"/>`
 };
-const copy = stops => stops.map(({offset, color}) => ({offset, color}));
-const same = (a, b) => Array.isArray(b) && a.length === b.length &&
-  a.every((s, i) => s.offset === b[i]?.offset && s.color === b[i]?.color);
 const percent = offset => Number((offset * 100).toPrecision(15));
 const validOffsets = stops => Array.isArray(stops) && stops.length >= 2 &&
   stops[0]?.offset === 0 && stops.at(-1)?.offset === 1 &&
   stops.every((s, i) => Number.isFinite(s?.offset) && (!i || s.offset > stops[i-1].offset));
-
-function strip(stops, preview) {
-  return html`<gpc-scale-strip .config=${{
-    interpolation:'srgb', colors:stops.map(s => preview?.stop === s ? preview.color : s.color),
-    positions:stops.map(s => percent(s.offset))
-  }}></gpc-scale-strip>`;
-}
 
 /**
  * Edit one ordered data color ramp with fixed endpoints. Pass {label, value, scope?, allowOpacity?,
@@ -46,7 +36,7 @@ class ColorRampEditor extends PanelControl {
   matchesHost() {
     const session = this.session;
     return session && !this.config.disabled && session.scope === this.config.scope &&
-      session.allowOpacity === (this.config.allowOpacity !== false) && same(session.original, this.config.value);
+      session.allowOpacity === (this.config.allowOpacity !== false) && sameStops(session.original, this.config.value);
   }
   willUpdate(changed) {
     if (changed.has('config') && this.session && !this.matchesHost()) this.finish();
@@ -55,11 +45,12 @@ class ColorRampEditor extends PanelControl {
     this.finish();
     super.disconnectedCallback();
   }
+  /** Open the editor from a host button when the dialog-only attribute is set. */
   async open() {
     const {value, scope, disabled, allowOpacity} = this.config;
     if (disabled || this.session || !this.validValue(value)) return;
-    const stops = copy(value);
-    const session = {original:copy(value), stops, scope, allowOpacity:allowOpacity !== false,
+    const stops = copyStops(value);
+    const session = {original:copyStops(value), stops, scope, allowOpacity:allowOpacity !== false,
       selected:stops[Math.floor((stops.length - 1) / 2)]};
     this.session = session;
     this.clearFields();
@@ -75,12 +66,13 @@ class ColorRampEditor extends PanelControl {
   finish(apply = false) {
     const session = this.session;
     if (!session || (apply && (this.fieldError() || this.colorField?.valid === false))) return;
-    const onChange = apply && this.matchesHost() && !same(session.original, session.stops) ? this.config.onChange : null;
+    const onChange = apply && this.matchesHost() && !sameStops(session.original, session.stops) ? this.config.onChange : null;
     this.session = null;
     if (this.dialog?.open) this.dialog.close();
     this.requestUpdate();
     session.previewOwner?.();
-    onChange?.(copy(session.stops));
+    onChange?.(copyStops(session.stops));
+    this.dispatchEvent(new Event('close'));
   }
   clearFields() {
     Object.assign(this.session, {text:{}, errors:{}, ink:null, colorValid:true});
@@ -94,7 +86,7 @@ class ColorRampEditor extends PanelControl {
     this.requestUpdate();
     if (!this.config.onPreview) return;
     session.previewOwner = this.config.onPreview;
-    const value = copy(session.stops);
+    const value = copyStops(session.stops);
     if (session.ink) value[session.stops.indexOf(session.ink.stop)].color = session.ink.color;
     session.previewOwner(value);
   }
@@ -153,7 +145,7 @@ class ColorRampEditor extends PanelControl {
       session.stops.forEach((stop, i) => { stop.offset = offsets[i]; });
       session.stops.reverse();
     } else {
-      session.stops = copy(session.original);
+      session.stops = copyStops(session.original);
       session.selected = session.stops[Math.floor((session.stops.length - 1) / 2)];
     }
     this.clearFields();
@@ -270,9 +262,9 @@ class ColorRampEditor extends PanelControl {
         aria-controls="more" @click=${() => { session.more = !session.more; this.requestUpdate(); }}>${this.symbol('more')}</button>
       <div id="more" class="menu" ?hidden=${!session.more}>
         <button @click=${() => this.menuAction('reverse')}>反转色带</button>
-        <button ?disabled=${same(session.original, session.stops) && !this.fieldError() && session.colorValid && !session.ink}
+        <button ?disabled=${sameStops(session.original, session.stops) && !this.fieldError() && session.colorValid && !session.ink}
           @click=${() => this.menuAction('restore')}>还原本次修改
-          <span class="thumbnail checker" aria-hidden="true">${strip(session.original)}</span></button>
+          <span class="thumbnail checker" aria-hidden="true">${rampStrip(session.original)}</span></button>
         <div class="paging"><span>色标</span>
           ${this.icon('previous', '上一个色标', () => this.select(session.stops[index - 1]), index === 0)}
           <output aria-label="所选色标序号">${index + 1} / ${session.stops.length}</output>
@@ -286,7 +278,7 @@ class ColorRampEditor extends PanelControl {
     return html`<div class="ruler" role="group" aria-label="色带与色标" ?data-dragging=${session.drag}
       @dblclick=${e => { if (!e.target.closest('.handle')) this.add(offsetAt(e)); }}>
       <div class="bar checker" style=${styleMap({'--first':color(session.stops[0]), '--last':color(session.stops.at(-1))})}>
-        <div class="track">${strip(session.stops, session.ink)}</div></div>
+        <div class="track">${rampStrip(session.stops, session.ink)}</div></div>
       <div class="track" @pointermove=${this.pointerMove}
         @pointerup=${e => { if (session.drag?.pointer === e.pointerId) this.endDrag(false); }}
         @lostpointercapture=${e => { if (session.drag?.pointer === e.pointerId) this.endDrag(true); }}
@@ -317,7 +309,7 @@ class ColorRampEditor extends PanelControl {
     const stop = session?.selected, parsed = stop && readColor(stop.color, 'css', this);
     return html`<button type="button" class="entry" aria-label=${'编辑' + this.label} aria-haspopup="dialog"
       ?disabled=${this.config.disabled || !valid} @click=${this.open}>
-      ${valid ? html`<span class="thumbnail checker">${strip(session?.original ?? value)}</span>` : nothing}
+      ${valid ? html`<span class="thumbnail checker">${rampStrip(session?.original ?? value)}</span>` : nothing}
       <span>${this.label}</span><span class="edit">编辑</span></button>
       ${!valid && value != null ? html`<small role="alert" class="error">色带需要有效颜色及从 0 到 1 递增的色标。</small>` : nothing}
       <dialog aria-labelledby="ramp-title" @cancel=${this.cancel}
