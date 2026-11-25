@@ -22,13 +22,14 @@ const validOffsets = stops => Array.isArray(stops) && stops.length >= 2 &&
   stops.every((s, i) => Number.isFinite(s?.offset) && (!i || s.offset > stops[i-1].offset));
 
 /**
- * Edit one ordered data color ramp with fixed endpoints. Pass {label, value, scope?, allowOpacity?,
- * disabled?, onChange, onPreview?}. Only Apply sends onChange; onPreview() clears the temporary ramp.
+ * Edit a stop array. With name, commit both fields through onChange(stops, name).
+ * mode:'create' also commits an untouched draft. validateName(name) can check the host's library.
+ * onPreview receives only temporary stops and is called without arguments to clear the preview.
  */
 class ColorRampEditor extends PanelControl {
   static styles = [PanelControl.styles, rampEditorStyles];
   session = null;
-  get label() { return this.config.label || '色带'; }
+  get label() { return this.config.label || this.config.name || '色带'; }
   get dialog() { return this.renderRoot.querySelector('dialog'); }
   get moreButton() { return this.renderRoot.querySelector('[aria-controls="more"]'); }
   get colorField() { return this.renderRoot.querySelector('gpc-color'); }
@@ -36,6 +37,7 @@ class ColorRampEditor extends PanelControl {
   matchesHost() {
     const session = this.session;
     return session && !this.config.disabled && session.scope === this.config.scope &&
+      session.originalName === this.config.name && session.creating === (this.config.mode === 'create') &&
       session.allowOpacity === (this.config.allowOpacity !== false) && sameStops(session.original, this.config.value);
   }
   willUpdate(changed) {
@@ -47,10 +49,11 @@ class ColorRampEditor extends PanelControl {
   }
   /** Open the editor from a host button when the dialog-only attribute is set. */
   async open() {
-    const {value, scope, disabled, allowOpacity} = this.config;
+    const {value, scope, disabled, allowOpacity, name, mode} = this.config;
     if (disabled || this.session || !this.validValue(value)) return;
     const stops = copyStops(value);
     const session = {original:copyStops(value), stops, scope, allowOpacity:allowOpacity !== false,
+      name, originalName:name, creating:mode === 'create',
       selected:stops[Math.floor((stops.length - 1) / 2)]};
     this.session = session;
     this.clearFields();
@@ -58,20 +61,30 @@ class ColorRampEditor extends PanelControl {
     await this.updateComplete;
     if (this.session !== session || !this.isConnected) return;
     this.dialog.showModal();
-    this.focusSelected();
+    const input = this.renderRoot.querySelector('#ramp-name');
+    if (session.creating && input) {
+      input.focus({preventScroll:true});
+      input.select();
+    } else this.focusSelected();
   }
   validValue(value) {
     return validOffsets(value) && value.every(stop => Boolean(readColor(stop.color, 'css', this)));
   }
   finish(apply = false) {
     const session = this.session;
-    if (!session || (apply && (this.fieldError() || this.colorField?.valid === false))) return;
-    const onChange = apply && this.matchesHost() && !sameStops(session.original, session.stops) ? this.config.onChange : null;
+    if (!session || (apply && (this.nameError() || this.fieldError() || this.colorField?.valid === false))) return;
+    const name = session.name?.trim();
+    const changed = session.creating || name !== session.originalName || !sameStops(session.original, session.stops);
+    const onChange = apply && changed && this.matchesHost() ? this.config.onChange : null;
     this.session = null;
     if (this.dialog?.open) this.dialog.close();
     this.requestUpdate();
     session.previewOwner?.();
-    onChange?.(copyStops(session.stops));
+    if (onChange) {
+      const stops = copyStops(session.stops);
+      if (name === undefined) onChange(stops);
+      else onChange(stops, name);
+    }
     this.dispatchEvent(new Event('close'));
   }
   clearFields() {
@@ -80,6 +93,11 @@ class ColorRampEditor extends PanelControl {
   fieldError() {
     const {errors} = this.session;
     return errors.position || errors.alpha || '';
+  }
+  nameError() {
+    const name = this.session.name?.trim();
+    if (name === undefined) return '';
+    return name ? this.config.validateName?.(name) || '' : '请输入名称。';
   }
   preview() {
     const session = this.session;
@@ -145,6 +163,7 @@ class ColorRampEditor extends PanelControl {
       session.stops.forEach((stop, i) => { stop.offset = offsets[i]; });
       session.stops.reverse();
     } else {
+      session.name = session.originalName;
       session.stops = copyStops(session.original);
       session.selected = session.stops[Math.floor((session.stops.length - 1) / 2)];
     }
@@ -262,7 +281,8 @@ class ColorRampEditor extends PanelControl {
         aria-controls="more" @click=${() => { session.more = !session.more; this.requestUpdate(); }}>${this.symbol('more')}</button>
       <div id="more" class="menu" ?hidden=${!session.more}>
         <button @click=${() => this.menuAction('reverse')}>反转色带</button>
-        <button ?disabled=${sameStops(session.original, session.stops) && !this.fieldError() && session.colorValid && !session.ink}
+        <button ?disabled=${session.name === session.originalName && sameStops(session.original, session.stops) &&
+          !this.fieldError() && session.colorValid && !session.ink}
           @click=${() => this.menuAction('restore')}>还原本次修改
           <span class="thumbnail checker" aria-hidden="true">${rampStrip(session.original)}</span></button>
         <div class="paging"><span>色标</span>
@@ -307,14 +327,21 @@ class ColorRampEditor extends PanelControl {
     const session = this.session, value = this.config.value;
     const valid = session || this.validValue(value);
     const stop = session?.selected, parsed = stop && readColor(stop.color, 'css', this);
+    const nameError = session && this.nameError();
     return html`<button type="button" class="entry" aria-label=${'编辑' + this.label} aria-haspopup="dialog"
       ?disabled=${this.config.disabled || !valid} @click=${this.open}>
       ${valid ? html`<span class="thumbnail checker">${rampStrip(session?.original ?? value)}</span>` : nothing}
       <span>${this.label}</span><span class="edit">编辑</span></button>
       ${!valid && value != null ? html`<small role="alert" class="error">色带需要有效颜色及从 0 到 1 递增的色标。</small>` : nothing}
-      <dialog aria-labelledby="ramp-title" @cancel=${this.cancel}
+      <dialog aria-label=${session?.creating ? '新建色带' : this.label} @cancel=${this.cancel}
         @pointerdown=${this.dismissMenu} @focusin=${this.dismissMenu}>${session ? html`
-        <header><h2 id="ramp-title">${this.label}</h2>${this.tools(session)}</header>
+        <header>${session.name === undefined ? html`<h2>${this.label}</h2>` : html`
+          <div class="name-field">
+            <input id="ramp-name" type="text" aria-label="色带名称" placeholder="色带名称" autocomplete="off"
+              aria-invalid=${Boolean(nameError)} aria-describedby=${nameError ? 'name-error' : nothing}
+              .value=${session.name} @input=${e => { session.name = e.target.value; this.requestUpdate(); }}>
+            <small id="name-error" class="error" role="alert" ?hidden=${!nameError}>${nameError}</small>
+          </div>`}${this.tools(session)}</header>
         <div class="body">${this.rail(session)}
           <div class=${session.allowOpacity ? 'fields' : 'fields no-alpha'}>
             <div class="color-field"><span class="field-name">颜色</span>
@@ -335,8 +362,8 @@ class ColorRampEditor extends PanelControl {
           <p id="number-error" class="error" role="alert" ?hidden=${!this.fieldError()}>${this.fieldError()}</p>
         </div>
         <footer><button class="cancel" @click=${() => this.finish()}>取消</button>
-          <button class="apply" ?disabled=${this.fieldError() || !session.colorValid}
-            @click=${() => this.finish(true)}>应用</button></footer>` : nothing}
+          <button class="apply" ?disabled=${nameError || this.fieldError() || !session.colorValid}
+            @click=${() => this.finish(true)}>${session.creating ? '创建' : session.name === undefined ? '应用' : '保存'}</button></footer>` : nothing}
       </dialog>`;
   }
 }

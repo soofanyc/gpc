@@ -19,22 +19,30 @@ test('共享色带选择器分别提交色带库和所选副本，重开后可�
     const name = picker.getByRole('textbox', {name:'色带名称'});
     const initial = await read();
     await button('色带 青橙').click();
-    await manage('青橙', '编辑色标');
+    await button('新建色带').click();
+    const create = picker.getByRole('dialog',{name:'新建色带'});
+    const newName = create.getByRole('textbox',{name:'色带名称'});
+    assert.equal(await newName.inputValue(),'新色带');
+    await newName.fill('临时');
+    await create.getByRole('button',{name:'添加色标'}).click();
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await read(),initial);
+    await manage('青橙', '编辑');
     const dialog = picker.getByRole('dialog', {name:'青橙'});
     await dialog.getByRole('spinbutton', {name:'色标位置'}).fill('37.125');
     await dialog.getByRole('spinbutton', {name:'色标不透明度'}).fill('52.5');
-    await dialog.getByRole('button', {name:'应用',exact:true}).click();
+    await dialog.getByRole('button', {name:'保存',exact:true}).click();
     const edited = await read();
     assert.deepEqual(edited.value, initial.value);
     assert.deepEqual(edited.palettes[0].stops[2], {offset:.37125, color:'rgba(194, 223, 145, 0.525)'});
     assert.equal(await button('使用青橙').getAttribute('aria-pressed'),'false');
     await manage('青橙','复制');
-    await manage('青橙 副本','重命名');
+    await manage('青橙 副本','编辑');
     await name.fill('海洋蓝');
-    await button('保存').click();
+    assert.ok(await button('保存').isDisabled());
     assert.match(await picker.getByRole('alert').innerText(),/同名/);
     await name.fill('自选');
-    await name.press('Enter');
+    await button('保存').click();
     await button('使用自选').click();
     const selected = await read();
     assert.deepEqual(selected.value.stops, edited.palettes[0].stops);
@@ -46,12 +54,20 @@ test('共享色带选择器分别提交色带库和所选副本，重开后可�
     assert.deepEqual((await read()).value,selected.value);
     assert.equal(await button('使用自选').count(),0);
     await button('新建色带').click();
-    await name.fill('晨光');
+    await newName.fill(' ');
+    assert.ok(await button('创建').isDisabled());
+    await newName.fill(' 晨光 ');
+    await create.getByRole('spinbutton',{name:'色标不透明度'}).fill('37.5');
+    assert.equal((await read()).palettes.length,edited.palettes.length);
     await button('创建').click();
-    await picker.getByRole('dialog', {name:'晨光'}).getByRole('button',{name:'取消'}).click();
+    assert.deepEqual((await read()).value,selected.value);
     await button('使用晨光').click();
-    assert.deepEqual((await read()).value.stops, [{offset:0,color:'#f1f3f2'},{offset:1,color:'#36443e'}]);
+    assert.deepEqual((await read()).value.stops, [{offset:0,color:'rgba(241, 243, 242, 0.375)'},{offset:1,color:'#36443e'}]);
     assert.deepEqual((await read()).palettes[0], edited.palettes[0]);
+    await button('色带 晨光').click();
+    await button('新建色带').click();
+    await button('创建').click();
+    assert.equal((await read()).palettes.at(-1).label,'新色带');
   } finally { await page.close(); }
 });
 test('共享色带选择器保留无关更新，切换宿主或替换正在编辑的色带时撤回草稿', async () => {
@@ -63,7 +79,7 @@ test('共享色带选择器保留无关更新，切换宿主或替换正在编�
     const edit = async () => {
       await picker.getByRole('button',{name:'色带 青橙',exact:true}).click();
       await picker.getByRole('button',{name:'管理海洋蓝'}).click();
-      await picker.getByRole('button',{name:'编辑色标'}).click();
+      await picker.getByRole('button',{name:'编辑',exact:true}).click();
     };
     await edit();
     const alpha = picker.getByRole('spinbutton',{name:'色标不透明度'});
@@ -78,10 +94,10 @@ test('共享色带选择器保留无关更新，切换宿主或替换正在编�
       }};
     });
     assert.equal(await alpha.inputValue(),'47.5');
-    await picker.getByRole('button',{name:'应用',exact:true}).click();
+    await picker.getByRole('button',{name:'保存',exact:true}).click();
     assert.equal(await picker.getByRole('button',{name:'管理新名称'}).count(),1);
     await picker.getByRole('button',{name:'管理海洋蓝'}).click();
-    await picker.getByRole('button',{name:'编辑色标'}).click();
+    await picker.getByRole('button',{name:'编辑',exact:true}).click();
     await alpha.fill('62.5');
     await picker.evaluate(el => { el.config = {...el.config,scope:'另一实例'}; });
     assert.ok(await picker.getByRole('dialog').isHidden());
@@ -96,13 +112,13 @@ test('共享色带选择器保留无关更新，切换宿主或替换正在编�
     assert.equal(await page.evaluate(() => window.libraryWrites),1);
   } finally { await page.close(); }
 });
-test('色带弹窗只在应用时提交有序色标，取消保留原值', async () => {
+test('色带弹窗一起保存名称与有序色标，取消保留原值', async () => {
   const page = await browser.newPage();
   try {
     page.setDefaultTimeout(2800);
     await page.goto(url + '/examples/index.html#ramp');
-    const open = page.getByRole('button', {name:'编辑晚高峰'});
-    const dialog = page.getByRole('dialog', {name:'晚高峰',exact:true});
+    const open = page.getByRole('button', {name:/^编辑(晚高峰|夜班)$/});
+    const dialog = page.getByRole('dialog', {name:/^(晚高峰|夜班)$/});
     const action = name => dialog.getByRole('button', {name,exact:true});
     const position = dialog.getByRole('spinbutton', {name:'色标位置'});
     const alpha = dialog.getByRole('spinbutton', {name:'色标不透明度'});
@@ -123,14 +139,16 @@ test('色带弹窗只在应用时提交有序色标，取消保留原值', async
     await action('取消').click();
     await open.click();
     assert.equal(await position.inputValue(), '50');
+    await dialog.getByRole('textbox',{name:'色带名称'}).fill('夜班');
     await position.fill('37.125');
     await alpha.fill('52.5');
-    await action('应用').click();
+    await action('保存').click();
     await page.reload();
+    assert.equal(await page.getByRole('button',{name:'编辑夜班',exact:true}).count(),1);
     assert.deepEqual((await value())[1], {offset:.37125,color:'rgba(172, 128, 177, 0.525)'});
     await open.click();
     await position.fill('100');
-    assert.ok(await action('应用').isDisabled());
+    assert.ok(await action('保存').isDisabled());
     await position.fill('45');
     await action('更多操作').click();
     await action('反转色带').click();

@@ -25,6 +25,10 @@ class ColorRampPicker extends PanelControl {
   get popup() { return this.renderRoot?.getElementById('choices'); }
   get trigger() { return this.renderRoot?.getElementById('trigger'); }
   find(id) { return this.palettes.find(item => item.id === id); }
+  matchesSource(source) {
+    const item = this.find(source.id);
+    return item?.label === source.label && sameStops(item?.stops, source.stops);
+  }
   applied(item) { return item?.id === this.config.value?.id && sameStops(item?.stops, this.config.value?.stops); }
 
   willUpdate(changed) {
@@ -36,16 +40,13 @@ class ColorRampPicker extends PanelControl {
       return;
     }
     const edit = this.editing;
-    if (edit && (!sameStops(edit.stops, this.find(edit.id)?.stops) ||
+    if (edit && ((!edit.creating && !this.matchesSource(edit)) ||
         (this.config.allowOpacity !== false) !== edit.allowOpacity)) this.editing = null;
-    const source = this.form?.source;
-    if (source && !this.formMatches(this.form)) this.form = null;
+    if (this.deleting && !this.matchesSource(this.deleting)) this.deleting = null;
     if (this.menuId && !this.find(this.menuId)) this.menuId = null;
   }
   updated() {
-    if (this.pendingEdit && this.find(this.pendingEdit)) {
-      this.openEditor(this.find(this.pendingEdit));
-    } else if (this.popup.matches(':popover-open')) this.position();
+    if (this.popup.matches(':popover-open')) this.position();
   }
   reset() {
     this.editing = null;
@@ -60,7 +61,7 @@ class ColorRampPicker extends PanelControl {
     this.requestUpdate();
     super.disconnectedCallback();
   }
-  clearList() { this.form = null; this.menuId = null; this.pendingEdit = null; }
+  clearList() { this.deleting = null; this.menuId = null; }
   dismiss() {
     if (this.popup?.matches(':popover-open')) this.popup.hidePopover();
   }
@@ -128,9 +129,9 @@ class ColorRampPicker extends PanelControl {
     this.focusItem(next.id);
   }
   async openEditor(item) {
-    this.pendingEdit = null;
     this.dismiss();
-    const editing = {...snapshot(item), scope:this.config.scope, allowOpacity:this.config.allowOpacity !== false};
+    const initial = item ?? {id:newId(), label:this.availableName('新色带'), stops:neutral};
+    const editing = {...snapshot(initial), creating:!item, scope:this.config.scope, allowOpacity:this.config.allowOpacity !== false};
     this.editing = editing;
     this.requestUpdate();
     await this.updateComplete;
@@ -138,12 +139,13 @@ class ColorRampPicker extends PanelControl {
       await this.renderRoot.querySelector('gpc-color-ramp-editor').open();
     }
   }
-  saveStops(edit, stops) {
-    const current = this.find(edit.id);
-    if (this.editing !== edit || this.config.disabled || edit.scope !== this.config.scope ||
-        !sameStops(edit.stops, current?.stops)) return;
-    this.notice = '已保存「' + current.label + '」';
-    this.config.onPalettesChange(this.palettes.map(item => item === current ? {...current, stops} : item));
+  saveRamp(edit, stops, label) {
+    if (this.editing !== edit || this.config.disabled || !this.config.onPalettesChange || edit.scope !== this.config.scope ||
+        (!edit.creating && !this.matchesSource(edit))) return;
+    const entry = {id:edit.id, label, stops};
+    this.notice = (edit.creating ? '已创建「' : '已保存「') + label + '」';
+    this.config.onPalettesChange(edit.creating ? [...this.palettes, entry] :
+      this.palettes.map(item => item.id === edit.id ? {...item, label, stops} : item));
   }
   editorClosed(edit) {
     if (this.editing !== edit) return;
@@ -152,67 +154,35 @@ class ColorRampPicker extends PanelControl {
     this.showList();
     this.focusItem(edit.id);
   }
-  startForm(mode, item) {
+  confirmDelete(item) {
     this.menuId = null;
-    this.form = {mode, source:item && snapshot(item), scope:this.config.scope,
-      name:item?.label ?? this.availableName('新色带'), error:''};
+    this.deleting = {...snapshot(item), scope:this.config.scope};
     this.requestUpdate();
-    this.updateComplete.then(() => {
-      const input = this.popup.querySelector('input');
-      (input ?? this.popup.querySelector('.cancel'))?.focus();
-      input?.select();
-    });
+    this.updateComplete.then(() => this.popup.querySelector('.cancel')?.focus());
   }
-  formMatches({scope, source}) {
-    const item = source && this.find(source.id);
-    return !this.config.disabled && this.config.scope === scope &&
-      (!source || (item?.label === source.label && sameStops(item?.stops, source.stops)));
-  }
-  cancelForm() {
-    const id = this.form.source?.id;
-    this.form = null;
+  cancelDelete() {
+    const id = this.deleting.id;
+    this.deleting = null;
     this.requestUpdate();
     this.focusItem(id);
   }
-  submitForm(event) {
+  deleteItem(event) {
     event.preventDefault();
-    const form = this.form;
-    if (!this.formMatches(form)) return;
-    const {mode, source} = form;
-    const label = form.name.trim();
-    if (mode !== 'delete') {
-      form.error = !label ? '请输入名称。' :
-        this.palettes.some(p => p.id !== source?.id && p.label === label) ? '已有同名色带。' : '';
-      if (form.error) {
-        this.requestUpdate();
-        this.popup.querySelector('input').focus();
-        return;
-      }
-    }
-    this.form = null;
-    let next;
-    if (mode === 'new') {
-      const item = {id:newId(), label, stops:copyStops(neutral)};
-      next = [...this.palettes, item];
-      this.pendingEdit = item.id;
-      this.notice = '已创建「' + label + '」';
-    } else if (mode === 'rename') {
-      this.notice = '已改名为「' + label + '」';
-      next = this.palettes.map(item => item.id === source.id ? {...item, label} : item);
-    } else {
-      next = this.palettes.filter(item => item.id !== source.id);
-      this.notice = '已删除「' + source.label + '」';
-    }
-    this.config.onPalettesChange(next);
+    const source = this.deleting;
+    if (!source || this.config.disabled || !this.config.onPalettesChange ||
+        this.config.scope !== source.scope || !this.matchesSource(source)) return;
+    this.deleting = null;
+    this.notice = '已删除「' + source.label + '」';
+    this.config.onPalettesChange(this.palettes.filter(item => item.id !== source.id));
     this.requestUpdate();
-    if (mode !== 'new') this.focusItem(mode === 'rename' ? source.id : null);
+    this.focusItem(null);
   }
   keydown(event) {
     if (event.isComposing) return;
     if (event.key === 'Escape' && this.opened) {
       event.preventDefault();
       event.stopPropagation();
-      if (this.form) this.cancelForm();
+      if (this.deleting) this.cancelDelete();
       else if (this.menuId) {
         const id = this.menuId;
         this.menuId = null;
@@ -225,7 +195,7 @@ class ColorRampPicker extends PanelControl {
       return;
     }
     if (!['ArrowDown','ArrowUp'].includes(event.key) ||
-        !event.target.matches('#trigger, .choice') || this.form) return;
+        !event.target.matches('#trigger, .choice') || this.deleting) return;
     event.preventDefault();
     this.showList();
     const choices = [...this.popup.querySelectorAll('.choice')];
@@ -246,25 +216,10 @@ class ColorRampPicker extends PanelControl {
           this.requestUpdate();
         }}>${icon('more')}</button>
     </div>${expanded ? html`<div class="operations" role="group" aria-label=${item.label + '的操作'}>
-      <button @click=${() => this.openEditor(item)}>编辑色标</button>
-      <button @click=${() => this.startForm('rename', item)}>重命名</button>
+      <button @click=${() => this.openEditor(item)}>编辑</button>
       <button @click=${() => this.duplicate(item)}>复制</button>
-      <button class="danger" @click=${() => this.startForm('delete', item)}>删除</button>
+      <button class="danger" @click=${() => this.confirmDelete(item)}>删除</button>
     </div>` : nothing}</li>`;
-  }
-  renderForm(form) {
-    const deleting = form.mode === 'delete', creating = form.mode === 'new';
-    return html`<form @submit=${this.submitForm} novalidate>
-      <p>${deleting ? '删除「' + form.source.label + '」？' :
-        html`${swatch(form.source?.stops ?? neutral)}${creating ? '新建色带' : '重命名'}`}</p>
-      ${deleting ? nothing : html`<label>名称<input aria-label="色带名称" aria-invalid=${Boolean(form.error)}
-        aria-describedby="error" autocomplete="off" .value=${form.name} @input=${event => {
-          form.name = event.target.value;
-          if (form.error) { form.error = ''; this.requestUpdate(); }
-        }}></label><small id="error" class="error" role="alert" ?hidden=${!form.error}>${form.error}</small>`}
-      <footer><button type="button" class="cancel" @click=${this.cancelForm}>取消</button>
-        <button type="submit" class=${deleting ? 'danger' : 'primary'}>${deleting ? '删除' : creating ? '创建' : '保存'}</button>
-      </footer></form>`;
   }
   render() {
     const {value, label = '色带', disabled} = this.config;
@@ -276,13 +231,19 @@ class ColorRampPicker extends PanelControl {
         aria-label=${label + ' ' + name} aria-expanded=${Boolean(this.opened)} ?disabled=${disabled}>
         ${value ? swatch(value.stops) : nothing}<span class="name">${name}</span>${icon('down')}</button></div>
       <section id="choices" popover="auto" aria-label="可选色带" @beforetoggle=${this.togglePopup} @keydown=${this.keydown}>
-        ${this.form ? this.renderForm(this.form) : html`
+        ${this.deleting ? html`<form @submit=${this.deleteItem}>
+          <p>删除「${this.deleting.label}」？</p>
+          <footer><button type="button" class="cancel" @click=${this.cancelDelete}>取消</button>
+            <button type="submit" class="danger">删除</button></footer>
+        </form>` : html`
           <ul aria-label="色带列表">${repeat(this.palettes, p => p.id, p => this.row(p))}</ul>
           ${this.palettes.length ? nothing : html`<p class="empty">暂无色带</p>`}
-          <div class="bottom"><button type="button" class="add" ?disabled=${!this.config.onPalettesChange} @click=${() => this.startForm('new')}>${icon('add')}新建色带</button></div>`}
+          <div class="bottom"><button type="button" class="add" ?disabled=${!this.config.onPalettesChange} @click=${() => this.openEditor()}>${icon('add')}新建色带</button></div>`}
       </section><span class="sr" role="status">${this.notice}</span>
-      ${edit ? html`<gpc-color-ramp-editor dialog-only .config=${{label:this.find(edit.id)?.label ?? edit.label,
-        value:edit.stops, scope:edit.id, allowOpacity:edit.allowOpacity, onChange:stops => this.saveStops(edit, stops)}}
+      ${edit ? html`<gpc-color-ramp-editor dialog-only .config=${{name:edit.label, mode:edit.creating ? 'create' : 'edit',
+        value:edit.stops, scope:edit.id, allowOpacity:edit.allowOpacity,
+        validateName:name => this.palettes.some(item => item.id !== edit.id && item.label === name) ? '已有同名色带。' : '',
+        onChange:(stops, name) => this.saveRamp(edit, stops, name)}}
         @close=${() => this.editorClosed(edit)}></gpc-color-ramp-editor>` : nothing}`;
   }
 }

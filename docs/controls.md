@@ -33,7 +33,7 @@
 | `gpc-opacity` | `value` 为 0–100，0 完全透明 | 拖动滑块预览，释放或确认数字后调用 `onChange(percent)`。宿主决定是改变色值的 alpha，还是把百分比换算为面积的 `opacity` |
 | `gpc-gradient-stops` | `value: [{offset,color}]`，至少两项。位置按 0–1 传入，界面用百分数。`colorContext` 可传原页面元素来读取 CSS 颜色，`displayColor` 可提供已解析色样 | 点选、拖动、增删，Esc 取消拖动预览。方向键每次移动 1%，Shift 加方向键移动 10%。返回按位置排序的新数组，色标复用单色和不透明度控件 |
 | `gpc-color-ramp-picker` | 色带列表 `palettes`、已选色带 `value` | 点选返回色带副本，管理操作返回更新后的列表。[接口与示例](#色带选择器) |
-| `gpc-color-ramp-editor` | 单条色带的名称、色标数组及可选的对象 ID | 弹窗中编辑色标，点「应用」提交整条色带。[接口与示例](#色带编辑器) |
+| `gpc-color-ramp-editor` | 色标数组 `value`，可选名称 `name` | 在同一弹窗编辑名称和色标，一次保存。[接口与示例](#色带编辑器) |
 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
 | `gpc-scale-strip` | `colors` 按低值到高值排列。连续色带的 `positions` 是每枚色标的百分比，`interpolation: 'srgb'` 可指定按 sRGB 插值。分档传 `mode:'bands'`，`positions` 是各内部分界的百分比。省略位置时等距显示 | 只读色样，可给单独使用的色样传 `label` |
 | `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立取色，向外层草稿提交该档颜色。宿主给出区间和计数，可在 `boundary-0` 等具名插槽放分界输入。传 `actions:true` 后，可在 `actions-0` 等插槽放拆分、合并按钮。行号从 0 起，`target` 改变会关闭旧行取色器 |
@@ -61,7 +61,7 @@ CSS 宿主可以用 `readColor(text, 'css', element)` 取得 `{value,hex,alpha}`
 
 ## 色带选择器
 
-`gpc-color-ramp-picker` 用一个列表展示宿主传入的全部色带。点色带即可选用。每行的「⋯」都能编辑色标、重命名、复制或删除。点底部的「新建色带」输入名称，创建后直接进入色标编辑器。[操作实例](http://127.0.0.1:43230/examples/index.html#ramp-picker) · [列表截图](../docs-design/color-ramp-picker.png)
+`gpc-color-ramp-picker` 用一个列表展示宿主传入的全部色带。点一行即可选用。点「新建色带」直接打开编辑器，可沿用默认名称或改名，调好色标后点「创建」加入列表。取消会丢弃草稿。现有条目从「⋯ → 编辑」修改名称和色标，同一菜单可复制或删除。[操作实例](http://127.0.0.1:43230/examples/index.html#ramp-picker) · [列表截图](../docs-design/color-ramp-picker.png)
 
 宿主传入 `palettes` 和 `value`。`palettes` 保持列表顺序，每条色带含唯一的字符串 `id`、名称 `label` 和按位置递增的 `stops`。色标沿用色带编辑器的格式。`value` 是上次选用的完整色带，初始可以为 `null`。列表为空时仍可新建。
 
@@ -93,9 +93,9 @@ import '@glacier/config-panel-controls';
 
 const editor = document.createElement('gpc-color-ramp-editor');
 document.querySelector('aside').append(editor);
-function show(stops) {
+function show(stops, name = '晚高峰') {
   editor.config = {
-    label: '晚高峰',
+    name,
     scope: 'evening',
     value: stops,
     onChange: show
@@ -104,7 +104,9 @@ function show(stops) {
 show([{offset: 0, color: '#c2d8dd'}, {offset: 0.5, color: '#ac80b1'}, {offset: 1, color: '#88456f'}]);
 ```
 
-宿主在 `onChange(stops)` 中保存并回传新值。一次编辑中，只有应用改动才触发该回调。需要预览时提供 `onPreview(stops)`，收到无参数的 `onPreview()` 时清除临时预览。换 `scope`、替换已应用色带、禁用或移除控件会撤回草稿。可用 `allowOpacity: false` 隐藏不透明度输入，改色时仍保留原透明度。
+传 `name` 时，点「保存」通过 `onChange(stops, name)` 一次提交改动。名称会去掉首尾空格，空名称会在输入框下提示。宿主可用 `validateName(name)` 返回重名提示，有效时返回空字符串。新建时传 `mode: 'create'`，允许直接点「创建」使用默认名称和色标。只编辑色标的宿主沿用 `label`、`value` 和 `onChange(stops)`。
+
+需要预览时提供 `onPreview(stops)`，收到无参数的 `onPreview()` 时清除临时预览。换 `scope`、替换正在编辑的名称或色标、禁用或移除控件会撤回草稿。可用 `allowOpacity: false` 隐藏不透明度输入，改色时仍保留原透明度。
 
 自定义入口可给编辑器加 `dialog-only` 属性，调用 `editor.open()` 打开弹窗，监听元素自身的 `close` 事件恢复焦点。
 

@@ -39,15 +39,10 @@ export const rampPickerStyles = css`
   .sr { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
   .empty { margin:7px 8px; color:var(--pc-muted); }
   form { display:grid; gap:9px; padding:8px; }
-  form p, form label { display:flex; align-items:center; gap:9px; margin:0; overflow-wrap:anywhere; }
-  form p .swatch { width:40px; height:12px; }
-  form label { color:var(--pc-muted); font-size:.92em; }
-  input { flex:1; color:var(--gpc-ink, inherit); }
+  form p { margin:0; overflow-wrap:anywhere; }
   footer { display:flex; justify-content:flex-end; align-items:center; gap:6px; }
-  footer .primary { background:var(--pc-accent); color:var(--pc-bg); }
-  footer .primary:hover:enabled { background:color-mix(in srgb,var(--pc-accent) 90%,black); }
   @media (pointer:coarse) {
-    #trigger, #choices button, input { min-height:44px; }
+    #trigger, #choices button { min-height:44px; }
     .more { width:44px; }
   }
 `;

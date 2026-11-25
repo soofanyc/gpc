@@ -15,6 +15,10 @@ export const rampEditorStyles = css`
   header, footer, .tools, .paging, .unit { display:flex; align-items:center; }
   header { justify-content:space-between; gap:12px; padding:14px 20px 8px; }
   h2 { margin:0; min-width:0; overflow-wrap:anywhere; font-size:16px; font-weight:650; line-height:1.4; }
+  .name-field { flex:1; min-width:0; }
+  #ramp-name { width:100%; font-size:16px; font-weight:600; line-height:1.4; }
+  #ramp-name[aria-invalid=true] { border-color:var(--pc-error); }
+  #name-error { display:block; }
   .tools { gap:2px; position:relative; }
   .icon { display:grid; place-items:center; width:30px; height:30px; padding:0; border:0;
     border-radius:7px; background:transparent; color:var(--pc-muted); }

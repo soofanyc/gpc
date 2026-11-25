@@ -79,6 +79,7 @@ const initial = {
     { offset: 0.49, color: '#56ab95' },
     { offset: 1, color: '#165662' }
   ],
+  rampName:'晚高峰',
   rampStops: [
     {offset:0, color:'#c2d8dd'},
     {offset:0.5, color:'#ac80b1'},
@@ -402,9 +403,9 @@ const builders = {
   },
   ramp() {
     control('gpc-color-ramp-editor', 'ramp', {
-      label:'晚高峰', value:state.rampStops,
+      name:state.rampName, value:state.rampStops,
       onPreview:rampStops => preview(rampStops ? {rampStops} : {}),
-      onChange:rampStops => update({rampStops})
+      onChange:(rampStops,rampName) => update({rampStops,rampName})
     });
   },
   'ramp-picker'() {
