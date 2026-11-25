@@ -72,6 +72,38 @@ test('组合填充预览保留径向几何，支持取消和无效输入恢复',
   } finally { await page.close(); }
 });
 
+test('即时取色允许连续输入和多次选色，外部替换值会关闭旧取色器', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/examples/inspector.html');
+    await page.evaluate(async () => {
+      await import('/dist/index.js');
+      const input = document.createElement('gpc-color');
+      document.body.replaceChildren(input);
+      input.config = {label:'地点颜色', value:'#c66a37', immediate:true,
+        onChange:value => { input.config = {...input.config,value}; }};
+    });
+    const color = page.getByRole('textbox',{name:'地点颜色',exact:true});
+    const saved = () => page.locator('gpc-color').evaluate(el => el.config.value);
+    await color.fill('#123');
+    assert.equal(await saved(),'#112233');
+    await color.press('End');await color.pressSequentially('456');
+    assert.equal(await color.inputValue(),'#123456');assert.equal(await saved(),'#123456');
+    await color.fill('#oops');await color.press('Escape');assert.equal(await color.inputValue(),'#123456');
+    await page.getByRole('button',{name:'地点颜色取色'}).click();
+    const picker = page.getByRole('dialog',{name:'地点颜色取色器'});
+    await picker.getByRole('button',{name:'使用 #6783bb'}).click();
+    assert.equal(await saved(),'#6783bb');
+    await picker.getByRole('textbox',{name:'取色器色值'}).fill('#100e98');
+    assert.equal(await saved(),'#100e98');
+    await page.keyboard.press('Escape');assert.equal(await color.inputValue(),'#100e98');
+    await page.getByRole('button',{name:'地点颜色取色'}).click();
+    await page.locator('gpc-color').evaluate(el => { el.config = {...el.config,value:'#225522'}; });
+    await picker.waitFor({state:'hidden'});
+    assert.equal(await color.inputValue(),'#225522');
+  } finally { await page.close(); }
+});
+
 test('透明度输入可实时预览并在取消或失焦拒绝时恢复已提交值', async () => {
   const page = await browser.newPage();
   try {

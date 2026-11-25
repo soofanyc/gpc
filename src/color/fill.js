@@ -33,7 +33,7 @@ export function fillPreview(color) {
 
 /** Controlled fill editor. The host supplies the inherited paint and percent opacity.
  * onPreview receives temporary overrides (no argument restores the committed chart).
- * onChange receives the overrides only when the user applies the draft.
+ * onChange receives applied overrides. With immediate:true, each completed edit is applied directly.
  * For a host-owned transaction, config.fields embeds the active paint fields directly. See docs/controls.md.
  */
 class Fill extends PanelControl {
@@ -127,6 +127,15 @@ class Fill extends PanelControl {
     const next = { ...this.state, ...patch };
     for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
     this.comparing = false;
+    if (this.config.immediate) {
+      const changed = !same(next, this.config.value ?? {});
+      if (preview && changed) this.showPreview(next);
+      else {
+        this.endPreview();
+        if (!preview && changed) this.config.onChange(next);
+      }
+      return;
+    }
     if (!preview) this.draft = next;
     this.showPreview(next);
     if (!preview) this.requestUpdate();
@@ -167,14 +176,17 @@ class Fill extends PanelControl {
       return {type:color.type,preview:fillPreview(color),...chartGeometry(color),
         onChange:change, onPreviewAngle:value=>change('angle',value,true),
         onCancel:()=>this.draft ? this.showPreview(this.draft) : this.endPreview(),
-        stops:{value:color.colorStops,format:'hex',
+        stops:{value:color.colorStops,format:'hex',immediate:this.config.immediate,
           onChange:colorStops=>this.changeColor({...color,colorStops}),
           onPreview:colorStops=>this.changeColor({...color,colorStops},true)}};
     }
     const parsed = readColor(color,'css',this);
     if (!parsed) return;
-    const rgb = (hex,preview) => this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
-    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
+    const rgb = (hex,preview) => {
+      if (this.config.immediate && preview && hex === parsed.hex) this.endPreview();
+      else this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
+    };
+    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,immediate:this.config.immediate,onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
       opacity:{label:'单色不透明度',value:parsed.alpha,onChange:n=>this.changeColor(withAlpha(parsed,n)),
         onPreview:n=>this.changeColor(withAlpha(parsed,n),true)}};
   }
@@ -225,9 +237,9 @@ class Fill extends PanelControl {
         <div class="row modes"><gpc-fill-mode .config=${{value:mode,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
           ${mode==='gradient'?this.direction(color):nothing}</div>
         ${this.paintFields(this.chartFields(color))}
-        <div class="compare" role="group" aria-label="填充对照">
+        ${this.config.immediate ? nothing : html`<div class="compare" role="group" aria-label="填充对照">
           ${this.comparison(baseColor,baseOpacity,true)}${this.comparison(color,opacity,false)}
-        </div></div>` : nothing}
+        </div>`}</div>` : nothing}
       <div class="column level"><div class="heading"><strong>整体不透明度</strong>
         <span>${state.opacity===undefined?html`<span class="muted">默认</span>`:nothing}
           <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${state.opacity===undefined}
@@ -235,12 +247,12 @@ class Fill extends PanelControl {
         <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,
           onChange:n=>this.edit({opacity:n}),onPreview:n=>this.edit({opacity:n},true)}}></gpc-opacity>
       </div>
-      <div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
+      ${this.config.immediate ? nothing : html`<div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
         <button type="button" ?disabled=${!dirty && !this.comparing && !invalid} @click=${()=>this.resetPreview()}>取消</button>
         <button class="apply" type="button" ?disabled=${!dirty || invalid} @click=${()=>{
           if (this.hasError()) return;
           this.draft=null; this.comparing=false; this.endPreview(); this.config.onChange(state); this.requestUpdate();
-        }}>应用</button></div>
+        }}>应用</button></div>`}
     </div>`);
   }
 }

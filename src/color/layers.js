@@ -100,7 +100,7 @@ class FillLayers extends PanelControl {
                 >⠿</span
               >
               <button class="item" aria-pressed=${index === i} @click=${() => onSelect(layer.id)}>
-                ${chip(layer.preview)}${layer.label}
+                ${chip(layer.preview, layer.previewOpacity)}${layer.label}
               </button>
               <button
                 aria-label=${(layer.visible ? '隐藏' : '显示') + layer.label}

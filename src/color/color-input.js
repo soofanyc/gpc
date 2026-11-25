@@ -165,14 +165,17 @@ class ColorInput extends PanelControl {
   }
   willUpdate(changed) {
     const previous = changed.get('config');
-    if (
-      previous &&
-      (previous.value !== this.config.value ||
-        previous.label !== this.config.label ||
-        previous.format !== this.config.format ||
-        previous.previewFill !== this.config.previewFill ||
-        previous.disabled !== this.config.disabled)
-    ) {
+    if (!previous) return;
+    const rebind = previous.label !== this.config.label || previous.format !== this.config.format ||
+      previous.previewFill !== this.config.previewFill || previous.disabled !== this.config.disabled ||
+      previous.immediate !== this.config.immediate;
+    if (!rebind && previous.value !== this.config.value && this.config.immediate) {
+      // Keep the caret, shorthand HEX and open picker when the host echoes our own edit.
+      const editing = this.draft?.parsed ?? this.parse(this.fieldText);
+      const saved = editing && this.parse(this.config.value);
+      if (saved && saved.hex === editing.hex && saved.alpha === editing.alpha) return;
+    }
+    if (rebind || previous.value !== this.config.value) {
       this.fieldText = null;
       this.error = '';
       if (this.draft) {
@@ -189,7 +192,10 @@ class ColorInput extends PanelControl {
     const old = this.draft;
     this.draft = null;
     this.listeners?.abort();
-    if (restorePreview && old?.previewed) old.onPreview?.(old.original);
+    if (restorePreview && old?.previewed) {
+      if (this.config.immediate) this.config.onPreview?.(this.config.value);
+      else old.onPreview?.(old.original);
+    }
     this.requestUpdate();
   }
   open() {
@@ -249,9 +255,18 @@ class ColorInput extends PanelControl {
     // The preview owner first returns to its committed state, then receives exactly one commit.
     this.renderRoot.querySelector('.picker')?.hidePopover();
     if (this.draft) this.discard();
-    if (apply && next !== draft.initial) this.config.onChange(next);
+    if (apply && !this.config.immediate && next !== draft.initial) this.config.onChange(next);
   }
-  setDraft(text, syncPlane = true) {
+  commitLivePicker() {
+    const d = this.draft;
+    if (!this.config.immediate || !d || d.error) return;
+    if (d.previewed) {
+      d.previewed = false;
+      this.config.onPreview?.(this.config.value);
+    }
+    if (d.parsed.value !== this.config.value) this.config.onChange(d.parsed.value);
+  }
+  setDraft(text, syncPlane = true, dragging = false) {
     const d = this.draft;
     const parsed = this.parse(text);
     d.text = text;
@@ -263,23 +278,25 @@ class ColorInput extends PanelControl {
         if (!next.s) next.h = d.h;
         Object.assign(d, next);
       }
-      if (d.onPreview) {
+      const preview = this.config.immediate ? this.config.onPreview : d.onPreview;
+      if (this.config.immediate && !dragging) this.commitLivePicker();
+      else if (preview) {
         d.previewed = true;
-        d.onPreview(parsed.value);
+        preview(parsed.value);
       }
     }
     this.requestUpdate();
   }
-  applyHSV() {
+  applyHSV(dragging = false) {
     const d = this.draft,
       hex = fromHsv(d);
-    this.setDraft(withAlpha({ hex, value: hex }, d.parsed.alpha), false);
+    this.setDraft(withAlpha({ hex, value: hex }, d.parsed.alpha), false, dragging);
   }
   planeAt(e) {
     const box = e.currentTarget.getBoundingClientRect();
     this.draft.s = clamp((e.clientX - box.left) / box.width);
     this.draft.v = 1 - clamp((e.clientY - box.top) / box.height);
-    this.applyHSV();
+    this.applyHSV(true);
   }
   commitText() {
     if (this.fieldText === null) return;
@@ -287,7 +304,7 @@ class ColorInput extends PanelControl {
     this.error = parsed ? '' : this.invalidMessage;
     if (parsed) {
       this.fieldText = null;
-      if (parsed.value !== this.config.value) this.config.onChange(parsed.value);
+      if (!this.config.immediate && parsed.value !== this.config.value) this.config.onChange(parsed.value);
     }
     this.requestUpdate();
   }
@@ -301,7 +318,7 @@ class ColorInput extends PanelControl {
         this.requestUpdate();
         return;
       }
-      this.setDraft(withAlpha(d.parsed, n));
+      this.setDraft(withAlpha(d.parsed, n), true, e.target.type === 'range');
     };
     return html`<div class="column">
       <div class="heading">
@@ -319,6 +336,8 @@ class ColorInput extends PanelControl {
         @pointermove=${(e) => {
           if (e.currentTarget.hasPointerCapture(e.pointerId)) this.planeAt(e);
         }}
+        @pointerup=${this.commitLivePicker}
+        @pointercancel=${() => { if (this.config.immediate) this.close(); }}
         @keydown=${(e) => {
           const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[
             e.key
@@ -348,8 +367,9 @@ class ColorInput extends PanelControl {
           .value=${String(Math.round(d.h) % 360)}
           @input=${(e) => {
             d.h = e.target.valueAsNumber;
-            this.applyHSV();
+            this.applyHSV(true);
           }}
+          @change=${this.commitLivePicker}
         />
       </div>
       <label class="row"
@@ -374,6 +394,7 @@ class ColorInput extends PanelControl {
               step="any"
               .value=${String(d.parsed.alpha)}
               @input=${alpha}
+              @change=${this.commitLivePicker}
             />
             <input
               class="alpha"
@@ -403,8 +424,8 @@ class ColorInput extends PanelControl {
               ></button>`
           )}
         </div>
-        <button @click=${() => this.close()}>取消</button
-        ><button class="apply" ?disabled=${Boolean(d.error)} @click=${() => this.close(true)}>应用</button>
+        ${this.config.immediate ? nothing : html`<button @click=${() => this.close()}>取消</button>
+          <button class="apply" ?disabled=${Boolean(d.error)} @click=${() => this.close(true)}>应用</button>`}
       </div>
     </div>`;
   }
@@ -439,6 +460,10 @@ class ColorInput extends PanelControl {
                 @input=${(e) => {
                   this.fieldText = e.target.value;
                   this.error = '';
+                  if (this.config.immediate) {
+                    const parsed = this.parse(this.fieldText);
+                    if (parsed && parsed.value !== this.config.value) this.config.onChange(parsed.value);
+                  }
                   this.requestUpdate();
                 }}
                 @change=${() => this.commitText()}

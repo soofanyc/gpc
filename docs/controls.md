@@ -2,6 +2,8 @@
 
 `gpc-fill` 的 `value` 只含当前对象的覆盖。例如 `{paint:{mode:'solid',solid:'#336699',gradient:previousGradient},opacity:37.5}` 会显示纯色，并在切回时恢复原渐变。缺少 `paint` 或 `opacity` 时取宿主给定的原值。宿主把预览叠加到最新的已应用设置。修改柱宽时，待应用的颜色仍可见。取消、应用、换对象或移除控件都会结束这项预览。线性渐变改方向时更新起止坐标，径向渐变编辑色标时保留圆心和半径。
 
+需要选色即保存时，给 `gpc-fill` 或单独的 `gpc-color` 设置 `immediate: true`。有效色值、快捷色和填充方式直接调用 `onChange`，宿主将保存值传回 `value`。拖动取色平面时通过 `onPreview` 更新图形，松手提交。关闭取色器后沿用已选颜色。「还原」可恢复该项的原值。图层列表用 `preview` 显示有效填充，用可选的 `previewOpacity` 设置整体不透明度，1 表示完全不透明。
+
 背景和文字可直接在侧栏嵌入 `gpc-fill`。给 `config` 传 `{scope, fields}`，宿主继续管理草稿和保存。三种填充共用以下字段。
 
 | `fields.type` | 设置 |

@@ -156,8 +156,8 @@ export class PanelControl extends LitElement {
 export function register(name, ctor) {
   if (!customElements.get(name)) customElements.define(name, ctor);
 }
-export function chip(paint) {
-  return html`<span class="chip checker" aria-hidden="true"><i .style=${'background:' + paint}></i></span>`;
+export function chip(paint, opacity = 1) {
+  return html`<span class="chip checker" aria-hidden="true"><i .style=${'background:' + paint + ';opacity:' + opacity}></i></span>`;
 }
 export function moveItem(items, from, to) {
   const result = [...items];
