@@ -176,7 +176,7 @@ class Fill extends PanelControl {
       return {type:color.type,preview:fillPreview(color),...chartGeometry(color),
         onChange:change, onPreviewAngle:value=>change('angle',value,true),
         onCancel:()=>this.draft ? this.showPreview(this.draft) : this.endPreview(),
-        stops:{value:color.colorStops,format:'hex',immediate:this.config.immediate,
+        stops:{value:color.colorStops,format:'hex',
           onChange:colorStops=>this.changeColor({...color,colorStops}),
           onPreview:colorStops=>this.changeColor({...color,colorStops},true)}};
     }
@@ -186,7 +186,7 @@ class Fill extends PanelControl {
       if (this.config.immediate && preview && hex === parsed.hex) this.endPreview();
       else this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
     };
-    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,immediate:this.config.immediate,onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
+    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
       opacity:{label:'单色不透明度',value:parsed.alpha,onChange:n=>this.changeColor(withAlpha(parsed,n)),
         onPreview:n=>this.changeColor(withAlpha(parsed,n),true)}};
   }

@@ -19,6 +19,7 @@ test('色带弹窗只在应用时提交有序色标，取消保留原值', async
     const before = await value();
     await action('色标颜色取色').click();
     const picker = page.getByRole('dialog', {name:'色标颜色取色器'});
+    await picker.getByRole('combobox', {name:'快捷色来源'}).selectOption('presets');
     await picker.getByRole('button', {name:'使用 #6783bb'}).click();
     await page.keyboard.press('Escape');
     assert.ok(await picker.isHidden());
@@ -165,24 +166,41 @@ test('即时取色允许连续输入和多次选色，外部替换值会关闭�
       await import('/dist/index.js');
       const input = document.createElement('gpc-color');
       document.body.replaceChildren(input);
-      input.config = {label:'地点颜色', value:'#c66a37', immediate:true,
+      input.config = {label:'地点颜色', value:'#c66a37',
         onChange:value => { input.config = {...input.config,value}; }};
     });
     const color = page.getByRole('textbox',{name:'地点颜色',exact:true});
     const saved = () => page.locator('gpc-color').evaluate(el => el.config.value);
     await color.fill('#123');
-    assert.equal(await saved(),'#112233');
+    assert.equal(await saved(),'#c66a37');
     await color.press('End');await color.pressSequentially('456');
-    assert.equal(await color.inputValue(),'#123456');assert.equal(await saved(),'#123456');
+    assert.equal(await color.inputValue(),'#123456');
+    assert.equal(await saved(),'#c66a37');
+    await color.press('Enter');
+    assert.equal(await saved(),'#123456');
     await color.fill('#oops');await color.press('Escape');assert.equal(await color.inputValue(),'#123456');
     await page.getByRole('button',{name:'地点颜色取色'}).click();
     const picker = page.getByRole('dialog',{name:'地点颜色取色器'});
     await picker.getByRole('button',{name:'使用 #6783bb'}).click();
     assert.equal(await saved(),'#6783bb');
     await picker.getByRole('textbox',{name:'取色器色值'}).fill('#100e98');
+    assert.equal(await saved(),'#6783bb');
+    await picker.getByRole('textbox',{name:'取色器色值'}).press('Enter');
     assert.equal(await saved(),'#100e98');
-    await page.keyboard.press('Escape');assert.equal(await color.inputValue(),'#100e98');
+    await page.keyboard.press('Escape');
+    assert.equal(await color.inputValue(),'#123456');
     await page.getByRole('button',{name:'地点颜色取色'}).click();
+    await picker.getByRole('button',{name:'使用 #aa77a4'}).click();
+    await picker.getByRole('button',{name:'恢复打开时的原色'}).click();
+    assert.equal(await saved(),'#123456');
+    assert.ok(await picker.isVisible());
+    await picker.getByRole('button',{name:'使用 #6783bb'}).click();
+    await page.locator('body').click({position:{x:1,y:1}});
+    assert.ok(await picker.isHidden());
+    assert.equal(await saved(),'#6783bb');
+    await page.getByRole('button',{name:'地点颜色取色'}).click();
+    await picker.getByRole('combobox',{name:'快捷色来源'}).selectOption('recent');
+    assert.equal(await picker.getByRole('button',{name:'使用 #6783bb'}).getAttribute('aria-pressed'),'true');
     await page.locator('gpc-color').evaluate(el => { el.config = {...el.config,value:'#225522'}; });
     await picker.waitFor({state:'hidden'});
     assert.equal(await color.inputValue(),'#225522');
@@ -460,7 +478,7 @@ test('面积不透明度独立于主色，原图连续色阶只修改有效范�
   }
 });
 
-test('CSS 颜色草稿可以取消，确认后保留主题变量', async () => {
+test('取色器关闭保留，Esc 撤回，CSS 变量和小数透明度保留', async () => {
   const page = await browser.newPage();
   try {
     await page.route('**/isolated-panel', (route) =>
@@ -494,7 +512,7 @@ test('CSS 颜色草稿可以取消，确认后保留主题变量', async () => {
     assert.equal(await page.evaluate(() => window.painted), '#112233');
     await picker.click();
     await page.getByRole('textbox', { name: '取色器色值' }).fill('var(--rail)');
-    await page.getByRole('button', { name: '应用', exact: true }).click();
+    await page.getByRole('button', { name: '关闭取色器', exact: true }).click();
     assert.deepEqual(await page.evaluate(() => window.changes), ['var(--rail)']);
     assert.equal(
       await page.getByRole('textbox', { name: '背景色', exact: true }).inputValue(),
@@ -505,11 +523,11 @@ test('CSS 颜色草稿可以取消，确认后保留主题变量', async () => {
     assert.equal(await alpha.inputValue(), '50');
     await alpha.fill('80');
     assert.equal(await alpha.inputValue(), '80');
-    await page.getByRole('button', { name: '应用', exact: true }).click();
+    await page.getByRole('button', { name: '关闭取色器', exact: true }).click();
     await picker.click();
     assert.equal(await alpha.inputValue(), '80');
     await alpha.fill('100');
-    await page.getByRole('button', { name: '应用', exact: true }).click();
+    await page.getByRole('button', { name: '关闭取色器', exact: true }).click();
     const finalColor = await page.evaluate(async () => {
       const { readColor } = await import('/dist/index.js');
       document.body.style.setProperty('--rail', '#0066cc');
@@ -524,7 +542,7 @@ test('CSS 颜色草稿可以取消，确认后保留主题变量', async () => {
       await picker.click();
       assert.equal(await alpha.inputValue(), '37.5');
       await page.getByRole('button', { name:'使用 #6783bb', exact:true }).click();
-      await page.getByRole('button', { name:'应用', exact:true }).click();
+      await page.getByRole('button', { name:'关闭取色器', exact:true }).click();
       assert.equal(await raw.inputValue(), 'rgba(103, 131, 187, 0.375)');
     }
     await picker.click();

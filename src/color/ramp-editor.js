@@ -327,7 +327,8 @@ class ColorRampEditor extends PanelControl {
           <div class=${session.allowOpacity ? 'fields' : 'fields no-alpha'}>
             <div class="color-field"><span class="field-name">颜色</span>
               ${keyed(stop, html`<gpc-color compact
-                .config=${{label:'色标颜色', format:'hex', immediate:true, value:parsed.hex,
+                .config=${{label:'色标颜色', format:'hex', value:parsed.hex,
+                  swatches:session.stops.map(s => s.color), swatchLabel:'色带用色',
                   onValidityChange:valid => {
                     if (this.session !== session || session.selected !== stop || session.colorValid === valid) return;
                     session.colorValid = valid;

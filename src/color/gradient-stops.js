@@ -231,7 +231,8 @@ class GradientStops extends PanelControl {
           .config=${{
             label: '所选色标',
             disabled,
-            immediate: this.config.immediate,
+            swatches: this.stops.map(s => s.displayColor || s.color),
+            swatchLabel: '渐变用色',
             value: hexInput ? parsed.hex : stop.color,
             previewFill: stop.displayColor,
             colorContext: this.config.colorContext,

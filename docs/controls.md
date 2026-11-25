@@ -2,7 +2,11 @@
 
 `gpc-fill` 的 `value` 只含当前对象的覆盖。例如 `{paint:{mode:'solid',solid:'#336699',gradient:previousGradient},opacity:37.5}` 会显示纯色，并在切回时恢复原渐变。缺少 `paint` 或 `opacity` 时取宿主给定的原值。宿主把预览叠加到最新的已应用设置。修改柱宽时，待应用的颜色仍可见。取消、应用、换对象或移除控件都会结束这项预览。线性渐变改方向时更新起止坐标，径向渐变编辑色标时保留圆心和半径。
 
-需要选色即保存时，给 `gpc-fill` 或单独的 `gpc-color` 设置 `immediate: true`。有效色值、快捷色和填充方式直接调用 `onChange`，宿主将保存值传回 `value`。拖动取色平面时通过 `onPreview` 更新图形，松手提交。关闭取色器后沿用已选颜色。「还原」可恢复该项的原值。图层列表用 `preview` 显示有效填充，用可选的 `previewOpacity` 设置整体不透明度，1 表示完全不透明。
+点快捷色即更新当前字段。拖动色板、色相或不透明度时实时预览，松手更新一次。手输色值或百分比，在回车或离开字段时更新。点 × 或外部保留已选颜色；按 Esc 撤回到打开时的颜色。点「原色」可恢复后继续试色。在分档、色带或填充面板中，取色只改外层草稿，由外层的「应用」一次提交。独立字段由宿主决定保存时机。
+
+传入 `swatches` 可显示当前对象的用色，`swatchLabel` 可指定来源名称。接入共享主题的面板从当前主题读取快捷色，其他宿主显示预设色。「最近使用」收录本页关闭取色器时保留的颜色。支持 CSS 的字段可调整小数不透明度。宿主用 `scope` 区分同名字段的不同对象。显示色由 CSS 声明或继承产生时，可提供 `onRestore()` 恢复打开时的声明或继承状态。
+
+`gpc-fill` 的 `immediate: true` 让每次完成的填充编辑直接传给宿主。图层列表用 `preview` 显示有效填充，用可选的 `previewOpacity` 设置整体不透明度，1 表示完全不透明。
 
 背景和文字可直接在侧栏嵌入 `gpc-fill`。给 `config` 传 `{scope, fields}`，宿主继续管理草稿和保存。三种填充共用以下字段。
 
@@ -18,11 +22,11 @@
 
 组合弹窗可用 `gpc-color` 的 `onValidityChange(valid)` 跟随色值草稿的校验结果，决定是否开放应用。
 
-宿主已有 CSS 声明输入框时，给 `gpc-color` 传入 `swatchOnly: true`。字段内只显示取色按钮，`label` 提供按钮的读屏名称和弹窗标题，预览、取消和应用沿用相同的回调。
+宿主已有 CSS 声明输入框时，给 `gpc-color` 传入 `swatchOnly: true`。字段内只显示取色按钮，`label` 提供按钮的读屏名称和弹窗标题，变更和撤回遵循同一套交互。
 
 | 元素 | 输入 | 用户操作与回调 |
 | --- | --- | --- |
-| `gpc-color` | `label, value, format`。`hex` 接受三位或六位 HEX，回传六位小写。`css` 接受 CSS 色值和当前宿主的主题变量 | 点色样取色，支持色相、饱和度、明度、快捷色和 CSS 不透明度。文本回车或失焦提交。浮层应用触发 `onChange(value)`，Esc、取消或点外部放弃草稿 |
+| `gpc-color` | `label, value, format`。`hex` 接受三位或六位 HEX，回传六位小写。`css` 接受 CSS 色值和当前宿主的主题变量 | 点色样取色，支持色相、饱和度、明度、快捷色和 CSS 不透明度。文本回车或失焦提交。完成选色触发 `onChange(value)`，拖动通过 `onPreview(value)` 预览，Esc 恢复打开时的值 |
 | `gpc-item-colors` | `items: [{id,label,color,overridden,source?}]`。`color` 是宿主算出的有效单色。可传 `selectedId, onSelect(id)` | 内部共用单色输入。修改调用 `onChange(id,color)`，还原调用 `onReset(id)`。同名项由各自 ID 区分 |
 | `gpc-fill-mode` | `value` 为 `solid` 或 `gradient` | 选择纯色或渐变调用 `onChange(mode)`。CSS 宿主维护几何参数，图表宿主维护 ECharts 渐变对象 |
 | `gpc-fill` | `label, scope, baseColor, baseOpacity, value`。可用 `groupLabel` 区分正值、负值等填充组及其不透明度控件。`scope` 标识编辑对象。原色可以是单色或带 `colorStops` 的线性、径向渐变，原不透明度以百分数传入 | 展开色样后改色标或切换填充方式。拖动可预览，应用调用 `onChange(value)`，取消调用无参数的 `onPreview()`。颜色和整体不透明度可分别还原 |
@@ -31,7 +35,7 @@
 | `gpc-color-ramp-editor` | 单条色带的名称、色标数组及可选的对象 ID | 弹窗中编辑色标，点「应用」提交整条色带。[接口与示例](#色带编辑器) |
 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
 | `gpc-scale-strip` | `colors` 按低值到高值排列。连续色带的 `positions` 是每枚色标的百分比，`interpolation: 'srgb'` 可指定按 sRGB 插值。分档传 `mode:'bands'`，`positions` 是各内部分界的百分比。省略位置时等距显示 | 只读色样，可给单独使用的色样传 `label` |
-| `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立预览、应用颜色。宿主给出区间和计数，可在 `boundary-0` 等具名插槽放分界输入。传 `actions:true` 后，可在 `actions-0` 等插槽放拆分、合并按钮。行号从 0 起，`target` 改变会关闭旧行取色器 |
+| `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立取色，向外层草稿提交该档颜色。宿主给出区间和计数，可在 `boundary-0` 等具名插槽放分界输入。传 `actions:true` 后，可在 `actions-0` 等插槽放拆分、合并按钮。行号从 0 起，`target` 改变会关闭旧行取色器 |
 | `gpc-fill-layers` | `value: [{id,label,preview,visible,...}]`，第一层在最上方。传 `selectedId` 和可添加的 `kinds: [{id,label}]` | 点行调用 `onSelect(id)`，添加调用 `onAdd(kind)`。拖动手柄、上移、下移、显隐或移除调用 `onChange(layers)`。拖动排序后选中刚移动的层。图层附带的宿主字段随原项保留 |
 
 给 `gpc-fill-layers` 加 `compact` 属性时，每行显示六点手柄、名称、显隐和删除图标。可传 `detail` 显示类型，传 `shape`（`circle`、`diamond`、`rect`、`pin`）显示色块形状。拖动或聚焦手柄后按 ↑、↓ 可排序，当前选区保留。行内删除通过 `onChange` 返回剩余图层，宿主按 ID 处理数据绑定和撤销。

@@ -18,6 +18,7 @@ class ScaleBands extends PanelControl {
   `];
   render() {
     const {label, rows = [], rangeLabel = '区间', countLabel, actions, target} = this.config;
+    const swatches = rows.map(row => row.color.value);
     return keyed(target, html`<table aria-label=${label}>
       <thead><tr><th scope="col">颜色 / 档</th><th scope="col">${rangeLabel}</th>
         ${countLabel ? html`<th scope="col" class="count">${countLabel}</th>` : nothing}
@@ -25,7 +26,7 @@ class ScaleBands extends PanelControl {
       </tr></thead>
       <tbody>${rows.map(({color, range, count}, index) => html`<tr>
         <th scope="row"><div class="band"><gpc-color .config=${{
-          label:'第 ' + (index + 1) + ' 档颜色', format:'hex', ...color, swatchOnly:true
+          label:'第 ' + (index + 1) + ' 档颜色', format:'hex', swatches, ...color, swatchOnly:true
         }}></gpc-color><span>${index + 1} 档</span></div></th>
         <td class="range"><span data-band-range>${range}</span><slot name=${'boundary-' + index}></slot></td>
         ${countLabel ? html`<td class="count" data-count>${count}</td>` : nothing}

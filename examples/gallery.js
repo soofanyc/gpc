@@ -203,6 +203,8 @@ function single() {
     control('gpc-color', 'cat:' + id, {
       label: id,
       value: categoryColor(id, state.overrides),
+      swatches: names.map(name => categoryColor(name, state.overrides)),
+      onRestore: !Object.hasOwn(state.overrides, id) ? () => update({ overrides: categories(id) }) : undefined,
       onChange: (v) => update({ overrides: categories(id, v) }),
       onPreview: (v) => preview({ overrides: categories(id, v) }),
       onReset: Object.hasOwn(state.overrides, id) ? () => update({ overrides: categories(id) }) : undefined

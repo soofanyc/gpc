@@ -55,6 +55,8 @@ class ItemColors extends PanelControl {
               .config=${{
                 label: item.label,
                 value: item.color,
+                swatches: items.map(i => i.color),
+                onRestore: !item.overridden && onReset ? () => this.config.onReset(item.id) : undefined,
                 onChange: (v) => onChange(item.id, v),
                 onReset: item.overridden && onReset ? () => onReset(item.id) : undefined,
                 onPreview: onPreview ? (v) => onPreview(item.id, v) : undefined
