@@ -49,7 +49,7 @@ test('组合配置保留有效范围、原始值类型和各轴的独立覆盖',
   page.setDefaultTimeout(2500);
   await page.goto('http://127.0.0.1:' + server.address().port + '/examples/composite.html');
   const field = (label) => page.getByRole('spinbutton', { name: label, exact: true });
-  const reset = (label) => page.getByRole('button', { name: label + '，跟随默认', exact: true }).click();
+  const reset = (label) => page.getByRole('button', { name: label + '，自动（默认）', exact: true }).click();
   const effective = () => page.locator('#effective').textContent().then(JSON.parse);
   async function enter(input, value) {
     await input.fill(String(value));

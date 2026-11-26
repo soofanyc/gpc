@@ -435,7 +435,7 @@ test('字段名能聚焦原生输入，半径无效时保留生效值，单项�
     await inner.fill('39');
     await inner.press('Enter');
     assert.equal(await page.locator('#effective-inner').innerText(), '39%');
-    await page.getByRole('button', {name:'内半径，跟随默认'}).click();
+    await page.getByRole('button', {name:'内半径，自动（默认）'}).click();
     assert.equal(await inner.inputValue(), '40');
     assert.equal(await page.locator('#effective-outer').innerText(), '74%');
   } finally { await page.close(); }
@@ -483,7 +483,7 @@ test('五种输入在同一个示例中预览、校验及独立还原', async ()
     await width.press('Enter');
     assert.equal(await line.getAttribute('stroke-width'), '20.25');
     await page.getByLabel('折线线型', { exact: true }).selectOption('dashed');
-    await page.getByRole('button', { name: '折线线宽，跟随默认' }).click();
+    await page.getByRole('button', { name: '折线线宽，自动（默认）' }).click();
     assert.equal(await line.getAttribute('stroke-width'), '2');
     assert.notEqual(await line.getAttribute('stroke-dasharray'), 'none');
     const title = page.getByRole('textbox', { name: '图表标题' });

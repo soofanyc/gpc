@@ -1,6 +1,6 @@
 # 数值、文字与选择
 
-导入 `@glacier/config-panel-controls`，创建下表中的自定义元素，给它的 `config` 属性传一个对象。每次外部值变化时，更新同一个元素的 `config`。五种控件都接受 `label`、`value`、`disabled` 和 `onChange(next)`。宿主需要单项还原时提供 `onReset()`。按钮的读屏名称是「字段名，跟随默认」。[可操作实例](../examples/inputs.html) · [实例的接线代码](../examples/inputs.js)
+导入 `@glacier/config-panel-controls`，创建下表中的自定义元素，给它的 `config` 属性传一个对象。每次外部值变化时，更新同一个元素的 `config`。五种控件都接受 `label`、`value`、`disabled` 和 `onChange(next)`。宿主需要单项还原时提供 `onReset()`。按钮的读屏名称是「字段名，自动（默认）」。[可操作实例](../examples/inputs.html) · [实例的接线代码](../examples/inputs.js)
 
 | 控件 | 传入和返回的值 | 输入行为 |
 | --- | --- | --- |

@@ -89,7 +89,7 @@ class ItemAction extends PanelControl {
     if (kind === 'reset' && !this.config[callback]) return nothing;
     const text = kind === 'locate' || kind === 'chip';
     const name =
-      ariaLabel || (kind === 'reset' ? label + '，跟随默认' : kind === 'chip' ? '移除' + label : label);
+      ariaLabel || (kind === 'reset' ? label + '，自动（默认）' : kind === 'chip' ? '移除' + label : label);
     return html`<button
       type="button"
       class=${'action-' + kind}
