@@ -59,6 +59,8 @@ CSS 宿主可以用 `readColor(text, 'css', element)` 取得 `{value,hex,alpha}`
 
 设置 `compact` 后，`gpc-opacity` 将标签、滑杆、数值和百分号排在同一行。不同对象共用「透明度」标签时，用 `ariaLabel` 指明作用对象。`gpc-gradient-stops` 的 `compact` 同时用于色标透明度，并让「色标」标题和增删按钮并排。
 
+ECharts 填充可保留一枚色标。打开后可编辑颜色、位置和不透明度。点「添加色标」会在较远的一端添加同色的第二枚。独立色标控件的 `minStops` 控制删除时保留的枚数，默认保留两枚，ECharts 填充保留一枚。
+
 ## 色带选择器
 
 `gpc-color-ramp-picker` 用一个列表展示宿主传入的全部色带。点一行即可选用。点「新建色带」直接打开编辑器，可沿用默认名称或改名，调好色标后点「创建」加入列表。取消会丢弃草稿。现有条目从「⋯ → 编辑」修改名称和色标，同一菜单可复制或删除。[操作实例](http://127.0.0.1:43230/examples/index.html#ramp-picker) · [列表截图](../docs-design/color-ramp-picker.png)

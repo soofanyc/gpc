@@ -7,7 +7,7 @@ import { interpolatedColor, ordered, pointerOffset, visibleColor } from './stops
 import './basic.js';
 import './color-input.js';
 
-const band = (stops) =>
+const band = (stops) => stops.length === 1 ? visibleColor(stops[0]) :
   'linear-gradient(to right,' +
   ordered(stops)
     .map((s) => visibleColor(s) + ' ' + s.offset * 100 + '%')
@@ -113,8 +113,14 @@ class GradientStops extends PanelControl {
     this.submit(stops, stop);
   }
   add() {
-    const stops = this.stops,
-      i = Math.min(this.index, stops.length - 2),
+    const stops = this.stops;
+    if (stops.length === 1) {
+      const first = stops[0];
+      const added = {...first, offset:first.offset < .5 ? 1 : 0};
+      this.submit([first, added], added);
+      return;
+    }
+    const i = Math.min(this.index, stops.length - 2),
       a = stops[i],
       b = stops[i + 1];
     const stop = {offset:(a.offset + b.offset) / 2, color:interpolatedColor(a, b, 0.5, this, {premultiply:false})};
@@ -141,7 +147,7 @@ class GradientStops extends PanelControl {
   render() {
     const {onRestoreColor} = this.config;
     const stops = this.stops;
-    if (stops.length < 2) return html`<span role="alert">渐变至少需要两个色标。</span>`;
+    if (!stops.length) return html`<span role="alert">渐变至少需要一个色标。</span>`;
     this.index = Math.min(Math.max(0, this.index), stops.length - 1);
     const { disabled, onPreview } = this.config;
     const stop = stops[this.index],
@@ -164,7 +170,7 @@ class GradientStops extends PanelControl {
         <button aria-label="添加色标" ?disabled=${disabled} @click=${() => this.add()}>＋</button>
         <button
           aria-label="删除选中色标"
-          ?disabled=${disabled || stops.length <= 2}
+          ?disabled=${disabled || stops.length <= (this.config.minStops ?? 2)}
           @click=${() => {
             const next = stops.filter((_, i) => i !== this.index);
             this.submit(next, next[Math.min(this.index, next.length - 1)]);

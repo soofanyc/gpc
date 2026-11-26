@@ -20,6 +20,7 @@ const activeColor = (state, base) => state.paint?.[state.paint.mode] ?? base;
 export function fillPreview(color) {
   if (typeof color === 'string') return color;
   if (!['linear','radial'].includes(color?.type) || !Array.isArray(color.colorStops) || !color.colorStops.length) return;
+  if (color.colorStops.length === 1) return color.colorStops[0].color;
   const stops = color.colorStops.map(s => s.color + ' ' + s.offset * 100 + '%').join(',');
   if (color.type === 'radial') {
     const unit = n => color.global ? n + 'px' : n * 100 + '%';
@@ -187,7 +188,7 @@ class Fill extends PanelControl {
       return {type:color.type,preview:fillPreview(color),...chartGeometry(color),
         onChange:change, onPreviewAngle:value=>change('angle',value,true),
         onCancel:()=>this.draft ? this.showPreview(this.draft) : this.endPreview(),
-        stops:{value:color.colorStops,format:'hex',
+        stops:{value:color.colorStops,minStops:1,format:'hex',
           onRestoreColor:(index, original) => {
             const gradient = this.color;
             const colorStops = gradient.colorStops.map((stop, i) => i === index ? {...stop,color:original} : stop);

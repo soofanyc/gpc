@@ -221,6 +221,35 @@ test('多行 CSS 的草稿在显式应用后才改变背景，非法输入可以
     assert.match(await input.inputValue(), /74deg/);
   } finally { await page.close(); }
 });
+test('单色标渐变可原样打开、改色和增删第二枚色标', async () => {
+  const page=await browser.newPage();
+  try {
+    await page.goto(url+'/examples/inputs.html');
+    const original={type:'linear',x:0,y:0,x2:1,y2:0,colorStops:[{offset:.375,color:'#123456'}]};
+    await page.evaluate(baseColor=>{
+      const field=document.createElement('gpc-fill');
+      field.config={baseColor,value:{},onChange:value=>{field.config={...field.config,value};}};
+      document.body.replaceChildren(field);
+    },original);
+    const fill=page.locator('gpc-fill');
+    const button=name=>fill.getByRole('button',{name,exact:true});
+    await button('编辑填充颜色').click();
+    const color=fill.getByRole('textbox',{name:'所选色标'});
+    await color.waitFor({timeout:2000});
+    assert.deepEqual(await fill.evaluate(el=>el.config.value),{});
+    assert.ok(await button('删除选中色标').isDisabled());
+    await color.fill('#4588aa');await color.press('Enter');
+    await button('应用').click();
+    const gradient=()=>fill.evaluate(el=>el.config.value.paint.gradient);
+    const one={...original,colorStops:[{offset:.375,color:'#4588aa'}]};
+    assert.deepEqual(await gradient(),one);
+    await button('添加色标').click();await button('应用').click();
+    assert.deepEqual((await gradient()).colorStops,[...one.colorStops,{offset:1,color:'#4588aa'}]);
+    await button('删除选中色标').click();await button('应用').click();
+    assert.deepEqual(await gradient(),one);
+  } finally {await page.close();}
+});
+
 test('组合填充预览保留径向几何，支持取消和无效输入恢复', async () => {
   const page = await browser.newPage();
   try {
