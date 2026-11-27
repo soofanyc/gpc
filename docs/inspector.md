@@ -6,7 +6,7 @@
 | --- | --- |
 | `gpc-field-label` | `label` 是字段名，`unit` 和 `source` 可选。把已有的原生输入放进 `slot="control"`，点字段名即可聚焦。外部输入可用 `htmlFor` 关联同一 DOM 树里的 ID。`slot="action"` 可放单项还原。 |
 | `gpc-feedback` | `text` 是提示正文，`kind` 可选 `hint`、`readonly` 或 `error`。错误用 `role="alert"` 播报。宿主设置输入的 `aria-invalid` 并通过 `aria-describedby` 引用提示元素。 |
-| `gpc-reset` | `label` 是字段名。传 `onReset()` 时显示按钮，宿主验证并清除该字段的覆盖，再传回生效值。 |
+| `gpc-reset` | `label` 是字段名。传 `onReset()` 时显示按钮，宿主清除该字段的覆盖并传回生效值。外置按钮可用 `for="控件ID"` 关联同一 DOM 树中的输入控件。紧接在同名控件后的按钮自动关联。还原会放弃该字段的草稿。 |
 | `gpc-tag` | 用 `label` 或元素内的文本显示对象类型、数据来源。 |
 | `gpc-locate` | `label` 是可见目标名。点击或键盘激活后调用 `onLocate()`，由宿主打开对应对象并管理焦点。 |
 | `gpc-count` | 用 `value` 或元素内的文本显示数量，包括 `0`。可用 `label` 补充读屏名称。 |

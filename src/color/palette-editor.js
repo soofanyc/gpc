@@ -2,7 +2,7 @@ import { html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { PanelControl, moveItem, register } from '../shared.js';
+import { PanelControl, moveItem, register, releasePreview } from '../shared.js';
 import { colorEditorShell } from './editor-shell-styles.js';
 import { sameColors } from './categorical-palettes.js';
 import { paletteEditorStyles } from './palette-editor-styles.js';
@@ -74,6 +74,7 @@ class PaletteEditor extends PanelControl {
   }
   updated() {
     if (this.dialog?.open) this.fitSlots();
+    if (this.session?.previewOwner && !this.validPalette(this.colors(true))) releasePreview(this.session);
   }
   colors(preview = false) {
     const {items, selected, ink} = this.session;
@@ -101,9 +102,8 @@ class PaletteEditor extends PanelControl {
     const s = this.session;
     if (!this.owns(s)) return;
     const colors = this.colors(true);
-    if (sameColors(s.original,colors)) {
-      s.previewOwner?.();
-      s.previewOwner = null;
+    if (sameColors(s.original,colors) || !this.validPalette(colors)) {
+      releasePreview(s);
     } else if (this.config.onPreview) {
       s.previewOwner = this.config.onPreview;
       s.previewOwner(colors);
@@ -112,13 +112,18 @@ class PaletteEditor extends PanelControl {
   finish(apply = false) {
     const s = this.session;
     if (!s || (apply && !this.validDraft())) return;
+    if (apply && !this.validPalette(this.colors())) {
+      releasePreview(s);
+      this.requestUpdate();
+      return;
+    }
     const commit = apply && this.owns(s) && (s.creating || this.changed()) ? this.config.onChange : undefined;
     const colors = commit && this.colors();
     this.session = null;
     this.resizeObserver?.disconnect();
     if (this.dialog?.open) this.dialog.close();
     this.requestUpdate();
-    s.previewOwner?.();
+    releasePreview(s);
     if (commit) {
       if (s.name === undefined) commit(colors);
       else commit(colors, s.name.trim());
@@ -208,6 +213,10 @@ class PaletteEditor extends PanelControl {
     if (focus) this.updateComplete.then(() =>
       this.renderRoot.querySelector(open ? '.menu button:enabled' : '[aria-controls="more"]')?.focus());
   }
+  dismissMenu(event) {
+    // Keep footer buttons in place between pointerdown and their click.
+    if (this.session?.more && !event.target.closest('.tools, footer')) this.menu(false);
+  }
   restore() {
     const s = this.session;
     s.items = makeItems(s.original);
@@ -233,12 +242,13 @@ class PaletteEditor extends PanelControl {
   }
   changeHex(item, hex, preview = false) {
     const old = readColor(item.color,'css',this);
-    const color = old.hex === hex ? item.color : withAlpha({hex,value:hex},old.alpha);
+    const color = old?.hex === hex ? item.color : withAlpha({hex,value:hex},old?.alpha ?? 100);
     this.setColor(item,color,preview);
   }
   changeAlpha(item, alpha, preview = false) {
     if (!Number.isFinite(alpha)) return;
     const old = readColor(item.color,'css',this);
+    if (!old) { this.requestUpdate(); return; }
     this.setColor(item,old.alpha === alpha ? item.color : withAlpha(old,alpha),preview);
   }
   setInvalid(item, key, invalid) {
@@ -258,7 +268,7 @@ class PaletteEditor extends PanelControl {
     const alphaError = '不透明度须在 0 至 100% 之间。';
     return keyed(item,html`<div class="fields">
       <div><span class="field-label">第 ${index + 1} 色</span>
-        <gpc-color compact .config=${{label:'颜色',format:'hex',value:parsed.hex,swatchLabel:'调色板用色',
+        <gpc-color compact .config=${{label:'颜色',format:'hex',value:parsed?.hex ?? original,swatchLabel:'调色板用色',
           swatches:s.items.map(entry => entry.color),
           onValidityChange:valid => {
             if (this.session === s && s.selected === item && s.colorValid !== valid) {
@@ -278,7 +288,7 @@ class PaletteEditor extends PanelControl {
         }}></gpc-number></div>
       <div><span class="field-label">不透明度</span>
         <gpc-number compact data-key="alpha" @input=${e=>this.fieldInput(e,item,'alpha')} .config=${{
-          label:'不透明度',value:parsed.alpha,min:0,max:100,increment:1,unit:'%',
+          label:'不透明度',value:parsed?.alpha,disabled:!parsed,min:0,max:100,increment:1,unit:'%',
           validate:n => Number.isFinite(n) && n >= 0 && n <= 100 ? '' : alphaError,
           onFeedback:message => this.setInvalid(item,'alpha',Boolean(message)),
           onPreview:n => this.changeAlpha(item,n,true),onChange:n => this.changeAlpha(item,n)
@@ -317,8 +327,7 @@ class PaletteEditor extends PanelControl {
       ${!valid && value != null ? html`<small class="error" role="alert">调色板至少需要一个有效颜色。</small>` : nothing}
       <dialog aria-label=${title} @cancel=${this.escape}
         @keydown=${e=>{if(e.key==='Escape') this.escape(e);}}
-        @focusin=${e=>{if(s?.more && !e.target.closest('.tools')) this.menu(false);}}
-        @pointerdown=${e=>{if(s?.more && !e.target.closest('.tools')) this.menu(false);}}>
+        @focusin=${this.dismissMenu} @pointerdown=${this.dismissMenu}>
         ${s ? html`<header><h2>${title}</h2><div class="tools">
           <button type="button" class="icon" aria-label="更多操作" aria-controls="more"
             aria-expanded=${Boolean(s.more)} @click=${()=>this.menu(!s.more,true)}>⋯</button>
@@ -339,7 +348,8 @@ class PaletteEditor extends PanelControl {
               <button type="button" class="plain" aria-label="添加颜色" title="在所选色后插入同色" @click=${this.add}>＋ 添加</button>
               <button type="button" class="plain" aria-label="移除所选颜色" ?disabled=${s.items.length===1} @click=${this.removeColor}>− 移除</button>
             </div></div>${this.renderSlots()}<p class="hint" id="hint">点选改色，拖动换序。</p></section>
-            ${this.fields()}</div>
+            ${this.fields()}
+            ${this.validPalette(this.colors()) ? nothing : html`<p class="error" role="alert">调色板中有无法解析的颜色。请更换颜色或恢复主题变量后保存。</p>`}</div>
           <footer><span class="status" aria-live="polite">${this.changed() ? '有未保存的修改' : ''}</span>
             <button type="button" class="cancel" @click=${()=>this.finish()}>取消</button>
             <button type="button" class="apply" ?disabled=${!this.validDraft()} @click=${()=>this.finish(true)}>${s.creating ? '创建' : s.name === undefined ? '应用' : '保存'}</button></footer>` : nothing}

@@ -53,6 +53,7 @@ function change(key, next) {
 }
 function setField(key, label, extra = {}) {
   controls[key].config = {
+    scope: host,
     label,
     showKind: true,
     value: value(key),

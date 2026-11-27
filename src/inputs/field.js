@@ -9,10 +9,10 @@ export class InputField extends PanelControl {
     super();
     this.error = '';
   }
-  setError(message) {
+  setError(message, owner = this.config) {
     if (this.error === message) return;
     this.error = message;
-    this.config.onFeedback?.(message);
+    owner.onFeedback?.(message);
   }
   validate(value) {
     const message = this.config.validate?.(value) || '';
@@ -20,9 +20,9 @@ export class InputField extends PanelControl {
     this.setError(message);
     return !message;
   }
-  clearError() {
+  clearError(owner = this.config) {
     this.rejected = null;
-    this.setError('');
+    this.setError('', owner);
   }
   feedback() {
     return this.error && !this.config.onFeedback
@@ -100,6 +100,31 @@ export class InputField extends PanelControl {
       ${this.config.showDraft && this.draft != null ? html`<small>草稿</small>` : nothing}
       ${reset ? html`<gpc-reset .config=${{ label, disabled, onReset: reset }}></gpc-reset>` : nothing}
     </div>`;
+  }
+}
+
+/** Text and number inputs preview a draft until the field commits or its owner changes. */
+export class DraftField extends InputField {
+  draft = null;
+  configChanged(previous, next) {
+    if (previous.scope !== next.scope || next.disabled) this.cancelDraft(previous);
+    else if (previous.value !== next.value) this.discard(previous);
+  }
+  willUpdate(changes) {
+    if (changes.has('config') && this.rejected) this.validate(this.rejected.value);
+  }
+  discard(owner = this.config) {
+    this.draft = null;
+    this.clearError(owner);
+  }
+  /** Release this field's preview and error before handing it to another object or resetting it. */
+  cancelDraft(owner = this.config, value = owner.value) {
+    const hadDraft = this.draft !== null;
+    this.discard(owner);
+    if (hadDraft) {
+      owner.onPreview?.(value);
+      this.requestUpdate();
+    }
   }
 }
 

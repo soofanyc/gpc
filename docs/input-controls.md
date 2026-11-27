@@ -14,7 +14,7 @@
 
 ## 把线宽写回所选系列
 
-下面的函数接收当前系列的默认线宽、已保存的覆盖值和宿主的保存函数。宿主删除覆盖值后重新取画法默认值。图里其他系列和虚实线设置各有自己的保存位置。
+复用同一个输入框切换系列时，把系列 ID 传给 `scope`。切换会撤回上一系列的草稿、预览和错误，即使两边的线宽相同。宿主删除覆盖值后重新取画法默认值。
 
 ```js
 import '@glacier/config-panel-controls';
@@ -22,9 +22,9 @@ import '@glacier/config-panel-controls';
 const widthField = document.createElement('gpc-number');
 document.querySelector('aside').append(widthField);
 
-function showWidth(defaultWidth, override, saveWidth) {
+function showWidth(seriesId, defaultWidth, override, saveWidth) {
   widthField.config = {
-    label: '线宽', value: override ?? defaultWidth,
+    scope: seriesId, label: '线宽', value: override ?? defaultWidth,
     min: 0, increment: 0.5, unit: 'px',
     onChange: saveWidth,
     onReset: override === undefined ? undefined : () => saveWidth(undefined)

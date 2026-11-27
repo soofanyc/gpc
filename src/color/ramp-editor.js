@@ -2,7 +2,7 @@ import { html, nothing, svg } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { PanelControl, register } from '../shared.js';
+import { PanelControl, register, releasePreview } from '../shared.js';
 import { readColor, withAlpha } from './value.js';
 import { copyStops, sameStops, interpolatedColor, ordered, pointerOffset } from './stops.js';
 import { rampEditorStyles } from './ramp-editor-styles.js';
@@ -70,16 +70,25 @@ class ColorRampEditor extends PanelControl {
   validValue(value) {
     return validOffsets(value) && value.every(stop => Boolean(readColor(stop.color, 'css', this)));
   }
+  updated() {
+    const session = this.session;
+    if (session?.previewOwner && !this.validValue(this.previewStops(session))) releasePreview(session);
+  }
   finish(apply = false) {
     const session = this.session;
     if (!session || (apply && (this.nameError() || this.fieldError() || this.colorField?.valid === false))) return;
+    if (apply && !this.validValue(session.stops)) {
+      releasePreview(session);
+      this.requestUpdate();
+      return;
+    }
     const name = session.name?.trim();
     const changed = session.creating || name !== session.originalName || !sameStops(session.original, session.stops);
     const onChange = apply && changed && this.matchesHost() ? this.config.onChange : null;
     this.session = null;
     if (this.dialog?.open) this.dialog.close();
     this.requestUpdate();
-    session.previewOwner?.();
+    releasePreview(session);
     if (onChange) {
       const stops = copyStops(session.stops);
       if (name === undefined) onChange(stops);
@@ -99,13 +108,21 @@ class ColorRampEditor extends PanelControl {
     if (name === undefined) return '';
     return name ? this.config.validateName?.(name) || '' : '请输入名称。';
   }
+  previewStops(session) {
+    const value = copyStops(session.stops);
+    if (session.ink) value[session.stops.indexOf(session.ink.stop)].color = session.ink.color;
+    return value;
+  }
   preview() {
     const session = this.session;
     this.requestUpdate();
     if (!this.config.onPreview) return;
+    const value = this.previewStops(session);
+    if (!this.validValue(value)) {
+      releasePreview(session);
+      return;
+    }
     session.previewOwner = this.config.onPreview;
-    const value = copyStops(session.stops);
-    if (session.ink) value[session.stops.indexOf(session.ink.stop)].color = session.ink.color;
     session.previewOwner(value);
   }
   focusSelected() {
@@ -183,7 +200,9 @@ class ColorRampEditor extends PanelControl {
     } else if (!Number.isFinite(n) || n < 0 || n > 100) {
       error = '不透明度须在 0% 到 100% 之间。';
     } else {
-      stop.color = withAlpha(readColor(stop.color, 'css', this), n);
+      const parsed = readColor(stop.color, 'css', this);
+      if (!parsed) { this.requestUpdate(); return; }
+      stop.color = withAlpha(parsed, n);
     }
     session.errors[field] = error;
     if (error) this.requestUpdate();
@@ -193,7 +212,7 @@ class ColorRampEditor extends PanelControl {
     const session = this.session;
     if (session?.selected !== stop) return;
     const parsed = readColor(stop.color, 'css', this);
-    const color = parsed.hex === hex ? stop.color : withAlpha({hex, value:hex}, parsed.alpha);
+    const color = parsed?.hex === hex ? stop.color : withAlpha({hex, value:hex}, parsed?.alpha ?? 100);
     session.ink = previewOnly && color !== stop.color ? {stop, color} : null;
     if (!previewOnly) stop.color = color;
     this.preview();
@@ -318,7 +337,7 @@ class ColorRampEditor extends PanelControl {
     return html`<label><span class="field-name">${title}</span><span class="unit">
       <input type="number" inputmode="decimal" min="0" max="100" step="any" required aria-label=${'色标' + title}
         aria-describedby="number-error" aria-invalid=${Boolean(session.errors[field])}
-        ?disabled=${disabled} title=${disabled ? '端点的位置固定' : nothing}
+        ?disabled=${disabled} title=${disabled && field === 'position' ? '端点的位置固定' : nothing}
         .value=${session.text[field] ?? String(value)} @input=${e => this.numberInput(e, field)}
         @keydown=${e => { if (e.key === 'Enter' && !session.errors[field]) e.target.blur(); }}>
       <span>%</span></span></label>`;
@@ -346,7 +365,7 @@ class ColorRampEditor extends PanelControl {
           <div class=${session.allowOpacity ? 'fields' : 'fields no-alpha'}>
             <div class="color-field"><span class="field-name">颜色</span>
               ${keyed(stop, html`<gpc-color compact
-                .config=${{label:'色标颜色', format:'hex', value:parsed.hex,
+                .config=${{label:'色标颜色', format:'hex', value:parsed?.hex ?? stop.color,
                   swatches:session.stops.map(s => s.color), swatchLabel:'色带用色',
                   onValidityChange:valid => {
                     if (this.session !== session || session.selected !== stop || session.colorValid === valid) return;
@@ -357,9 +376,10 @@ class ColorRampEditor extends PanelControl {
                   onPreview:hex => this.colorInput(stop, hex, true)}}></gpc-color>`)}
             </div>
             ${this.numberField(session, 'position', '位置', percent(stop.offset), this.endpoint(stop))}
-            ${session.allowOpacity ? this.numberField(session, 'alpha', '不透明度', parsed.alpha) : nothing}
+            ${session.allowOpacity ? this.numberField(session, 'alpha', '不透明度', parsed?.alpha ?? '', !parsed) : nothing}
           </div>
           <p id="number-error" class="error" role="alert" ?hidden=${!this.fieldError()}>${this.fieldError()}</p>
+          ${this.validValue(session.stops) ? nothing : html`<p class="error" role="alert">色带中有无法解析的颜色。请更换颜色或恢复主题变量后保存。</p>`}
         </div>
         <footer><button class="cancel" @click=${() => this.finish()}>取消</button>
           <button class="apply" ?disabled=${nameError || this.fieldError() || !session.colorValid}

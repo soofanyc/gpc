@@ -40,14 +40,19 @@ class FieldPair extends PanelControl {
       }
     `
   ];
-  willUpdate(changes) {
-    const previous = changes.get('config');
-    if (!previous) return;
-    const fields = this.config.fields ?? [];
-    if (previous.scope !== this.config.scope || this.config.disabled ||
-        (this.issue && !fields.some((f) => f.key === this.issue.key))) {
-      this.issue = undefined;
+  configChanged(previous, next) {
+    if (previous.scope !== next.scope || next.disabled) return this.cancelDraft();
+    const fields = next.fields ?? [];
+    for (const child of this.renderRoot?.querySelector('.pair')?.children ?? []) {
+      const field = fields.find(f => f.key === child.config.key);
+      if (!field || field.disabled || (field.scope ?? next.scope) !== child.config.scope) child.cancelDraft?.();
     }
+    if (this.issue && !fields.some(f => f.key === this.issue.key)) this.issue = undefined;
+  }
+  /** Discard pending inputs and their shared validation message. */
+  cancelDraft() {
+    this.issue = undefined;
+    this.cancelChildDrafts('gpc-text, gpc-number, gpc-typed-value');
   }
   check(field, next) {
     const { fields, validatePair } = this.config;
@@ -75,6 +80,7 @@ class FieldPair extends PanelControl {
   }
   child(field) {
     const key = field.key;
+    const owner = this.config;
     const config = {
       ...field,
       scope: field.scope ?? this.config.scope,
@@ -86,8 +92,8 @@ class FieldPair extends PanelControl {
           this.issue = { key, message };
         else if (!message && this.issue?.key === key) this.issue = undefined;
       },
-      onChange: (v) => this.config.onChange?.(key, v),
-      onReset: field.resettable ? () => this.config.onReset?.(key) : undefined
+      onChange: (v) => owner.onChange?.(key, v),
+      onReset: field.resettable ? () => owner.onReset?.(key) : undefined
     };
     if (field.kind === 'segments') return html`<gpc-segments .config=${config}></gpc-segments>`;
     if (field.kind === 'typed') return html`<gpc-typed-value .config=${config}></gpc-typed-value>`;

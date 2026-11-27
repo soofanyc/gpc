@@ -19,16 +19,15 @@ class InsetsControl extends PanelControl {
   selected = 'left';
   linked = false;
 
-  willUpdate(changes) {
-    const old = changes.get('config');
-    if (!old) return;
-    const next = this.config;
+  configChanged(old, next) {
     const changed = old.scope !== next.scope || next.disabled || old.width !== next.width || old.height !== next.height ||
       !old.value || !next.value || sides.some(side => old.value[side] !== next.value[side]);
-    if (changed) {
-      this.end(false, undefined, old, false);
-      this.draft = this.error = undefined;
-    }
+    if (changed) this.cancelDraft(old);
+  }
+  /** Cancel both typed insets and an active drag, releasing its original preview. */
+  cancelDraft(owner = this.config) {
+    this.draft = this.error = undefined;
+    this.end(false, undefined, owner);
   }
   limit(side, base, linked) {
     const { width, height, minContentSize } = this.config;
@@ -81,7 +80,7 @@ class InsetsControl extends PanelControl {
     }
     this.requestUpdate();
   }
-  end(commit, event, config = this.config, update = true) {
+  end(commit, event, owner = this.config) {
     const g = this.gesture;
     if (!g || (event && event.pointerId !== g.id)) return;
     if (g.frame != null) {
@@ -91,10 +90,10 @@ class InsetsControl extends PanelControl {
     this.gesture = undefined;
     if (g.handle.hasPointerCapture(g.id)) g.handle.releasePointerCapture(g.id);
     if (g.patch) {
-      if (commit) config.onChange?.(g.patch, g.base);
-      config.onPreview?.();
+      if (commit) owner.onChange?.(g.patch, g.base);
+      owner.onPreview?.();
     }
-    if (update) this.requestUpdate();
+    this.requestUpdate();
   }
   disconnectedCallback() {
     this.end(false);

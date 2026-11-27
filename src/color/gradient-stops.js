@@ -80,6 +80,13 @@ class GradientStops extends PanelControl {
   ];
   index = 0;
   drag = null;
+  /** Cancel the active stop edit when the fill closes or changes owner. */
+  cancelDraft() {
+    this.editingPosition = false;
+    this.cancelChildDrafts('gpc-color, gpc-opacity');
+    this.cancelDrag();
+    this.requestUpdate();
+  }
   willUpdate(changed) {
     const previous = changed.get('config');
     if (!previous || !this.drag) return;
@@ -263,7 +270,10 @@ class GradientStops extends PanelControl {
           max="100"
           step="any"
           .value=${live(String(Number((stop.offset * 100).toFixed(3))))}
+          @input=${() => { this.editingPosition = true; }}
           @change=${(e) => {
+            if (!this.editingPosition || this.config.disabled) return;
+            this.editingPosition = false;
             if (e.target.value !== '' && e.target.reportValidity())
               this.change({ offset: e.target.valueAsNumber / 100 });
             else this.requestUpdate();

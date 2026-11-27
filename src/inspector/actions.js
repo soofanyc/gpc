@@ -83,6 +83,9 @@ class ItemAction extends PanelControl {
     if (button) button.focus(options);
     else this.updateComplete.then(() => this.renderRoot?.querySelector('button')?.focus(options));
   }
+  activate() {
+    this.config[this.constructor.callback]?.();
+  }
   render() {
     const { kind, callback } = this.constructor;
     const { label = '', ariaLabel, title, disabled } = this.config;
@@ -96,8 +99,8 @@ class ItemAction extends PanelControl {
       aria-label=${name}
       title=${title || name}
       ?disabled=${disabled || !this.config[callback]}
-      @mousedown=${kind === 'reset' ? (e) => e.preventDefault() : nothing}
-      @click=${() => this.config[callback]?.()}
+      @mousedown=${this.keepFieldFocus ?? nothing}
+      @click=${this.activate}
     >
       ${text ? html`<span>${label}</span>` : nothing}
       <svg viewBox="0 0 20 20" aria-hidden="true">${icons[kind]}</svg>
@@ -109,6 +112,22 @@ class ItemAction extends PanelControl {
 class Reset extends ItemAction {
   static kind = 'reset';
   static callback = 'onReset';
+  get externalField() {
+    const id = this.getAttribute('for');
+    if (id) return this.getRootNode().getElementById(id);
+    const previous = this.previousElementSibling;
+    if (previous?.cancelDraft && previous.config.label === this.config.label) return previous;
+  }
+  keepFieldFocus(event) {
+    const host = this.getRootNode().host;
+    const field = this.externalField ?? (host instanceof PanelControl && host.cancelDraft ? host : null);
+    if (field?.matches(':focus-within')) event.preventDefault();
+  }
+  activate() {
+    const {onReset} = this.config;
+    this.externalField?.cancelDraft?.();
+    onReset?.();
+  }
 }
 /** Open the host-selected destination through onLocate(). */
 class Locate extends ItemAction {

@@ -7,6 +7,17 @@ export class PanelControl extends LitElement {
     super();
     this.config = {};
   }
+  get config() { return this._config; }
+  set config(next) {
+    // Switching objects and moving focus can happen before Lit renders the new value.
+    const previous = this._config;
+    this._config = next;
+    if (previous && next !== previous) this.configChanged?.(previous, next);
+  }
+  /** Release nested field drafts before the panel moves focus or removes their inputs. */
+  cancelChildDrafts(selector) {
+    for (const field of this.renderRoot?.querySelectorAll(selector) ?? []) field.cancelDraft();
+  }
   static styles = css`
     :host {
       display: block;
@@ -146,7 +157,10 @@ export class PanelControl extends LitElement {
     return label
       ? html`<div class="heading">
           <span>${label}</span>${showReset && onReset
-            ? html`<gpc-reset .config=${{label, onReset, disabled}}></gpc-reset>`
+            ? html`<gpc-reset .config=${{label, disabled, onReset:() => {
+              this.cancelDraft?.();
+              onReset();
+            }}}></gpc-reset>`
             : nothing}
         </div>`
       : nothing;
@@ -155,6 +169,12 @@ export class PanelControl extends LitElement {
 
 export function register(name, ctor) {
   if (!customElements.get(name)) customElements.define(name, ctor);
+}
+/** Release the host that received this editor's last temporary fill, palette or ramp. */
+export function releasePreview(editor) {
+  const release = editor.previewOwner;
+  editor.previewOwner = null;
+  release?.();
 }
 export function chip(paint, opacity = 1) {
   return html`<span class="chip checker" aria-hidden="true"><i .style=${'background:' + paint + ';opacity:' + opacity}></i></span>`;

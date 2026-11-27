@@ -40,14 +40,18 @@ register('gpc-scale-ramp', ScaleRamp);
 class ColorScale extends PanelControl {
   draft = null;
   invalid = '';
-  willUpdate(changed) {
-    const previous = changed.get('config');
-    const next = this.config.value;
-    if (previous && (previous.scope !== this.config.scope || this.config.disabled ||
-        previous.value?.min !== next?.min || previous.value?.max !== next?.max)) {
-      this.draft = null;
-      this.invalid = '';
+  configChanged(previous, next) {
+    if (previous.scope !== next.scope || next.disabled ||
+        previous.value?.min !== next.value?.min || previous.value?.max !== next.value?.max) {
+      this.cancelDraft();
     }
+  }
+  /** Drop uncommitted bounds before switching or resetting the scale. */
+  cancelDraft() {
+    if (!this.draft && !this.invalid) return;
+    this.draft = null;
+    this.invalid = '';
+    this.requestUpdate();
   }
   commitBound(key, input) {
     if (this.draft?.key !== key) return;

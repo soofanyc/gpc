@@ -1,7 +1,7 @@
 import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
-import { PanelControl, chip, register } from '../shared.js';
+import { PanelControl, chip, register, releasePreview } from '../shared.js';
 import { readColor, withAlpha } from './value.js';
 import './basic.js';
 import './gradient-stops.js';
@@ -68,52 +68,45 @@ class Fill extends PanelControl {
   expanded = false;
   comparing = false;
   alphaOpen = false;
-  previewing = false;
   editorKey = 0;
   invalid = false;
   get state() { return this.draft ?? this.config.value ?? {}; }
   get color() { return activeColor(this.state, this.config.baseColor); }
 
-  willUpdate(changed) {
-    const old = changed.get('config');
-    if (old && old.scope !== this.config.scope) {
-      this.editorKey++;
-      this.alphaOpen = false;
-    }
-    if (this.config.disabled || this.config.fields?.disabled ||
-        this.config.fields?.opacity?.disabled || this.config.fields?.color?.disabled) {
-      this.alphaOpen = false;
-    }
-    if (this.config.disabled) {
-      this.expanded = false;
-    }
-    if (old && (old.scope !== this.config.scope || this.config.disabled || !same(old.value, this.config.value) ||
-      !same(old.baseColor,this.config.baseColor) || old.baseOpacity !== this.config.baseOpacity)) {
+  configChanged(old, next) {
+    const fields = next.fields;
+    const switched = old.scope !== next.scope;
+    const disabled = next.disabled || fields?.disabled;
+    if (switched) this.editorKey++;
+    if (switched || disabled || fields?.opacity?.disabled) this.alphaOpen = false;
+    if (next.disabled) this.expanded = false;
+    if (switched || next.disabled || !same(old.value, next.value) ||
+        !same(old.baseColor, next.baseColor) || old.baseOpacity !== next.baseOpacity) {
       this.draft = null;
       this.comparing = false;
-      this.endPreview(old);
+      releasePreview(this);
     }
+    const closeFields = switched || disabled || old.fields?.type !== fields?.type;
+    if (closeFields || fields?.color?.disabled) this.cancelChildDrafts('gpc-color');
+    if (closeFields || fields?.opacity?.disabled) this.cancelChildDrafts('gpc-opacity');
+    if (closeFields || fields?.stops?.disabled) this.cancelChildDrafts('gpc-gradient-stops');
+    if (closeFields) this.cancelChildDrafts('gpc-fill-geometry');
   }
   disconnectedCallback() {
     this.draft = null;
     this.comparing = false;
-    this.endPreview();
+    releasePreview(this);
     super.disconnectedCallback();
   }
-  endPreview(config = this.config) {
-    if (!this.previewing) return;
-    this.previewing = false;
-    config.onPreview?.();
-  }
   showPreview(value) {
-    this.previewing = true;
-    this.config.onPreview?.(value);
+    this.previewOwner = this.config.onPreview;
+    this.previewOwner?.(value);
   }
   resetPreview(recreateFields = true) {
     if (recreateFields) this.editorKey++;
     this.draft = null;
     this.comparing = false;
-    this.endPreview();
+    releasePreview(this);
     this.requestUpdate();
   }
   hasError(root = this.renderRoot) {
@@ -135,7 +128,11 @@ class Fill extends PanelControl {
       }
     });
   }
-  edit(patch, preview = false) {
+  owns(owner) {
+    return owner.scope === this.config.scope && !this.config.disabled;
+  }
+  edit(patch, preview = false, owner = this.config) {
+    if (!this.owns(owner)) return;
     const next = { ...this.state, ...patch };
     for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
     this.comparing = false;
@@ -143,7 +140,7 @@ class Fill extends PanelControl {
       const changed = !same(next, this.config.value ?? {});
       if (preview && changed) this.showPreview(next);
       else {
-        this.endPreview();
+        releasePreview(this);
         if (!preview && changed) this.config.onChange?.(next);
       }
       return;
@@ -151,13 +148,13 @@ class Fill extends PanelControl {
     if (!preview) {
       this.draft = same(next, this.config.value ?? {}) ? null : next;
       this.requestUpdate();
-      if (!this.draft) { this.endPreview(); return; }
+      if (!this.draft) { releasePreview(this); return; }
     }
     this.showPreview(next);
   }
-  changeColor(color, preview = false) {
+  changeColor(color, preview = false, owner = this.config) {
     const mode = modeOf(color);
-    this.edit({ paint: {...this.state.paint, mode, [mode]:color} },preview);
+    this.edit({ paint: {...this.state.paint, mode, [mode]:color} },preview,owner);
   }
   switchMode(mode) {
     const current = this.color, oldMode = modeOf(current), base = this.config.baseColor;
@@ -188,36 +185,38 @@ class Fill extends PanelControl {
   chartFields(color) {
     const openingPaint = this.state.paint;
     const mode = modeOf(color);
-    const disabled = this.config.disabled;
+    const owner = this.config, {disabled} = owner;
     // Esc restores inheritance as well as the displayed color. Keep any other edits made since opening.
     const restore = reverted => {
       const paint = {...this.state.paint, mode, [mode]:reverted};
       const opening = {...openingPaint, mode, [mode]:color};
-      this.edit({paint:same(paint, opening) ? openingPaint : paint});
+      this.edit({paint:same(paint, opening) ? openingPaint : paint}, false, owner);
     };
     if (typeof color !== 'string') {
-      const change = (field,value,preview = false) => this.changeColor(changeChartGeometry(color,field,value),preview);
+      const change = (field,value,preview = false) => this.changeColor(changeChartGeometry(color,field,value),preview,owner);
       return {type:color.type,preview:fillPreview(color),disabled,...chartGeometry(color),
         onChange:change, onPreviewAngle:value=>change('angle',value,true),
-        onCancel:()=>this.draft ? this.showPreview(this.draft) : this.endPreview(),
+        onCancel:()=>{ if (this.owns(owner)) this.draft ? this.showPreview(this.draft) : releasePreview(this); },
         stops:{value:color.colorStops,minStops:1,format:'hex',disabled,
           onRestoreColor:(index, original) => {
+            if (!this.owns(owner)) return;
             const gradient = this.color;
             const colorStops = gradient.colorStops.map((stop, i) => i === index ? {...stop,color:original} : stop);
             restore({...gradient,colorStops});
           },
-          onChange:colorStops=>this.changeColor({...color,colorStops}),
-          onPreview:colorStops=>this.changeColor({...color,colorStops},true)}};
+          onChange:colorStops=>this.changeColor({...color,colorStops},false,owner),
+          onPreview:colorStops=>this.changeColor({...color,colorStops},true,owner)}};
     }
     const parsed = readColor(color,'css',this);
     if (!parsed) return;
     const rgb = (hex,preview) => {
-      if (this.config.immediate && preview && hex === parsed.hex) this.endPreview();
+      if (!this.owns(owner)) return;
+      if (this.config.immediate && preview && hex === parsed.hex) releasePreview(this);
       else this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
     };
     return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,disabled,onRestore:()=>restore(color),onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
-      opacity:{label:'单色不透明度',value:parsed.alpha,disabled,onChange:n=>this.changeColor(withAlpha(parsed,n)),
-        onPreview:n=>this.changeColor(withAlpha(parsed,n),true)}};
+      opacity:{label:'单色不透明度',value:parsed.alpha,disabled,onChange:n=>this.changeColor(withAlpha(parsed,n),false,owner),
+        onPreview:n=>this.changeColor(withAlpha(parsed,n),true,owner)}};
   }
   paintFields(fields) {
     if (!fields) return nothing;
@@ -230,7 +229,7 @@ class Fill extends PanelControl {
       return html`<div class="column"><div class="solid-row"><gpc-color .config=${colorConfig}></gpc-color>
         ${color.swatchOnly ? html`<slot name="value"></slot>` : nothing}
         ${collapseOpacity ? html`<button type="button" class="alpha-disclosure" aria-expanded=${this.alphaOpen}
-          ?disabled=${Boolean(disabled || opacity?.disabled || color?.disabled)}
+          ?disabled=${Boolean(disabled || opacity?.disabled)}
           aria-label=${opacity.ariaLabel+' '+collapseOpacity} @click=${()=>{this.alphaOpen=!this.alphaOpen;this.requestUpdate();}}>${collapseOpacity}</button>` : nothing}
       </div>${!collapseOpacity || this.alphaOpen ? html`<gpc-opacity ?compact=${compact} .config=${opacityConfig}></gpc-opacity>` : nothing}</div>`;
     }
@@ -254,7 +253,8 @@ class Fill extends PanelControl {
   render() {
     if (this.config.fields) return keyed(this.editorKey,this.paintFields(this.config.fields));
     if (!this.config.baseColor) return nothing;
-    const { value = {}, label = '填充颜色', groupLabel = label, baseColor, baseOpacity = 100, compact, disabled } = this.config;
+    const owner = this.config;
+    const { value = {}, label = '填充颜色', groupLabel = label, baseColor, baseOpacity = 100, compact, disabled } = owner;
     const state = this.state, color = this.color, mode = modeOf(color);
     const opacity = state.opacity ?? baseOpacity;
     const dirty = !same(state.paint, value.paint) || state.opacity !== value.opacity;
@@ -285,13 +285,13 @@ class Fill extends PanelControl {
           <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${disabled || state.opacity===undefined}
             @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
         <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,disabled,
-          onChange:n=>this.edit({opacity:n}),onPreview:n=>this.edit({opacity:n},true)}}></gpc-opacity>
+          onChange:n=>this.edit({opacity:n},false,owner),onPreview:n=>this.edit({opacity:n},true,owner)}}></gpc-opacity>
       </div>`}
       ${this.config.immediate || (compact && !this.expanded) ? nothing : html`<div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
         <button type="button" ?disabled=${disabled || (!dirty && !this.comparing && !invalid)} @click=${()=>this.resetPreview()}>取消</button>
         <button class="apply" type="button" ?disabled=${disabled || !dirty || invalid} @click=${()=>{
           if (this.hasError()) return;
-          this.draft=null; this.comparing=false; this.endPreview(); this.config.onChange?.(state); this.requestUpdate();
+          this.draft=null; this.comparing=false; releasePreview(this); this.config.onChange?.(state); this.requestUpdate();
         }}>应用</button></div>`}
     </div>`);
   }

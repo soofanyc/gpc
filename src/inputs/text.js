@@ -1,30 +1,35 @@
 import { html, nothing } from 'lit';
 import { register } from '../shared.js';
-import { InputField } from './field.js';
+import { DraftField } from './field.js';
 
-class TextField extends InputField {
-  draft = null;
+class TextField extends DraftField {
   composing = false;
-  willUpdate(changes) {
-    const previous = changes.get('config');
-    if (previous && (previous.scope !== this.config.scope || previous.value !== this.config.value || this.config.disabled)) {
-      this.composing = false;
-      this.draft = null;
-      this.clearError();
-    } else if (previous && this.rejected) this.validate(this.rejected.value);
+  discard(owner) {
+    this.composing = false;
+    super.discard(owner);
+  }
+  cancelDraft(owner = this.config) {
+    super.cancelDraft(owner, owner.value ?? '');
   }
   get input() {
     return this.querySelector('input') ?? this.renderRoot?.querySelector('input');
   }
   updated() {
-    if (this.composing) return;
     const input = this.input;
-    if (!input) return;
+    if (this.disabledInput && (this.disabledInput !== input || !this.config.disabled)) {
+      this.disabledInput.disabled = false;
+      this.disabledInput = null;
+    }
+    if (this.config.disabled && input && this.contains(input) && !input.disabled) {
+      input.disabled = true;
+      this.disabledInput = input;
+    }
+    if (!input || this.composing) return;
     const value = this.draft ?? this.config.value ?? '';
     if (input.value !== value) input.value = value;
   }
   preview(input) {
-    if (this.draft === input.value) return;
+    if (this.config.disabled || this.draft === input.value) return;
     if (this.draft === null && this.config.draftHint) this.requestUpdate();
     this.draft = input.value;
     this.clearError();
@@ -58,9 +63,7 @@ class TextField extends InputField {
               this.setError(message);
               return;
             }
-            this.draft = null;
-            this.clearError();
-            this.requestUpdate();
+            this.cancelDraft();
             onReset();
           })
       )}
@@ -82,11 +85,8 @@ class TextField extends InputField {
             e.preventDefault();
             e.stopPropagation();
             const hadError = Boolean(this.error);
-            if (this.draft !== null) this.config.onPreview?.(this.config.value ?? '');
-            this.draft = null;
-            this.clearError();
+            this.cancelDraft();
             if (!hadError) this.config.onFeedback?.('');
-            this.requestUpdate();
           }
         }}
       >

@@ -68,16 +68,18 @@ class Opacity extends PanelControl {
   ];
   text = null;
   error = '';
-  willUpdate(changed) {
-    const previous = changed.get('config');
-    if (previous && (previous.scope !== this.config.scope || previous.value !== this.config.value || this.config.disabled)) {
+  configChanged(previous, next) {
+    if (previous.scope !== next.scope || next.disabled) this.cancelDraft(undefined, previous);
+    else if (previous.value !== next.value) {
       this.text = null;
-      this.report('');
+      this.previewed = false;
+      this.report('', previous);
     }
   }
   commit(input) {
+    if (this.text === null || this.config.disabled) return;
     if (input.value === '' || !input.validity.valid) {
-      if (this.config.onCancel) this.cancel(opacityError);
+      if (this.config.onCancel) this.cancelDraft(opacityError);
       else {
         this.error = opacityError;
         this.requestUpdate();
@@ -86,21 +88,30 @@ class Opacity extends PanelControl {
     }
     const n = input.valueAsNumber;
     this.text = null;
+    this.previewed = false;
     this.report('');
     if (n !== this.config.value) this.config.onChange?.(n);
     else this.config.onPreview?.(n);
     this.requestUpdate();
   }
-  cancel(message) {
+  /** Discard the pending percent and restore the active host preview. */
+  cancelDraft(message, owner = this.config) {
+    const hadDraft = this.text !== null;
+    const previewed = this.previewed;
+    const {onCancel, onPreview, value} = owner;
     this.text = null;
-    this.report('');
-    this.config.onCancel?.(message);
-    this.requestUpdate();
+    this.previewed = false;
+    this.report('', owner);
+    if (hadDraft) {
+      if (onCancel) onCancel(message);
+      else if (previewed) onPreview?.(value);
+      this.requestUpdate();
+    }
   }
-  report(message) {
+  report(message, owner = this.config) {
     if (message === this.error) return;
     this.error = message;
-    this.config.onFeedback?.(message);
+    owner.onFeedback?.(message);
   }
   render() {
     const { value = 100, label = '不透明度', placeholder = '', disabled, onPreview, onCancel } = this.config;
@@ -120,17 +131,18 @@ class Opacity extends PanelControl {
           @input=${(e) => {
             this.text = String(Math.round(e.target.valueAsNumber * 10) / 10);
             e.target.value = this.text;
+            this.previewed = Boolean(onPreview);
             onPreview?.(e.target.valueAsNumber);
             this.report('');
             this.requestUpdate();
           }}
           @change=${(e) => this.commit(e.target)}
-          @pointercancel=${() => { if (onCancel && this.text !== null) this.cancel(); }}
+          @pointercancel=${() => { if (onCancel && this.text !== null) this.cancelDraft(); }}
           @keydown=${(e) => {
             if (e.key === 'Escape' && !e.isComposing && (this.text !== null || this.error)) {
               e.preventDefault();
               e.stopPropagation();
-              this.cancel();
+              this.cancelDraft();
             }
           }}
         />
@@ -152,6 +164,7 @@ class Opacity extends PanelControl {
             this.text = e.target.value;
             if (!onCancel) return;
             const valid = e.target.validity.valid;
+            this.previewed = Boolean(onPreview);
             onPreview?.(valid ? e.target.valueAsNumber : value);
             this.report(valid ? '' : opacityError);
             this.requestUpdate();
@@ -163,7 +176,7 @@ class Opacity extends PanelControl {
             if (e.key === 'Escape' && !e.isComposing && (this.text !== null || this.error)) {
               e.preventDefault();
               e.stopPropagation();
-              this.cancel();
+              this.cancelDraft();
             }
           }}
         />%

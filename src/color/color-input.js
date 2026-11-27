@@ -36,10 +36,8 @@ class ColorInput extends PanelControl {
   get invalidMessage() {
     return this.format === 'css' ? '请输入有效的 CSS 颜色或主题变量。' : '请输入三位或六位 HEX，例如 #35877e。';
   }
-  willUpdate(changed) {
-    const old = changed.get('config');
-    if (!old) return;
-    const cfg = this.config, d = this.draft;
+  configChanged(old, cfg) {
+    const d = this.draft;
     const rebind = old.label !== cfg.label || old.format !== cfg.format || old.scope !== cfg.scope ||
       old.disabled !== cfg.disabled || old.colorContext !== cfg.colorContext;
     const valueChanged = old.value !== cfg.value;
@@ -47,13 +45,23 @@ class ColorInput extends PanelControl {
     if (!rebind && !valueChanged && !paintChanged) return;
     if (!rebind && d && (cfg.value === d.accepted || this.format === 'hex' && this.parse(cfg.value)?.value === d.accepted) &&
         (valueChanged || d.previewed)) return;
+    this.clearDraft();
+    if (rebind) this.releasePreview(d, old);
+  }
+  /** Cancel an inline edit or pending picker preview before the host resets this field. */
+  cancelDraft() {
+    if (this.fieldText === null && !this.draft && !this.error) return;
+    const draft = this.draft;
+    this.clearDraft();
+    this.releasePreview(draft);
+    this.requestUpdate();
+  }
+  clearDraft() {
     this.fieldText = null;
     this.error = '';
-    if (d) {
-      // A replacement config owns the new paint; never replay an old sample or blur into it.
-      this.detach();
-      this.renderRoot.querySelector('.picker')?.hidePopover();
-    }
+    if (!this.draft) return;
+    this.detach();
+    this.renderRoot.querySelector('.picker')?.hidePopover();
   }
   disconnectedCallback() {
     this.detach();
@@ -104,11 +112,10 @@ class ColorInput extends PanelControl {
     const top = below + box.height <= innerHeight - 6 || above < 6 ? below : above;
     dialog.style.top = Math.max(6, Math.min(top, innerHeight - box.height - 6)) + 'px';
   };
-  releasePreview() {
-    const d = this.draft;
+  releasePreview(d = this.draft, owner = this.config) {
     if (!d?.previewed) return;
     d.previewed = false;
-    this.config.onPreview?.(d.accepted);
+    owner.onPreview?.(d.accepted);
   }
   showParsed(parsed) {
     const d = this.draft, next = hsv(parsed.hex);

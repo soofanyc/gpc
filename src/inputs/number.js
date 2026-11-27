@@ -1,11 +1,11 @@
 import { css, html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { register } from '../shared.js';
-import { InputField } from './field.js';
+import { DraftField } from './field.js';
 
-class NumberField extends InputField {
+class NumberField extends DraftField {
   static styles = [
-    InputField.styles,
+    DraftField.styles,
     css`
       .box {
         display: flex;
@@ -64,23 +64,16 @@ class NumberField extends InputField {
       }
     `
   ];
-  draft = null;
-  willUpdate(changes) {
-    const previous = changes.get('config');
-    if (previous && (previous.scope !== this.config.scope || previous.value !== this.config.value || this.config.disabled))
-      this.discard();
-    else if (previous && this.rejected) this.validate(this.rejected.value);
-  }
-  discard() {
-    this.draft = null;
-    this.clearError();
-  }
   apply(value, reset = false) {
     const { onChange, onReset } = this.config;
     if (!this.validate(value)) return false;
-    this.discard();
-    if (reset && onReset) onReset();
-    else if (value !== this.config.value) onChange?.(value);
+    if (reset && onReset) {
+      this.cancelDraft();
+      onReset();
+    } else {
+      this.discard();
+      if (value !== this.config.value) onChange?.(value);
+    }
     this.requestUpdate();
     return true;
   }
@@ -155,10 +148,8 @@ class NumberField extends InputField {
               e.preventDefault();
               e.stopPropagation();
               const hadError = Boolean(this.error);
-              if (this.draft !== null) this.config.onPreview?.(value);
-              this.discard();
+              this.cancelDraft();
               if (!hadError) this.config.onFeedback?.('');
-              this.requestUpdate();
             }
             if (e.key === 'Enter' && this.commit(e.target)) e.target.blur();
           }}

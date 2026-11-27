@@ -31,9 +31,12 @@ class Stroke extends PanelControl {
     .alpha { padding:2px; font-size:0.88em; white-space:nowrap; color:var(--pc-muted); border:0; background:transparent; }
     ::slotted([slot=color-value]) { flex:1; min-width:0; width:0; }
   `];
-  willUpdate(changes) {
-    const old = changes.get('config');
-    if ((old && old.target !== this.config.target) || this.config.opacity?.disabled || this.config.color?.disabled) {
+  configChanged(old, next) {
+    const switched = old.target !== next.target;
+    if (switched || next.width?.disabled) this.cancelChildDrafts('gpc-number, gpc-typed-value');
+    if (switched || next.color?.disabled) this.cancelChildDrafts('gpc-color');
+    if (switched || !next.opacity || next.opacity.disabled) {
+      this.cancelChildDrafts('gpc-opacity');
       this.alphaOpen = false;
     }
   }
@@ -48,11 +51,11 @@ class Stroke extends PanelControl {
   }
   label(name, text, field) {
     return html`<div class="label"><span>${text}</span><slot name=${name + '-tools'}></slot>
-      ${field.onReset ? html`<gpc-reset .config=${{label:field.label || text, onReset:field.onReset, disabled:field.disabled}}></gpc-reset>` : nothing}</div>`;
+      ${field.onReset ? html`<gpc-reset for=${name} .config=${{label:field.label || text, onReset:field.onReset, disabled:field.disabled}}></gpc-reset>` : nothing}</div>`;
   }
   width(field) {
     if (!field.edges) return html`<div class="property">${this.label('width', field.label || '线宽', field)}
-      <gpc-number compact .config=${{label:'线宽', unit:'px', min:0, ...field}}></gpc-number></div>`;
+      <gpc-number id="width" compact .config=${{label:'线宽', unit:'px', min:0, ...field}}></gpc-number></div>`;
     const single = field.edges.length === 1;
     return html`<div class="property width"><span class="label">线宽</span><span class="tools"><slot name="width-tools"></slot></span>
       <div class=${'edges' + (single ? ' single' : '')}>${field.edges.map(edge => html`<div>
@@ -70,13 +73,13 @@ class Stroke extends PanelControl {
     return keyed(target, html`<div class="group">
       ${this.width(width)}
       <div class="property">${this.label('line','线型',line)}
-        <gpc-select compact .config=${{label:'线型', options:strokeLineTypes, lineSample:true, ...line}}></gpc-select>
+        <gpc-select id="line" compact .config=${{label:'线型', options:strokeLineTypes, lineSample:true, ...line}}></gpc-select>
         <slot class="extra" name="line-note"></slot></div>
       <div class="property">${this.label('color','颜色',color)}<div class="value">
-        <gpc-color compact ?data-swatch=${color.swatchOnly} .config=${{label, format:'css', hideOpacity:Boolean(opacity), ...color}}></gpc-color>
+        <gpc-color id="color" compact ?data-swatch=${color.swatchOnly} .config=${{label, format:'css', hideOpacity:Boolean(opacity), ...color}}></gpc-color>
         <slot name="color-value"></slot>
         ${opacity ? html`<button class="alpha" type="button" aria-expanded=${Boolean(this.alphaOpen)}
-          ?disabled=${Boolean(opacity.disabled || color.disabled)}
+          ?disabled=${opacity.disabled}
           aria-label=${(opacity.ariaLabel || label + '透明度') + ' ' + (opacity.value == null ? '混合值' : opacity.value + '%')}
           @click=${() => { this.alphaOpen = !this.alphaOpen; }}>${opacity.value == null ? '—' : opacity.value + '%'}</button>` : nothing}
       </div>${opacity && this.alphaOpen ? html`<gpc-opacity class="opacity" compact .config=${opacity}></gpc-opacity>` : nothing}

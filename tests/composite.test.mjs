@@ -38,6 +38,19 @@ test('描边线宽可以预览和取消，线型及颜色单独提交', async (t
   await stroke.getByRole('textbox', { name: '颜色', exact: true }).press('Enter');
   assert.equal(await sample.getAttribute('data-width'), '1.5');
   assert.equal(await sample.evaluate(el => el.style.borderTopStyle + ' ' + el.style.borderTopColor), 'dashed rgb(188, 53, 66)');
+  await stroke.evaluate(el => {
+    const sample = document.getElementById('stroke-sample');
+    sample.dataset.width = '3';
+    el.config = {...el.config, width:{...el.config.width, value:3, onReset() {
+      delete sample.dataset.width;
+      el.config = {...el.config, width:{...el.config.width, onReset:undefined}};
+    }}};
+  });
+  await width.fill('7');
+  await stroke.getByRole('button', {name:'线宽，自动（默认）'}).click();
+  await stroke.getByRole('combobox', {name:'线型'}).focus();
+  assert.equal(await width.inputValue(), '3');
+  assert.equal(await sample.getAttribute('data-width'), null);
 });
 
 test('组合配置保留有效范围、原始值类型和各轴的独立覆盖', async (t) => {
@@ -121,4 +134,12 @@ test('CSS 输入把每次草稿交回宿主，输入法可单独取消选词', a
   assert.deepEqual(await page.evaluate(() => window.unitEvents), ['start', '60%', false]);
   await input.fill('80%'); await input.press('Enter');
   assert.deepEqual(await page.evaluate(() => window.unitEvents), ['start', '60%', false, 'start', '80%', true]);
+  await input.fill('44px');
+  await input.evaluate(node => {
+    const field = node.parentElement;
+    field.config = {scope:'B', value:'20px', onFinish:() => window.unitEvents.push('B')};
+    node.blur();
+  });
+  assert.deepEqual(await page.evaluate(() => window.unitEvents.slice(-3)), ['start', '44px', false]);
+  assert.equal(await input.inputValue(), '20px');
 });

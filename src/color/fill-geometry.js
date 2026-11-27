@@ -45,6 +45,12 @@ class FillGeometry extends PanelControl {
     input,select { width:100%; }
   `];
   drag = null;
+  /** Release pointer and text edits before the parent removes this geometry. */
+  cancelDraft() {
+    this.editingInput = null;
+    this.finishDrag(false);
+    this.requestUpdate();
+  }
   disconnectedCallback() { this.finishDrag(false); super.disconnectedCallback(); }
   willUpdate(changed) {
     const old = changed.get('config');
@@ -91,6 +97,8 @@ class FillGeometry extends PanelControl {
   }
   input(key, label, value, unit, type = 'number', placeholder = '') {
     const commit = input => {
+      if (this.editingInput !== input || this.config.disabled) return;
+      this.editingInput = null;
       if (input.value === '' || !input.validity.valid) { input.value = value ?? ''; return; }
       const next = type === 'number' ? input.valueAsNumber : input.value.trim();
       if (String(value ?? '') !== String(next)) this.config.onChange?.(key,next);
@@ -98,6 +106,7 @@ class FillGeometry extends PanelControl {
     return html`<label>${label}${unit ? ' ('+unit+')' : ''}<input type=${type} step="any"
       min=${key==='r' ? '0' : nothing} aria-label=${label==='角度'?'渐变角度':label}
       placeholder=${placeholder} .value=${live(String(value ?? ''))} ?disabled=${this.config.disabled}
+      @input=${e=>{this.editingInput=e.currentTarget;}}
       @change=${e=>commit(e.target)} @keydown=${e=>{
         if(e.key==='Enter') {e.preventDefault();e.target.blur();}
         if(e.key==='Escape') {e.stopPropagation();e.target.value=value ?? '';e.target.blur();}
