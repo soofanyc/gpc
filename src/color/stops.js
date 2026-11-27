@@ -8,6 +8,7 @@ export const ordered = stops => [...stops].sort((a, b) => a.offset - b.offset);
 
 export function pointerOffset(event, rail) {
   const box = rail.getBoundingClientRect();
+  if (!(box.width > 0)) return 0;
   return Math.max(0, Math.min(1, (event.clientX - box.left) / box.width));
 }
 

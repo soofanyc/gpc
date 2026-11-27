@@ -74,7 +74,7 @@ class FillGeometry extends PanelControl {
     if (!this.drag) return;
     const {angle,config} = this.drag;
     this.drag = null;
-    if (commit && angle !== config.angle) config.onChange('angle',angle);
+    if (commit && angle !== config.angle) config.onChange?.('angle',angle);
     else config.onCancel?.();
     this.requestUpdate();
   }
@@ -84,7 +84,7 @@ class FillGeometry extends PanelControl {
     } else {
       const delta = {ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[event.key];
       if (!delta || this.drag) return;
-      this.config.onChange('angle',((this.config.angle + delta*(event.shiftKey ? 10 : 1)) % 360 + 360) % 360);
+      this.config.onChange?.('angle',((this.config.angle + delta*(event.shiftKey ? 10 : 1)) % 360 + 360) % 360);
     }
     event.preventDefault();
     event.stopPropagation();
@@ -93,7 +93,7 @@ class FillGeometry extends PanelControl {
     const commit = input => {
       if (input.value === '' || !input.validity.valid) { input.value = value ?? ''; return; }
       const next = type === 'number' ? input.valueAsNumber : input.value.trim();
-      if (String(value ?? '') !== String(next)) this.config.onChange(key,next);
+      if (String(value ?? '') !== String(next)) this.config.onChange?.(key,next);
     };
     return html`<label>${label}${unit ? ' ('+unit+')' : ''}<input type=${type} step="any"
       min=${key==='r' ? '0' : nothing} aria-label=${label==='角度'?'渐变角度':label}
@@ -113,8 +113,8 @@ class FillGeometry extends PanelControl {
         @pointerup=${e=>{if(this.drag?.id===e.pointerId){this.move(e);this.finishDrag(true);}}}
         @pointercancel=${()=>this.finishDrag(false)} @lostpointercapture=${()=>this.finishDrag(false)} @keydown=${this.key}>
         <span style=${'transform:rotate('+(angle-90)+'deg)'}></span></button>` : nothing}</div>
-      <div class="fields"><label>类型<select aria-label="渐变类型" ?disabled=${disabled} @change=${e=>this.config.onChange('type',e.target.value)}>
-        <option value="linear" .selected=${type==='linear'}>线性渐变</option><option value="radial" .selected=${type==='radial'}>径向渐变</option></select></label>
+      <div class="fields"><label>类型<select aria-label="渐变类型" ?disabled=${disabled} .value=${live(type)} @change=${e=>{this.config.onChange?.('type',e.target.value);this.requestUpdate();}}>
+        <option value="linear" ?selected=${type==='linear'}>线性渐变</option><option value="radial" ?selected=${type==='radial'}>径向渐变</option></select></label>
         ${type==='linear' ? this.input('angle','角度',angle,'°','number',angleHint) : nothing}</div>
       ${type==='radial' && radial ? html`<div class="fields">
         ${this.input('x','中心 X',radial.center[0],radial.unit)}${this.input('y','中心 Y',radial.center[1],radial.unit)}

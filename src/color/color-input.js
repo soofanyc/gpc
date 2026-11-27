@@ -126,7 +126,7 @@ class ColorInput extends PanelControl {
     if (changed) {
       if (d.restore) d.restore();
       else if (d.original == null && this.config.onReset) this.config.onReset();
-      else this.config.onChange(d.original);
+      else this.config.onChange?.(d.original);
     }
   }
   finish(revert = false) {
@@ -154,7 +154,7 @@ class ColorInput extends PanelControl {
     const value = d.parsed.value;
     if (value !== d.accepted) {
       d.accepted = value;
-      this.config.onChange(value);
+      this.config.onChange?.(value);
     }
   }
   setDraft(text, syncPlane = true, preview = true) {
@@ -184,6 +184,7 @@ class ColorInput extends PanelControl {
   }
   planeAt(e) {
     const box = e.currentTarget.getBoundingClientRect();
+    if (!(box.width > 0 && box.height > 0)) return;
     this.draft.s = clamp((e.clientX - box.left) / box.width);
     this.draft.v = 1 - clamp((e.clientY - box.top) / box.height);
     this.applyHSV();
@@ -200,7 +201,7 @@ class ColorInput extends PanelControl {
     this.error = parsed ? '' : this.invalidMessage;
     if (parsed) {
       this.fieldText = null;
-      if (parsed.value !== this.config.value) this.config.onChange(parsed.value);
+      if (parsed.value !== this.config.value) this.config.onChange?.(parsed.value);
     }
     this.requestUpdate();
   }
@@ -299,7 +300,13 @@ class ColorInput extends PanelControl {
             @input=${e => { this.fieldText = e.target.value; this.error = ''; this.requestUpdate(); }}
             @change=${this.commitText} @keydown=${e => {
               if (e.key === 'Enter' && !e.isComposing) e.target.blur();
-              if (e.key === 'Escape') { this.fieldText = null; this.error = ''; this.requestUpdate(); }
+              if (e.key === 'Escape' && !e.isComposing && (this.fieldText !== null || this.error)) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.fieldText = null;
+                this.error = '';
+                this.requestUpdate();
+              }
             }} />`}
       </div>${this.error ? html`<small class="error" role="alert">${this.error}</small>` : nothing}</div>
       <div class="picker" popover="auto" role="dialog" aria-label=${label + '取色器'}

@@ -40,7 +40,7 @@ class FillMode extends PanelControl {
               ?disabled=${disabled}
               aria-pressed=${id === value}
               @click=${() => {
-                if (value !== id) onChange(id);
+                if (value !== id) onChange?.(id);
               }}
             >
               ${title}
@@ -70,9 +70,9 @@ class Opacity extends PanelControl {
   error = '';
   willUpdate(changed) {
     const previous = changed.get('config');
-    if (previous && previous.value !== this.config.value) {
+    if (previous && (previous.scope !== this.config.scope || previous.value !== this.config.value || this.config.disabled)) {
       this.text = null;
-      this.error = '';
+      this.report('');
     }
   }
   commit(input) {
@@ -87,7 +87,7 @@ class Opacity extends PanelControl {
     const n = input.valueAsNumber;
     this.text = null;
     this.report('');
-    if (n !== this.config.value) this.config.onChange(n);
+    if (n !== this.config.value) this.config.onChange?.(n);
     else this.config.onPreview?.(n);
     this.requestUpdate();
   }
@@ -126,7 +126,13 @@ class Opacity extends PanelControl {
           }}
           @change=${(e) => this.commit(e.target)}
           @pointercancel=${() => { if (onCancel && this.text !== null) this.cancel(); }}
-          @keydown=${(e) => { if (onCancel && e.key === 'Escape' && this.text !== null) this.cancel(); }}
+          @keydown=${(e) => {
+            if (e.key === 'Escape' && !e.isComposing && (this.text !== null || this.error)) {
+              e.preventDefault();
+              e.stopPropagation();
+              this.cancel();
+            }
+          }}
         />
         <input
           type="number"
@@ -154,7 +160,11 @@ class Opacity extends PanelControl {
           @blur=${(e) => { if (onCancel && this.text !== null) this.commit(e.target); }}
           @keydown=${(e) => {
             if (e.key === 'Enter') e.target.blur();
-            if (e.key === 'Escape') this.cancel();
+            if (e.key === 'Escape' && !e.isComposing && (this.text !== null || this.error)) {
+              e.preventDefault();
+              e.stopPropagation();
+              this.cancel();
+            }
           }}
         />%
       </div>

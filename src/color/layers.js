@@ -96,15 +96,21 @@ class FillLayers extends PanelControl {
   drag = null;
   willUpdate(changed) {
     const previous = changed.get('config');
-    if (this.drag && previous && previous.value?.some((layer, i) => layer.id !== this.config.value?.[i]?.id)) this.drag = null;
+    if (this.drag && (this.config.disabled ||
+        (previous && previous.value?.some((layer, i) => layer.id !== this.config.value?.[i]?.id))))
+      this.drag = null;
+  }
+  disconnectedCallback() {
+    this.drag = null;
+    super.disconnectedCallback();
   }
   render() {
-    const { value = [], selectedId, kinds = [], onAdd, onSelect, onChange } = this.config;
+    const { value = [], selectedId, kinds = [], disabled, onAdd, onSelect, onChange } = this.config;
     const index = value.findIndex((l) => l.id === selectedId);
     const move = (from, to) => {
-      if (to == null || from === to || to < 0 || to >= value.length) return;
-      onChange(moveItem(value, from, to));
-      if (!this.compact) onSelect(value[from].id);
+      if (disabled || to == null || from === to || to < 0 || to >= value.length) return;
+      onChange?.(moveItem(value, from, to));
+      if (!this.compact) onSelect?.(value[from].id);
     };
     const finish = (e) => {
       const drag = this.drag;
@@ -114,7 +120,7 @@ class FillLayers extends PanelControl {
       if (e.type === 'pointerup') move(drag.from, drag.to);
     };
     const start = (e, i) => {
-      if (e.button !== 0 || this.drag) return;
+      if (disabled || e.button !== 0 || this.drag) return;
       e.currentTarget.setPointerCapture(e.pointerId);
       this.drag = { from: i, to: i, pointer: e.pointerId };
     };
@@ -148,7 +154,7 @@ class FillLayers extends PanelControl {
             >
               ${this.compact ? html`<button type="button" class="grip" aria-label=${handle}
                 title="上层优先显示。拖动或按 ↑ ↓ 排序" aria-keyshortcuts="ArrowUp ArrowDown"
-                ?disabled=${value.length < 2} @pointerdown=${e => start(e, i)}
+                ?disabled=${disabled || value.length < 2} @pointerdown=${e => start(e, i)}
                 @keydown=${e => {
                   if (!['ArrowUp','ArrowDown'].includes(e.key)) return;
                   e.preventDefault();
@@ -157,23 +163,24 @@ class FillLayers extends PanelControl {
                   if (to >= 0 && to < value.length) this.updateComplete.then(() => this.renderRoot.querySelector(`[data-index="${to}"] .grip`)?.focus());
                 }}><i class="dots" aria-hidden="true"></i></button>`
                 : html`<span aria-hidden="true" class="grip" title="拖动排序" @pointerdown=${e => start(e, i)}>⠿</span>`}
-              <button class="item" aria-label=${name} title=${name} data-shape=${this.compact && layer.shape || nothing}
-                aria-pressed=${index === i} @click=${() => onSelect(layer.id)}>
+              <button type="button" class="item" ?disabled=${disabled} aria-label=${name} title=${name} data-shape=${this.compact && layer.shape || nothing}
+                aria-pressed=${index === i} @click=${() => onSelect?.(layer.id)}>
                 ${chip(layer.preview, layer.previewOpacity)}${this.compact ? html`<span class="name">${layer.label}</span>
                   ${layer.detail ? html`<span class="detail">${layer.detail}</span>` : nothing}` : layer.label}
               </button>
               <button
-                class=${this.compact ? 'visibility' : ''} aria-label=${toggle} title=${toggle}
+                type="button"
+                class=${this.compact ? 'visibility' : ''} ?disabled=${disabled} aria-label=${toggle} title=${toggle}
                 @click=${() =>
-                  onChange(value.map((l) => (l.id === layer.id ? { ...l, visible: !l.visible } : l)))}
+                  onChange?.(value.map((l) => (l.id === layer.id ? { ...l, visible: !l.visible } : l)))}
               >
                 ${this.compact ? html`<svg viewBox="0 0 24 24" aria-hidden="true">
                   ${layer.visible ? svg`<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>`
                     : svg`<path d="m3 3 18 18M10 5.2a11 11 0 0 1 2-.2c6.5 0 10 7 10 7a20 20 0 0 1-3.3 4.2M6.2 6.2C3.5 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.1-.4 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>`}
                 </svg>` : layer.visible ? '隐藏' : '显示'}
               </button>
-              ${this.compact ? html`<gpc-remove .config=${{label:'删除' + name,
-                onRemove:() => onChange(value.filter(item => item.id !== layer.id))}}></gpc-remove>` : nothing}
+              ${this.compact ? html`<gpc-remove .config=${{label:'删除' + name, disabled,
+                onRemove:() => onChange?.(value.filter(item => item.id !== layer.id))}}></gpc-remove>` : nothing}
             </div>`;
           }
         )}
@@ -183,10 +190,11 @@ class FillLayers extends PanelControl {
           ? html`<select
               class="fill"
               aria-label="添加填充层"
+              ?disabled=${disabled}
               @change=${(e) => {
                 const type = e.target.value;
                 e.target.value = '';
-                if (type) onAdd(type);
+                if (type) onAdd?.(type);
               }}
             >
               <option value="">＋ 添加图层</option>
@@ -194,23 +202,26 @@ class FillLayers extends PanelControl {
             </select>`
           : nothing}
         ${this.compact ? nothing : html`<button
+          type="button"
           aria-label="图层上移"
-          ?disabled=${index < 1}
-          @click=${() => onChange(moveItem(value, index, index - 1))}
+          ?disabled=${disabled || index < 1}
+          @click=${() => onChange?.(moveItem(value, index, index - 1))}
         >
           ↑
         </button>
         <button
+          type="button"
           aria-label="图层下移"
-          ?disabled=${index < 0 || index >= value.length - 1}
-          @click=${() => onChange(moveItem(value, index, index + 1))}
+          ?disabled=${disabled || index < 0 || index >= value.length - 1}
+          @click=${() => onChange?.(moveItem(value, index, index + 1))}
         >
           ↓
         </button>
         <button
+          type="button"
           aria-label="移除选中图层"
-          ?disabled=${index < 0}
-          @click=${() => onChange(value.filter((l) => l.id !== selectedId))}
+          ?disabled=${disabled || index < 0}
+          @click=${() => onChange?.(value.filter((l) => l.id !== selectedId))}
         >
           移除
         </button>`}

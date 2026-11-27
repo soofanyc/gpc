@@ -1,4 +1,5 @@
 import { css, html, nothing } from 'lit';
+import { live } from 'lit/directives/live.js';
 import { register } from '../shared.js';
 import { InputField, optionsOf } from './field.js';
 
@@ -62,9 +63,12 @@ class SwitchField extends InputField {
         id="input"
         type="checkbox"
         aria-label=${label ?? ''}
-        .checked=${Boolean(value)}
+        .checked=${live(Boolean(value))}
         ?disabled=${disabled}
-        @change=${(e) => onChange?.(e.target.checked)}
+        @change=${(e) => {
+          onChange?.(e.target.checked);
+          this.requestUpdate();
+        }}
       />
     </div>`;
   }
@@ -98,7 +102,7 @@ class SelectField extends InputField {
     // Hosts with native option groups or an expanded mapping list keep ownership of that select.
     if (this.querySelector('select')) return;
     const select = this.renderRoot.querySelector('select');
-    if (select.value !== String(this.config.value ?? '')) select.value = this.config.value ?? '';
+    if (select && select.value !== String(this.config.value ?? '')) select.value = this.config.value ?? '';
   }
   render() {
     const { label, value, disabled, options, onChange, lineSample } = this.config;
@@ -108,14 +112,17 @@ class SelectField extends InputField {
         ${lineSample && ['solid', 'dashed', 'dotted'].includes(value)
           ? html`<span class="sample" style=${'border-top-style:' + value} aria-hidden="true"></span>`
           : nothing}
-        ${this.querySelector('select')
-          ? html`<slot></slot>`
+        <slot @slotchange=${() => this.requestUpdate()}></slot>${this.querySelector('select')
+          ? nothing
           : html`<select
               class="control"
               id="input"
               aria-label=${label ?? ''}
               ?disabled=${disabled}
-              @change=${(e) => onChange?.(e.target.value)}
+              @change=${(e) => {
+                onChange?.(e.target.value);
+                this.requestUpdate();
+              }}
             >
               ${optionsOf(options).map(
                 (o) => html`<option value=${o.value} ?disabled=${o.disabled}>${o.label}</option>`
@@ -193,9 +200,10 @@ class SegmentsField extends InputField {
                 name="choice"
                 value=${o.value}
                 ?disabled=${disabled || o.disabled}
-                .checked=${o.value === value}
+                .checked=${live(o.value === value)}
                 @change=${(e) => {
                   if (e.target.checked) onChange?.(o.value);
+                  this.requestUpdate();
                 }}
               /><span>${o.label}</span></label
             >`

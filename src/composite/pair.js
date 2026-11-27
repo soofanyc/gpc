@@ -40,6 +40,15 @@ class FieldPair extends PanelControl {
       }
     `
   ];
+  willUpdate(changes) {
+    const previous = changes.get('config');
+    if (!previous) return;
+    const fields = this.config.fields ?? [];
+    if (previous.scope !== this.config.scope || this.config.disabled ||
+        (this.issue && !fields.some((f) => f.key === this.issue.key))) {
+      this.issue = undefined;
+    }
+  }
   check(field, next) {
     const { fields, validatePair } = this.config;
     const local = field.validate?.(next);
@@ -68,6 +77,7 @@ class FieldPair extends PanelControl {
     const key = field.key;
     const config = {
       ...field,
+      scope: field.scope ?? this.config.scope,
       showDraft: true,
       disabled: this.config.disabled || field.disabled,
       validate: (v) => this.check(field, v),

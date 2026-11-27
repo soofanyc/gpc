@@ -67,7 +67,8 @@ class NumberField extends InputField {
   draft = null;
   willUpdate(changes) {
     const previous = changes.get('config');
-    if (previous && previous.value !== this.config.value) this.discard();
+    if (previous && (previous.scope !== this.config.scope || previous.value !== this.config.value || this.config.disabled))
+      this.discard();
     else if (previous && this.rejected) this.validate(this.rejected.value);
   }
   discard() {
@@ -108,13 +109,14 @@ class NumberField extends InputField {
   render() {
     const { label = '', value, min, max, step, unit, hint, disabled, onReset } = this.config;
     const displayed = this.draft ?? (Number.isFinite(value) ? String(value) : '');
+    const current = this.draft != null && this.draft !== '' ? Number(this.draft) : value;
     return html`<div class="field">
       ${this.caption('数字输入', onReset && (() => this.apply(undefined, true)))}
       <div class=${'box' + (this.error ? ' invalid' : '')}>
         <button
           type="button"
           aria-label=${'减小' + label}
-          ?disabled=${disabled || (min != null && value <= min)}
+          ?disabled=${disabled || (min != null && Number.isFinite(current) && current <= min)}
           @mousedown=${(e) => e.preventDefault()}
           @click=${() => this.stepBy(-1)}
         >
@@ -137,9 +139,10 @@ class NumberField extends InputField {
           aria-description=${this.error && this.config.onFeedback ? this.error : nothing}
           .value=${live(displayed)}
           @input=${(e) => {
-            if (this.draft === null && this.config.showDraft) this.requestUpdate();
+            const needUpdate = (this.draft === null && this.config.showDraft) || min != null || max != null;
             this.draft = e.target.value;
             this.clearError();
+            if (needUpdate) this.requestUpdate();
             if (this.config.onPreview) {
               const next = this.draft === '' ? undefined : e.target.valueAsNumber;
               const valid = e.target.validity.valid && !this.config.validate?.(next);
@@ -148,9 +151,13 @@ class NumberField extends InputField {
           }}
           @blur=${(e) => this.commit(e.target)}
           @keydown=${(e) => {
-            if (e.key === 'Escape') {
+            if (e.key === 'Escape' && !e.isComposing && (this.draft !== null || this.error)) {
+              e.preventDefault();
+              e.stopPropagation();
+              const hadError = Boolean(this.error);
               if (this.draft !== null) this.config.onPreview?.(value);
               this.discard();
+              if (!hadError) this.config.onFeedback?.('');
               this.requestUpdate();
             }
             if (e.key === 'Enter' && this.commit(e.target)) e.target.blur();
@@ -160,7 +167,7 @@ class NumberField extends InputField {
         <button
           type="button"
           aria-label=${'增大' + label}
-          ?disabled=${disabled || (max != null && value >= max)}
+          ?disabled=${disabled || (max != null && Number.isFinite(current) && current >= max)}
           @mousedown=${(e) => e.preventDefault()}
           @click=${() => this.stepBy(1)}
         >

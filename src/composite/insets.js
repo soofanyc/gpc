@@ -19,6 +19,17 @@ class InsetsControl extends PanelControl {
   selected = 'left';
   linked = false;
 
+  willUpdate(changes) {
+    const old = changes.get('config');
+    if (!old) return;
+    const next = this.config;
+    const changed = old.scope !== next.scope || next.disabled || old.width !== next.width || old.height !== next.height ||
+      !old.value || !next.value || sides.some(side => old.value[side] !== next.value[side]);
+    if (changed) {
+      this.end(false, undefined, old, false);
+      this.draft = this.error = undefined;
+    }
+  }
   limit(side, base, linked) {
     const { width, height, minContentSize } = this.config;
     const freeWidth = width - Math.max(1, minContentSize?.width ?? 1);
@@ -38,7 +49,9 @@ class InsetsControl extends PanelControl {
     const track = this.renderRoot.querySelector('.track');
     const axis = horizontal(side) ? 'width' : 'height';
     const span = horizontal(side) ? track.clientWidth : track.clientHeight;
-    const scale = Math.max(1, span - reserved(side)) / this.config[axis] * track.getBoundingClientRect()[axis] / span;
+    const rectSpan = track.getBoundingClientRect()[axis];
+    if (!(span > 0 && rectSpan > 0 && this.config[axis] > 0)) return;
+    const scale = Math.max(1, span - reserved(side)) / this.config[axis] * rectSpan / span;
     this.selected = side;
     this.error = this.draft = undefined;
     this.gesture = { side, handle, id: event.pointerId, base: this.config.value, scale,
@@ -68,7 +81,7 @@ class InsetsControl extends PanelControl {
     }
     this.requestUpdate();
   }
-  end(commit, event) {
+  end(commit, event, config = this.config, update = true) {
     const g = this.gesture;
     if (!g || (event && event.pointerId !== g.id)) return;
     if (g.frame != null) {
@@ -78,10 +91,10 @@ class InsetsControl extends PanelControl {
     this.gesture = undefined;
     if (g.handle.hasPointerCapture(g.id)) g.handle.releasePointerCapture(g.id);
     if (g.patch) {
-      if (commit) this.config.onChange?.(g.patch, g.base);
-      this.config.onPreview?.();
+      if (commit) config.onChange?.(g.patch, g.base);
+      config.onPreview?.();
     }
-    this.requestUpdate();
+    if (update) this.requestUpdate();
   }
   disconnectedCallback() {
     this.end(false);
@@ -126,9 +139,14 @@ class InsetsControl extends PanelControl {
         @focus=${() => { this.selected = side; }}
         @input=${event => { this.error = undefined; this.draft = { side, raw: event.target.value }; }}
         @change=${() => this.accept(side)}
+        @blur=${() => this.accept(side)}
         @keydown=${event => {
           if (event.key === 'Enter') { event.preventDefault(); this.accept(side); }
-          if (event.key === 'Escape') { this.draft = this.error = undefined; }
+          if (event.key === 'Escape' && !event.isComposing && this.draft?.side === side) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.draft = this.error = undefined;
+          }
         }}></label>`;
   }
   grip(side, values) {
@@ -170,6 +188,7 @@ class InsetsControl extends PanelControl {
         <label class="link"><input type="checkbox" .checked=${this.linked} ?disabled=${Boolean(g) || this.config.disabled}
           @change=${event => { this.linked = event.target.checked; }}>四边联动</label>
         <button class="reset" type="button" ?disabled=${Boolean(g) || this.config.disabled || !resettable.includes(this.selected)}
+          @mousedown=${event => event.preventDefault()}
           @click=${() => { this.draft = this.error = undefined; this.config.onReset?.(this.selected); }}>还原${names[this.selected]}边</button>
       </div></div>`;
   }

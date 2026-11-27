@@ -128,7 +128,7 @@ export class ColorLibraryPicker extends PanelControl {
     palettes.splice(palettes.indexOf(item) + 1, 0, next);
     this.menuId = null;
     this.notice = '已复制为「' + next.label + '」';
-    this.config.onPalettesChange(palettes);
+    this.config.onPalettesChange?.(palettes);
     this.requestUpdate();
     this.focusItem(next.id);
   }

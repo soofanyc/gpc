@@ -96,6 +96,7 @@ class ItemAction extends PanelControl {
       aria-label=${name}
       title=${title || name}
       ?disabled=${disabled || !this.config[callback]}
+      @mousedown=${kind === 'reset' ? (e) => e.preventDefault() : nothing}
       @click=${() => this.config[callback]?.()}
     >
       ${text ? html`<span>${label}</span>` : nothing}

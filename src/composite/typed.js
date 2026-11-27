@@ -39,6 +39,15 @@ class TypedValue extends PanelControl {
   ];
   lastNumber = undefined;
   willUpdate(changes) {
+    const previous = changes.get('config');
+    if (previous && (previous.scope !== this.config.scope || previous.format !== this.config.format)) {
+      this.lastNumber = undefined;
+      this.editing = false;
+      this.composing = false;
+    } else if (this.config.disabled) {
+      this.editing = false;
+      this.composing = false;
+    }
     if (changes.has('config') && typeof this.config.value === 'number') this.lastNumber = this.config.value;
   }
   parsed(raw) {
@@ -130,17 +139,19 @@ class TypedValue extends PanelControl {
           ? html`<gpc-number
               .config=${{
                 ...number,
+                scope: c.scope,
                 showDraft: true,
                 label: number.label ?? '系数',
                 value: c.value,
                 disabled: c.disabled,
                 validate: c.validate,
-                onChange: (v) => (v === undefined ? c.onReset?.() : c.onChange?.(v))
+                onChange: (v) => (v === undefined && c.onReset ? c.onReset() : c.onChange?.(v))
               }}
             ></gpc-number>`
           : nothing}`;
     }
     const text = {
+      scope: c.scope,
       label: c.label,
       caption: c.caption,
       value: c.value == null ? '' : String(c.value),

@@ -27,7 +27,7 @@ class ItemColors extends PanelControl {
   ];
   selectedId = null;
   render() {
-    const { items = [], onChange, onReset, onPreview } = this.config;
+    const { items = [], disabled, onChange, onReset, onPreview } = this.config;
     const item = items.find((i) => i.id === (this.config.selectedId ?? this.selectedId)) || items[0];
     return html`<div class="column">
       ${this.heading(false)}
@@ -35,7 +35,9 @@ class ItemColors extends PanelControl {
         ${items.map(
           (i) =>
             html`<button
+              type="button"
               class="item"
+              ?disabled=${disabled}
               aria-pressed=${i === item}
               @click=${() => {
                 this.selectedId = i.id;
@@ -55,9 +57,10 @@ class ItemColors extends PanelControl {
               .config=${{
                 label: item.label,
                 value: item.color,
+                disabled,
                 swatches: items.map(i => i.color),
-                onRestore: !item.overridden && onReset ? () => this.config.onReset(item.id) : undefined,
-                onChange: (v) => onChange(item.id, v),
+                onRestore: !item.overridden && onReset ? () => this.config.onReset?.(item.id) : undefined,
+                onChange: (v) => onChange?.(item.id, v),
                 onReset: item.overridden && onReset ? () => onReset(item.id) : undefined,
                 onPreview: onPreview ? (v) => onPreview(item.id, v) : undefined
               }}

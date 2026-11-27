@@ -33,7 +33,9 @@ class Stroke extends PanelControl {
   `];
   willUpdate(changes) {
     const old = changes.get('config');
-    if (old && old.target !== this.config.target) this.alphaOpen = false;
+    if ((old && old.target !== this.config.target) || this.config.opacity?.disabled || this.config.color?.disabled) {
+      this.alphaOpen = false;
+    }
   }
   /** Move focus from a host's box diagram to one of its editable edge widths. */
   async focusWidth(property) {
@@ -74,6 +76,7 @@ class Stroke extends PanelControl {
         <gpc-color compact ?data-swatch=${color.swatchOnly} .config=${{label, format:'css', hideOpacity:Boolean(opacity), ...color}}></gpc-color>
         <slot name="color-value"></slot>
         ${opacity ? html`<button class="alpha" type="button" aria-expanded=${Boolean(this.alphaOpen)}
+          ?disabled=${Boolean(opacity.disabled || color.disabled)}
           aria-label=${(opacity.ariaLabel || label + '透明度') + ' ' + (opacity.value == null ? '混合值' : opacity.value + '%')}
           @click=${() => { this.alphaOpen = !this.alphaOpen; }}>${opacity.value == null ? '—' : opacity.value + '%'}</button>` : nothing}
       </div>${opacity && this.alphaOpen ? html`<gpc-opacity class="opacity" compact .config=${opacity}></gpc-opacity>` : nothing}

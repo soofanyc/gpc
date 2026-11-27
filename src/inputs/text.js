@@ -7,7 +7,7 @@ class TextField extends InputField {
   composing = false;
   willUpdate(changes) {
     const previous = changes.get('config');
-    if (previous && previous.value !== this.config.value) {
+    if (previous && (previous.scope !== this.config.scope || previous.value !== this.config.value || this.config.disabled)) {
       this.composing = false;
       this.draft = null;
       this.clearError();
@@ -18,8 +18,10 @@ class TextField extends InputField {
   }
   updated() {
     if (this.composing) return;
+    const input = this.input;
+    if (!input) return;
     const value = this.draft ?? this.config.value ?? '';
-    if (this.input.value !== value) this.input.value = value;
+    if (input.value !== value) input.value = value;
   }
   preview(input) {
     if (this.draft === input.value) return;
@@ -76,16 +78,20 @@ class TextField extends InputField {
         @keydown=${(e) => {
           if (this.composing || e.isComposing || e.keyCode === 229) return;
           if (e.key === 'Enter' && this.commit()) e.target.blur();
-          if (e.key === 'Escape' && this.draft !== null) {
+          if (e.key === 'Escape' && (this.draft !== null || this.error)) {
+            e.preventDefault();
+            e.stopPropagation();
+            const hadError = Boolean(this.error);
+            if (this.draft !== null) this.config.onPreview?.(this.config.value ?? '');
             this.draft = null;
             this.clearError();
-            this.config.onPreview?.(this.config.value ?? '');
+            if (!hadError) this.config.onFeedback?.('');
             this.requestUpdate();
           }
         }}
       >
-        ${this.querySelector('input')
-          ? html`<slot></slot>`
+        <slot @slotchange=${() => this.requestUpdate()}></slot>${this.querySelector('input')
+          ? nothing
           : html`<input
               class="control"
               id="input"

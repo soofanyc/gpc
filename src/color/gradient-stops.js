@@ -93,7 +93,7 @@ class GradientStops extends PanelControl {
     const sorted = ordered(stops);
     this.index = sorted.indexOf(selected);
     this.drag = null;
-    this.config.onChange(sorted);
+    this.config.onChange?.(sorted);
     this.requestUpdate();
   }
   change(patch, preview = false) {

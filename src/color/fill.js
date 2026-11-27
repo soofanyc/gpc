@@ -1,5 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
+import { live } from 'lit/directives/live.js';
 import { PanelControl, chip, register } from '../shared.js';
 import { readColor, withAlpha } from './value.js';
 import './basic.js';
@@ -79,7 +80,14 @@ class Fill extends PanelControl {
       this.editorKey++;
       this.alphaOpen = false;
     }
-    if (old && (old.scope !== this.config.scope || !same(old.value, this.config.value) ||
+    if (this.config.disabled || this.config.fields?.disabled ||
+        this.config.fields?.opacity?.disabled || this.config.fields?.color?.disabled) {
+      this.alphaOpen = false;
+    }
+    if (this.config.disabled) {
+      this.expanded = false;
+    }
+    if (old && (old.scope !== this.config.scope || this.config.disabled || !same(old.value, this.config.value) ||
       !same(old.baseColor,this.config.baseColor) || old.baseOpacity !== this.config.baseOpacity)) {
       this.draft = null;
       this.comparing = false;
@@ -136,7 +144,7 @@ class Fill extends PanelControl {
       if (preview && changed) this.showPreview(next);
       else {
         this.endPreview();
-        if (!preview && changed) this.config.onChange(next);
+        if (!preview && changed) this.config.onChange?.(next);
       }
       return;
     }
@@ -180,6 +188,7 @@ class Fill extends PanelControl {
   chartFields(color) {
     const openingPaint = this.state.paint;
     const mode = modeOf(color);
+    const disabled = this.config.disabled;
     // Esc restores inheritance as well as the displayed color. Keep any other edits made since opening.
     const restore = reverted => {
       const paint = {...this.state.paint, mode, [mode]:reverted};
@@ -188,10 +197,10 @@ class Fill extends PanelControl {
     };
     if (typeof color !== 'string') {
       const change = (field,value,preview = false) => this.changeColor(changeChartGeometry(color,field,value),preview);
-      return {type:color.type,preview:fillPreview(color),...chartGeometry(color),
+      return {type:color.type,preview:fillPreview(color),disabled,...chartGeometry(color),
         onChange:change, onPreviewAngle:value=>change('angle',value,true),
         onCancel:()=>this.draft ? this.showPreview(this.draft) : this.endPreview(),
-        stops:{value:color.colorStops,minStops:1,format:'hex',
+        stops:{value:color.colorStops,minStops:1,format:'hex',disabled,
           onRestoreColor:(index, original) => {
             const gradient = this.color;
             const colorStops = gradient.colorStops.map((stop, i) => i === index ? {...stop,color:original} : stop);
@@ -206,30 +215,37 @@ class Fill extends PanelControl {
       if (this.config.immediate && preview && hex === parsed.hex) this.endPreview();
       else this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
     };
-    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,onRestore:()=>restore(color),onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
-      opacity:{label:'单色不透明度',value:parsed.alpha,onChange:n=>this.changeColor(withAlpha(parsed,n)),
+    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,disabled,onRestore:()=>restore(color),onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
+      opacity:{label:'单色不透明度',value:parsed.alpha,disabled,onChange:n=>this.changeColor(withAlpha(parsed,n)),
         onPreview:n=>this.changeColor(withAlpha(parsed,n),true)}};
   }
   paintFields(fields) {
     if (!fields) return nothing;
     const compact = this.hasAttribute('compact');
+    const disabled = Boolean(this.config.disabled || fields.disabled);
     if (fields.type === 'solid') {
       const {color,opacity,collapseOpacity} = fields;
-      return html`<div class="column"><div class="solid-row"><gpc-color .config=${color}></gpc-color>
+      const colorConfig = disabled && !color.disabled ? {...color, disabled:true} : color;
+      const opacityConfig = disabled && opacity && !opacity.disabled ? {...opacity, disabled:true} : opacity;
+      return html`<div class="column"><div class="solid-row"><gpc-color .config=${colorConfig}></gpc-color>
         ${color.swatchOnly ? html`<slot name="value"></slot>` : nothing}
         ${collapseOpacity ? html`<button type="button" class="alpha-disclosure" aria-expanded=${this.alphaOpen}
+          ?disabled=${Boolean(disabled || opacity?.disabled || color?.disabled)}
           aria-label=${opacity.ariaLabel+' '+collapseOpacity} @click=${()=>{this.alphaOpen=!this.alphaOpen;this.requestUpdate();}}>${collapseOpacity}</button>` : nothing}
-      </div>${!collapseOpacity || this.alphaOpen ? html`<gpc-opacity ?compact=${compact} .config=${opacity}></gpc-opacity>` : nothing}</div>`;
+      </div>${!collapseOpacity || this.alphaOpen ? html`<gpc-opacity ?compact=${compact} .config=${opacityConfig}></gpc-opacity>` : nothing}</div>`;
     }
-    return html`<div class="column"><gpc-fill-geometry .config=${fields}></gpc-fill-geometry>
-      ${fields.stops ? html`<gpc-gradient-stops ?compact=${compact} .config=${fields.stops}></gpc-gradient-stops>` : nothing}</div>`;
+    const geometryConfig = disabled && !fields.disabled ? {...fields, disabled:true} : fields;
+    const stopsConfig = disabled && fields.stops && !fields.stops.disabled ? {...fields.stops, disabled:true} : fields.stops;
+    return html`<div class="column"><gpc-fill-geometry .config=${geometryConfig}></gpc-fill-geometry>
+      ${fields.stops ? html`<gpc-gradient-stops ?compact=${compact} .config=${stopsConfig}></gpc-gradient-stops>` : nothing}</div>`;
   }
   direction(g) {
     if (g.type !== 'linear' || g.global) return nothing;
     const selected = Object.keys(directions).find(k => coords.every((p,i) => (g[p] ?? linearDefaults[p]) === directions[k][i+1]));
-    return html`<select aria-label="渐变方向" .value=${selected ?? ''} @change=${e=>{
+    return html`<select aria-label="渐变方向" ?disabled=${this.config.disabled} .value=${live(selected ?? '')} @change=${e=>{
       const [,x,y,x2,y2] = directions[e.target.value];
       this.changeColor({...g,x,y,x2,y2});
+      this.requestUpdate();
     }}>
       ${!selected ? html`<option value="" selected>原方向</option>` : nothing}
       ${Object.entries(directions).map(([key,[label]])=>html`<option value=${key} ?selected=${key===selected}>${label}</option>`)}
@@ -238,7 +254,7 @@ class Fill extends PanelControl {
   render() {
     if (this.config.fields) return keyed(this.editorKey,this.paintFields(this.config.fields));
     if (!this.config.baseColor) return nothing;
-    const { value = {}, label = '填充颜色', groupLabel = label, baseColor, baseOpacity = 100, compact } = this.config;
+    const { value = {}, label = '填充颜色', groupLabel = label, baseColor, baseOpacity = 100, compact, disabled } = this.config;
     const state = this.state, color = this.color, mode = modeOf(color);
     const opacity = state.opacity ?? baseOpacity;
     const dirty = !same(state.paint, value.paint) || state.opacity !== value.opacity;
@@ -246,7 +262,7 @@ class Fill extends PanelControl {
     return keyed(this.editorKey, html`<div class="column" role="group" aria-label=${groupLabel} @input=${this.reflectValidity}
       @focusout=${this.reflectValidity} @keyup=${this.reflectValidity}>
       <div class="row">
-        <button class=${compact ? 'opener compact' : 'opener'} type="button" aria-label=${'编辑'+label} aria-expanded=${this.expanded} @click=${()=>{
+        <button class=${compact ? 'opener compact' : 'opener'} type="button" aria-label=${'编辑'+label} aria-expanded=${this.expanded} ?disabled=${disabled} @click=${()=>{
           // Collapsing removes the inputs. Keep the focused disclosure button.
           if (compact && this.expanded) this.resetPreview(false);
           this.expanded=!this.expanded;
@@ -254,11 +270,11 @@ class Fill extends PanelControl {
         }}>${compact ? html`<strong>${label}</strong>${chip(fillPreview(color))}<small>${
           mode==='solid' ? '纯色' : color.type==='radial' ? '径向渐变' : '线性渐变'}</small>` :
           html`${chip(fillPreview(color))}<strong>${label}</strong>`} ${this.expanded?'▾':'▸'}</button>
-        ${compact ? nothing : html`<button class="subtle" type="button" aria-label=${'还原'+label} ?disabled=${!state.paint}
+        ${compact ? nothing : html`<button class="subtle" type="button" aria-label=${'还原'+label} ?disabled=${disabled || !state.paint}
           @click=${()=>this.edit({paint:undefined})}>↶ 还原</button>`}
       </div>
       ${this.expanded ? html`<div class="column editor">
-        <div class="row modes"><gpc-fill-mode .config=${{value:mode,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
+        <div class="row modes"><gpc-fill-mode .config=${{value:mode,disabled,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
           ${mode==='gradient'?this.direction(color):nothing}</div>
         ${this.paintFields(this.chartFields(color))}
         ${this.config.immediate ? nothing : html`<div class="compare" role="group" aria-label="填充对照">
@@ -266,16 +282,16 @@ class Fill extends PanelControl {
         </div>`}</div>` : nothing}
       ${this.config.showOverallOpacity === false || (compact && !this.expanded) ? nothing : html`<div class="column level"><div class="heading"><strong>整体不透明度</strong>
         <span>${state.opacity===undefined?html`<span class="muted">默认</span>`:nothing}
-          <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${state.opacity===undefined}
+          <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${disabled || state.opacity===undefined}
             @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
-        <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,
+        <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,disabled,
           onChange:n=>this.edit({opacity:n}),onPreview:n=>this.edit({opacity:n},true)}}></gpc-opacity>
       </div>`}
       ${this.config.immediate || (compact && !this.expanded) ? nothing : html`<div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
-        <button type="button" ?disabled=${!dirty && !this.comparing && !invalid} @click=${()=>this.resetPreview()}>取消</button>
-        <button class="apply" type="button" ?disabled=${!dirty || invalid} @click=${()=>{
+        <button type="button" ?disabled=${disabled || (!dirty && !this.comparing && !invalid)} @click=${()=>this.resetPreview()}>取消</button>
+        <button class="apply" type="button" ?disabled=${disabled || !dirty || invalid} @click=${()=>{
           if (this.hasError()) return;
-          this.draft=null; this.comparing=false; this.endPreview(); this.config.onChange(state); this.requestUpdate();
+          this.draft=null; this.comparing=false; this.endPreview(); this.config.onChange?.(state); this.requestUpdate();
         }}>应用</button></div>`}
     </div>`);
   }

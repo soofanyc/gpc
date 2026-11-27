@@ -222,12 +222,6 @@ class PaletteEditor extends PanelControl {
     event.stopPropagation();
     if (this.session.drag) return this.endDrag(true);
     if (this.session.more) return this.menu(false,true);
-    const input = event.composedPath()[0], field = event.composedPath().find(node =>
-      node.localName === 'gpc-number' || node.localName === 'gpc-color');
-    if (field && input.localName === 'input' && input.value !== String(field.config.value)) {
-      if (field.localName === 'gpc-number') this.setInvalid(this.session.selected,field.dataset.key,false);
-      return;
-    }
     this.finish();
   }
   setColor(item, color, preview) {

@@ -915,3 +915,251 @@ test('取色器关闭保留，Esc 撤回，CSS 变量和小数透明度保留', 
     await page.close();
   }
 });
+
+test('切对象清理草稿与报错，点还原不先提交，弹窗内 Esc 仅撤回草稿', async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(2500);
+  try {
+    await page.route('**/control-edges', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' })
+    );
+    await page.goto(url + '/control-edges');
+    await page.evaluate(async () => {
+      await import('/dist/index.js');
+      const events = window.events = [];
+      const dialog = document.createElement('dialog');
+      dialog.id = 'edge-dialog';
+      const num = document.createElement('gpc-number');
+      num.id = 'num';
+      num.config = { scope: 'A', label: '线宽', value: 0, min: 0, max: 10,
+        validate: (v) => (v == null || v <= 10 ? '' : '超出范围'),
+        onChange: (v) => events.push(['num:change', num.config.scope, v]),
+        onReset: () => { events.push(['num:reset']); num.config = { ...num.config, value: 0 }; } };
+      const txt = document.createElement('gpc-text');
+      txt.id = 'txt';
+      txt.config = { scope: 'A', label: '标题', value: '默认',
+        validate: (v) => (v.trim() ? '' : '不能为空'),
+        onChange: (v) => events.push(['txt:change', txt.config.scope, v]),
+        onReset: () => { events.push(['txt:reset']); txt.config = { ...txt.config, value: '默认' }; } };
+      const color = document.createElement('gpc-color');
+      color.config = { label: '描边色', value: '#112233', onChange: () => {} };
+      const opacity = document.createElement('gpc-opacity');
+      opacity.config = { label: '透明度', value: 80, onChange: () => {}, onCancel: () => {} };
+      const insets = document.createElement('gpc-insets');
+      insets.id = 'insets';
+      insets.config = { scope: 'A', width: 200, height: 120, resettable: ['left'],
+        value: { top: 10, right: 10, bottom: 10, left: 40 },
+        onChange: (p) => events.push(['insets:change', p]),
+        onReset: (side) => { events.push(['insets:reset', side]); insets.config = { ...insets.config, value: { ...insets.config.value, [side]: 8 } }; } };
+      const range = document.createElement('gpc-range');
+      range.id = 'range';
+      range.config = { scope: 'A', label: '半径',
+        fields: [
+          { key: 'inner', label: '内半径', value: 40, defaultValue: 40 },
+          { key: 'outer', label: '外半径', value: 70, defaultValue: 70 }
+        ],
+        validatePair: (a, b) => (a < b ? '' : '内半径必须小于外半径') };
+      const typed = document.createElement('gpc-typed-value');
+      typed.id = 'typed';
+      typed.config = { scope: 'A', label: '平滑度', format: 'boolean-number', value: 0.8,
+        number: { defaultValue: 0.35, min: 0, max: 1 },
+        onChange: (v) => { typed.config = { ...typed.config, value: v }; } };
+      const scale = document.createElement('gpc-color-scale');
+      scale.id = 'scale';
+      scale.config = { scope: 'A', label: '色阶', value: { min: 0, max: 100, show: true, colors: ['#fff', '#000'] },
+        onChange: (v) => { scale.config = { ...scale.config, value: v }; } };
+      dialog.append(num, txt, color, opacity, insets, range, typed, scale);
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+
+    const dialog = page.locator('#edge-dialog');
+    const numInput = page.getByRole('spinbutton', { name: '线宽', exact: true });
+    const decBtn = page.getByRole('button', { name: '减小线宽' });
+    assert.equal(await decBtn.isDisabled(), true);
+    await numInput.fill('5');
+    assert.equal(await decBtn.isDisabled(), false);
+
+    // 编辑草稿后直接点还原只触发 onReset，不先触发 onChange
+    await page.getByRole('button', { name: '线宽，自动（默认）' }).click();
+    const txtInput = page.getByRole('textbox', { name: '标题', exact: true });
+    await txtInput.fill('新标题');
+    await page.getByRole('button', { name: '标题，自动（默认）' }).click();
+    const leftInput = page.getByRole('spinbutton', { name: '左留白（px）' });
+    await leftInput.fill('35');
+    await page.getByRole('button', { name: '还原左边' }).click();
+    assert.deepEqual(await page.evaluate(() => window.events), [
+      ['num:reset'], ['txt:reset'], ['insets:reset', 'left']
+    ]);
+
+    // 改值后改回原值再失焦，外部改 value 仍能同步
+    await leftInput.fill('20');
+    await leftInput.fill('8');
+    await leftInput.blur();
+    await page.locator('#insets').evaluate((el) => {
+      el.config = { ...el.config, value: { ...el.config.value, left: 22 } };
+    });
+    assert.equal(await leftInput.inputValue(), '22');
+    const minInput = page.locator('#scale').getByRole('spinbutton', { name: '最小值' });
+    await minInput.fill('10');
+    await minInput.fill('0');
+    await minInput.blur();
+    await page.locator('#scale').evaluate((el) => {
+      el.config = { ...el.config, value: { ...el.config.value, min: 15 } };
+    });
+    assert.equal(await minInput.inputValue(), '15');
+
+    // 同值切换 scope 清理草稿、报错与 lastNumber
+    await numInput.fill('99');
+    await numInput.press('Enter');
+    await txtInput.fill('   ');
+    await txtInput.press('Enter');
+    await leftInput.fill('999');
+    await leftInput.press('Enter');
+    await page.getByRole('spinbutton', { name: '内半径', exact: true }).fill('80');
+    await page.getByRole('spinbutton', { name: '内半径', exact: true }).press('Enter');
+    await minInput.fill('200');
+    await minInput.press('Enter');
+    await page.evaluate(() => {
+      for (const id of ['num', 'txt', 'insets', 'scale']) {
+        const el = document.getElementById(id);
+        el.config = { ...el.config, scope: 'B' };
+      }
+      const range = document.getElementById('range');
+      range.config = { ...range.config, scope: 'B', fields: [
+        { key: 'minW', label: '最小宽', value: 10 }, { key: 'maxW', label: '最大宽', value: 20 }
+      ] };
+      const typed = document.getElementById('typed');
+      typed.config = { ...typed.config, scope: 'B', value: false };
+    });
+    assert.equal(await numInput.getAttribute('aria-invalid'), 'false');
+    assert.equal(await txtInput.getAttribute('aria-invalid'), 'false');
+    assert.equal(await leftInput.getAttribute('aria-invalid'), 'false');
+    assert.equal(await minInput.getAttribute('aria-invalid'), 'false');
+    assert.equal(await page.locator('#range').getByRole('alert').count(), 0);
+    await page.locator('#typed').getByRole('radio', { name: '指定系数' }).check();
+    assert.equal(await page.locator('#typed').evaluate((el) => el.config.value), 0.35);
+
+    // 弹窗内有草稿时按 Escape 仅撤回草稿不关弹窗，干净态再按才关闭
+    for (const [input, dirty, clean] of [
+      [numInput, '8', '0'],
+      [txtInput, '草稿', '默认'],
+      [page.getByRole('textbox', { name: '描边色', exact: true }), '#oops', '#112233'],
+      [page.getByRole('spinbutton', { name: '透明度', exact: true }), '45', '80'],
+      [leftInput, '55', '22'],
+      [minInput, '30', '15']
+    ]) {
+      await input.fill(dirty);
+      await input.press('Escape');
+      assert.equal(await dialog.evaluate((d) => d.open), true);
+      assert.equal(await input.inputValue(), clean);
+    }
+    await numInput.press('Escape');
+    assert.equal(await dialog.evaluate((d) => d.open), false);
+  } finally {
+    await page.close();
+  }
+});
+
+test('选择控件被拒绝时回弹，禁用态全链路生效，动态插槽与缺省回调不抛错', async () => {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(2500);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.route('**/control-guards', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' })
+    );
+    await page.goto(url + '/control-guards');
+    await page.evaluate(async () => {
+      await import('/dist/index.js');
+      const sw = document.createElement('gpc-switch');
+      sw.config = { label: '启用', value: false, onChange: () => {} };
+      const seg = document.createElement('gpc-segments');
+      seg.config = { label: '对齐', value: 'left', options: { left: '左', right: '右' }, onChange: () => {} };
+      const sel = document.createElement('gpc-select');
+      sel.config = { label: '类型', value: 'a', options: { a: '甲', b: '乙' }, onChange: () => {} };
+      const scale = document.createElement('gpc-color-scale');
+      scale.id = 'reject-scale';
+      scale.config = { label: '色尺', value: { min: 0, max: 10, show: false, colors: ['#fff', '#000'] }, onChange: () => {} };
+
+      const fill = document.createElement('gpc-fill');
+      fill.id = 'dis-fill';
+      fill.config = { label: '填充', baseColor: '#112233', disabled: true };
+      const fillFields = document.createElement('gpc-fill');
+      fillFields.id = 'dis-fill-fields';
+      fillFields.config = { disabled: true, fields: {
+        type: 'solid', collapseOpacity: '80%',
+        color: { label: '纯色', value: '#112233' },
+        opacity: { ariaLabel: '纯色不透明度', value: 80 }
+      } };
+      const items = document.createElement('gpc-item-colors');
+      items.id = 'dis-items';
+      items.config = { label: '按项', disabled: true, items: [{ id: 'a', label: '项A', color: '#112233' }] };
+      const list = document.createElement('gpc-color-list');
+      list.id = 'dis-list';
+      list.config = { label: '列表', disabled: true, value: ['#112233', '#445566'] };
+      const disScale = document.createElement('gpc-color-scale');
+      disScale.id = 'dis-scale';
+      disScale.config = { label: '禁用色阶', disabled: true,
+        presets: [{ id: 'p', label: '预设', colors: ['#fff', '#000'] }],
+        value: { min: 0, max: 10, show: true, colors: ['#fff', '#000'] } };
+      const layers = document.createElement('gpc-fill-layers');
+      layers.id = 'dis-layers';
+      layers.config = { label: '图层', disabled: true, selectedId: '1',
+        kinds: [{ id: 'solid', label: '纯色' }],
+        value: [{ id: '1', label: '层1', preview: '#112233', visible: true }] };
+      const stroke = document.createElement('gpc-stroke');
+      stroke.id = 'dis-stroke';
+      stroke.config = {
+        width: { value: 2, disabled: true }, line: { value: 'solid', disabled: true },
+        color: { value: '#112233', disabled: true }, opacity: { value: 80, disabled: true }
+      };
+
+      const modeNoCb = document.createElement('gpc-fill-mode');
+      modeNoCb.config = { value: 'solid' };
+      const dynText = document.createElement('gpc-text');
+      dynText.id = 'dyn-text';
+      dynText.config = { label: '动态', value: 'hello' };
+      const dynSel = document.createElement('gpc-select');
+      dynSel.id = 'dyn-sel';
+      dynSel.config = { label: '动态选', value: 'b' };
+
+      document.body.append(sw, seg, sel, scale, fill, fillFields, items, list, disScale, layers, stroke, modeNoCb, dynText, dynSel);
+    });
+
+    await page.getByRole('checkbox', { name: '启用' }).click();
+    assert.equal(await page.getByRole('checkbox', { name: '启用' }).isChecked(), false);
+    await page.getByRole('radio', { name: '右' }).click();
+    assert.equal(await page.getByRole('radio', { name: '左' }).isChecked(), true);
+    await page.getByRole('combobox', { name: '类型' }).selectOption('b');
+    assert.equal(await page.getByRole('combobox', { name: '类型' }).inputValue(), 'a');
+    await page.locator('#reject-scale').getByRole('checkbox', { name: '显示色尺' }).click();
+    assert.equal(await page.locator('#reject-scale').getByRole('checkbox', { name: '显示色尺' }).isChecked(), false);
+
+    assert.equal(await page.locator('#dis-fill').getByRole('button', { name: '编辑填充' }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-fill-fields').getByRole('button', { name: /纯色不透明度/ }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-items').getByRole('button', { name: '项A 图表原色' }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-items').getByRole('button', { name: '项A取色' }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-list').getByRole('button', { name: '添加颜色' }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-scale').getByRole('spinbutton', { name: '最小值' }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-scale').getByRole('button', { name: /预设/ }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-layers').getByRole('button', { name: '层1', exact: true }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-layers').getByRole('combobox', { name: '添加填充层' }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-stroke').getByRole('button', { name: /透明度/ }).isDisabled(), true);
+
+    await page.getByRole('button', { name: '渐变' }).click();
+    await page.evaluate(() => {
+      const inp = document.createElement('input');
+      inp.setAttribute('aria-label', '槽内输入');
+      document.getElementById('dyn-text').append(inp);
+      const sel = document.createElement('select');
+      sel.innerHTML = '<option value="a">A</option><option value="b">B</option>';
+      document.getElementById('dyn-sel').append(sel);
+    });
+    assert.equal(await page.getByRole('textbox', { name: '槽内输入' }).inputValue(), 'hello');
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});

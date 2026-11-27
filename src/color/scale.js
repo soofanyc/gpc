@@ -17,15 +17,15 @@ class ScaleRamp extends PanelControl {
     `
   ];
   render() {
-    const { label, value = [], presets = [], mode, positions, onChange } = this.config;
+    const { label, value = [], presets = [], mode, positions, disabled, onChange } = this.config;
     const selected = presets.find(({ colors }) => colors.length === value.length &&
       colors.every((color, i) => color.toLowerCase() === String(value[i]).toLowerCase()));
     const strip = colors => html`<gpc-scale-strip .config=${{colors, mode, positions}}></gpc-scale-strip>`;
     return html`<div class="column">
       ${!this.hasAttribute('compact') || this.config.onReset ? this.heading() : nothing}
       <div class="choices" role="group" aria-label=${label}>
-        ${presets.map((preset) => html`<button type="button" class="row ramp" aria-pressed=${preset === selected}
-          @click=${() => onChange([...preset.colors], preset.id)}>
+        ${presets.map((preset) => html`<button type="button" class="row ramp" ?disabled=${disabled} aria-pressed=${preset === selected}
+          @click=${() => onChange?.([...preset.colors], preset.id)}>
           ${strip(preset.colors)}<span class="fill">${preset.label}</span>
           ${preset === selected ? html`<span aria-hidden="true">✓</span>` : nothing}
         </button>`)}
@@ -43,18 +43,34 @@ class ColorScale extends PanelControl {
   willUpdate(changed) {
     const previous = changed.get('config');
     const next = this.config.value;
-    if (previous && (previous.value?.min !== next?.min || previous.value?.max !== next?.max)) {
+    if (previous && (previous.scope !== this.config.scope || this.config.disabled ||
+        previous.value?.min !== next?.min || previous.value?.max !== next?.max)) {
       this.draft = null;
       this.invalid = '';
     }
   }
-  bound(key, label) {
+  commitBound(key, input) {
+    if (this.draft?.key !== key) return;
     const { value, onChange } = this.config;
+    const n = input.valueAsNumber;
+    if (!Number.isFinite(n) || (key === 'min' ? n >= value.max : n <= value.min)) {
+      this.invalid = key;
+      this.requestUpdate();
+      return;
+    }
+    this.invalid = '';
+    this.draft = null;
+    if (n !== value[key]) onChange?.({ ...value, [key]: n }, key);
+    this.requestUpdate();
+  }
+  bound(key, label) {
+    const { value, disabled } = this.config;
     return html`<label class="column fill"
       >${label}<input
         type="number"
         aria-label=${label}
         step="any"
+        ?disabled=${disabled}
         .value=${live(this.draft?.key === key ? this.draft.text : String(value[key]))}
         aria-invalid=${this.invalid === key}
         @input=${(e) => {
@@ -62,21 +78,13 @@ class ColorScale extends PanelControl {
           this.invalid = '';
           this.requestUpdate();
         }}
-        @change=${(e) => {
-          const n = e.target.valueAsNumber;
-          if (!Number.isFinite(n) || (key === 'min' ? n >= value.max : n <= value.min)) {
-            this.invalid = key;
-            this.requestUpdate();
-            return;
-          }
-          this.invalid = '';
-          this.draft = null;
-          if (n !== value[key]) onChange({ ...value, [key]: n }, key);
-          this.requestUpdate();
-        }}
+        @change=${(e) => this.commitBound(key, e.target)}
+        @blur=${(e) => this.commitBound(key, e.target)}
         @keydown=${(e) => {
           if (e.key === 'Enter') e.target.blur();
-          if (e.key === 'Escape') {
+          if (e.key === 'Escape' && !e.isComposing && (this.draft?.key === key || this.invalid === key)) {
+            e.preventDefault();
+            e.stopPropagation();
             this.draft = null;
             this.invalid = '';
             this.requestUpdate();
@@ -85,7 +93,7 @@ class ColorScale extends PanelControl {
     /></label>`;
   }
   render() {
-    const { value, presets, onChange } = this.config;
+    const { value, presets, disabled, onChange } = this.config;
     if (!value) return nothing;
     return html`<div class="column">
       ${this.heading()}
@@ -95,7 +103,8 @@ class ColorScale extends PanelControl {
               label: '色阶配色',
               value: value.colors,
               presets,
-              onChange: (colors) => onChange({ ...value, colors }, 'colors')
+              disabled,
+              onChange: (colors) => onChange?.({ ...value, colors }, 'colors')
             }}
           ></gpc-scale-ramp>`
         : html`<div class="row">
@@ -108,8 +117,12 @@ class ColorScale extends PanelControl {
       <label class="row"
         ><input
           type="checkbox"
-          .checked=${value.show}
-          @change=${(e) => onChange({ ...value, show: e.target.checked }, 'show')}
+          ?disabled=${disabled}
+          .checked=${live(Boolean(value.show))}
+          @change=${(e) => {
+            onChange?.({ ...value, show: e.target.checked }, 'show');
+            this.requestUpdate();
+          }}
         />显示色尺</label
       >
     </div>`;
