@@ -4,6 +4,78 @@ import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 let browser, server, url;
+test('分类调色板从多套预置中点选一套，立刻换色并在重开后保留', async () => {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(3000);
+    await page.goto(url + '/examples/index.html#palette-picker');
+    const picker = page.locator('gpc-color-palette-picker');
+    const button = name => picker.getByRole('button',{name,exact:true});
+    const current = async () => JSON.parse(await page.locator('#current').textContent()).color;
+    await button('调色板 城市交通').click();
+    const list = picker.getByRole('list',{name:'调色板列表'});
+    assert.deepEqual(await list.getByRole('button',{name:/^使用/}).allTextContents().then(rows=>rows.map(s=>s.trim())),
+      ['城市交通','ECharts 默认','复古','马卡龙']);
+    await button('使用复古').click();
+    assert.ok(await list.isHidden());
+    assert.equal((await current())[0],'#d87c7c');
+    assert.equal((await current()).length,10);
+    await button('调色板 复古').click();
+    assert.equal(await list.getByRole('button',{pressed:true}).count(),1);
+    await button('使用ECharts 默认').click();
+    const colors = await current();
+    assert.equal(colors.length,9);
+    assert.deepEqual(colors.slice(0,3),['#5470c6','#91cc75','#fac858']);
+    await page.reload();
+    await button('调色板 ECharts 默认').click();
+    assert.deepEqual(await current(),colors);
+    assert.equal(await button('使用ECharts 默认').getAttribute('aria-pressed'),'true');
+  } finally { await page.close(); }
+});
+
+test('编辑和删除库里的调色板只改列表，点选时才替换图上配色', async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    page.setDefaultTimeout(2500);
+    await page.goto(url + '/examples/index.html#palette-picker');
+    const picker = page.locator('gpc-color-palette-picker');
+    const button = name => picker.getByRole('button',{name,exact:true});
+    const current = async () => JSON.parse(await page.locator('#current').textContent()).color;
+    const applied = await current();
+    await button('调色板 城市交通').click();
+    await button('新建调色板').click();
+    const name = picker.getByRole('textbox',{name:'调色板名称'});
+    await name.fill('城市交通');
+    assert.ok(await button('创建').isDisabled());
+    assert.match(await picker.getByRole('alert').innerText(),/同名/);
+    await name.fill(' 早高峰 ');
+    const alpha = picker.getByRole('spinbutton',{name:'不透明度',exact:true});
+    await alpha.fill('37.5'); await alpha.press('Enter');
+    await button('添加颜色').click();
+    await button('创建').click();
+    assert.deepEqual(await current(),applied);
+    await button('使用早高峰').click();
+    const chosen = await current();
+    assert.deepEqual(chosen.slice(1,3),['rgba(86, 127, 178, 0.375)','rgba(86, 127, 178, 0.375)']);
+    await button('调色板 早高峰').click();
+    await button('管理早高峰').click(); await button('编辑').click();
+    await alpha.fill('60'); await alpha.press('Enter'); await button('保存').click();
+    assert.deepEqual(await current(),chosen);
+    assert.equal(await button('使用早高峰').getAttribute('aria-pressed'),'false');
+    await button('管理早高峰').click(); await button('删除').click(); await button('删除').click();
+    assert.equal(await button('使用早高峰').count(),0);
+    await page.reload();
+    assert.deepEqual(await current(),chosen);
+    await button('调色板 早高峰').click(); await button('新建调色板').click();
+    await button('创建').click();
+    assert.ok(await button('使用新调色板').isVisible());
+    assert.equal(await picker.locator('gpc-color-palette-editor').count(),0);
+    assert.deepEqual(errors,[]);
+  } finally { await page.close(); }
+});
+
 test('分类调色板保存名称与有序颜色，取消预览和刷新均保留已存配色', async () => {
   const page = await browser.newPage();
   try {

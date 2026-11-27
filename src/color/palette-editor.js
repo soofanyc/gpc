@@ -4,20 +4,20 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { PanelControl, moveItem, register } from '../shared.js';
 import { colorEditorShell } from './editor-shell-styles.js';
+import { sameColors } from './categorical-palettes.js';
 import { paletteEditorStyles } from './palette-editor-styles.js';
 import { readColor, withAlpha } from './value.js';
 import './color-input.js';
 import './scale-strip.js';
 import '../inputs/number.js';
 
-const sameColors = (left, right) => Array.isArray(right) && left.length === right.length &&
-  left.every((color, index) => color === right[index]);
 const makeItems = colors => colors.map(color => ({color}));
 
 /**
  * Edit one nonempty ordered color array. Duplicate entries are independent.
  * onPreview(colors) previews a copy; onPreview() releases it. Saving calls
  * onChange(colors) or onChange(colors, name) when the host supplied a name.
+ * mode:'create' permits an untouched draft; validateName can check the host library.
  */
 class PaletteEditor extends PanelControl {
   static styles = [PanelControl.styles, colorEditorShell, paletteEditorStyles];
@@ -34,7 +34,7 @@ class PaletteEditor extends PanelControl {
   owns(session) {
     return Boolean(session) && this.isConnected && this.session === session && !this.config.disabled &&
       this.config.scope === session.scope && this.config.name === session.originalName &&
-      sameColors(session.original, this.config.value);
+      session.creating === (this.config.mode === 'create') && sameColors(session.original, this.config.value);
   }
   willUpdate(changed) {
     if (this.session && changed.has('config') && !this.owns(this.session)) this.finish();
@@ -48,7 +48,7 @@ class PaletteEditor extends PanelControl {
     const {value, name, scope, disabled} = this.config;
     if (this.session || disabled || !this.isConnected || !this.validPalette(value)) return;
     const items = makeItems(value);
-    const session = {original:[...value], originalName:name, name, scope, items,
+    const session = {original:[...value], originalName:name, name, scope, items, creating:this.config.mode === 'create',
       selected:items[Math.min(1,items.length-1)], invalid:{}, colorValid:true};
     this.session = session;
     this.requestUpdate();
@@ -58,7 +58,11 @@ class PaletteEditor extends PanelControl {
     this.resizeObserver = new ResizeObserver(() => this.fitSlots());
     this.resizeObserver.observe(this.slots);
     this.fitSlots();
-    this.focusSelected();
+    const nameField = this.renderRoot.querySelector('#palette-name');
+    if (session.creating && nameField) {
+      nameField.focus({preventScroll:true});
+      nameField.select();
+    } else this.focusSelected();
   }
   fitSlots() {
     const rail = this.slots;
@@ -85,7 +89,12 @@ class PaletteEditor extends PanelControl {
       !s.invalid.order && !s.invalid.alpha;
   }
   validDraft() {
-    return this.validFields() && (this.session.name === undefined || Boolean(this.session.name.trim()));
+    return this.validFields() && !this.nameError();
+  }
+  nameError() {
+    const name = this.session.name?.trim();
+    if (name === undefined) return '';
+    return name ? this.config.validateName?.(name) || '' : '请输入调色板名称。';
   }
   preview() {
     this.requestUpdate();
@@ -103,7 +112,7 @@ class PaletteEditor extends PanelControl {
   finish(apply = false) {
     const s = this.session;
     if (!s || (apply && !this.validDraft())) return;
-    const commit = apply && this.owns(s) && this.changed() ? this.config.onChange : undefined;
+    const commit = apply && this.owns(s) && (s.creating || this.changed()) ? this.config.onChange : undefined;
     const colors = commit && this.colors();
     this.session = null;
     this.resizeObserver?.disconnect();
@@ -144,7 +153,7 @@ class PaletteEditor extends PanelControl {
     this.select(copy,true);
     this.preview();
   }
-  remove() {
+  removeColor() {
     const s = this.session;
     if (s.items.length === 1) return;
     const index = s.items.indexOf(s.selected);
@@ -190,7 +199,7 @@ class PaletteEditor extends PanelControl {
       } else this.select(s.items[next],true);
     } else if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
-      this.remove();
+      this.removeColor();
     }
   }
   menu(open, focus = false) {
@@ -304,17 +313,19 @@ class PaletteEditor extends PanelControl {
   }
   render() {
     const s = this.session, {value, disabled} = this.config, valid = s || this.validPalette(value);
+    const title = s?.creating ? '新建调色板' : '编辑分类调色板';
+    const nameError = s && this.nameError();
     return html`<button type="button" class="entry" aria-haspopup="dialog" aria-label=${'编辑调色板「'+this.label+'」'}
         ?disabled=${disabled || !valid} @click=${this.open}>
       ${valid ? html`<span class="thumbnail checker"><gpc-scale-strip
         .config=${{mode:'bands',colors:s?.original ?? value}}></gpc-scale-strip></span>` : nothing}
       <span class="entry-label">${this.label}</span><span class="edit">编辑</span></button>
       ${!valid && value != null ? html`<small class="error" role="alert">调色板至少需要一个有效颜色。</small>` : nothing}
-      <dialog aria-label="编辑分类调色板" @cancel=${this.escape}
+      <dialog aria-label=${title} @cancel=${this.escape}
         @keydown=${e=>{if(e.key==='Escape') this.escape(e);}}
         @focusin=${e=>{if(s?.more && !e.target.closest('.tools')) this.menu(false);}}
         @pointerdown=${e=>{if(s?.more && !e.target.closest('.tools')) this.menu(false);}}>
-        ${s ? html`<header><h2>编辑分类调色板</h2><div class="tools">
+        ${s ? html`<header><h2>${title}</h2><div class="tools">
           <button type="button" class="icon" aria-label="更多操作" aria-controls="more"
             aria-expanded=${Boolean(s.more)} @click=${()=>this.menu(!s.more,true)}>⋯</button>
           <div class="menu" id="more" ?hidden=${!s.more}>
@@ -325,19 +336,19 @@ class PaletteEditor extends PanelControl {
           </div></div></header>
           <div class="body">${s.name === undefined ? nothing : html`<div class="name">
             <label for="palette-name">名称</label><input id="palette-name" type="text" aria-label="调色板名称"
-              autocomplete="off" .value=${s.name} aria-invalid=${!s.name.trim()}
-              aria-describedby=${!s.name.trim() ? 'name-error' : nothing}
+              autocomplete="off" .value=${s.name} aria-invalid=${Boolean(nameError)}
+              aria-describedby=${nameError ? 'name-error' : nothing}
               @input=${e=>{s.name=e.target.value;this.requestUpdate();}}>
-            ${!s.name.trim() ? html`<small id="name-error" class="error" role="alert">请输入调色板名称。</small>` : nothing}</div>`}
+            ${nameError ? html`<small id="name-error" class="error" role="alert">${nameError}</small>` : nothing}</div>`}
             <section aria-label="颜色顺序"><div class="bar"><div class="group-name"><h3>颜色顺序</h3>
               <span class="count">${s.items.length} 色</span></div><div class="actions">
               <button type="button" class="plain" aria-label="添加颜色" title="在所选色后插入同色" @click=${this.add}>＋ 添加</button>
-              <button type="button" class="plain" aria-label="移除所选颜色" ?disabled=${s.items.length===1} @click=${this.remove}>− 移除</button>
+              <button type="button" class="plain" aria-label="移除所选颜色" ?disabled=${s.items.length===1} @click=${this.removeColor}>− 移除</button>
             </div></div>${this.renderSlots()}<p class="hint" id="hint">点选改色，拖动换序。</p></section>
             ${this.fields()}</div>
           <footer><span class="status" aria-live="polite">${this.changed() ? '有未保存的修改' : ''}</span>
             <button type="button" class="cancel" @click=${()=>this.finish()}>取消</button>
-            <button type="button" class="apply" ?disabled=${!this.validDraft()} @click=${()=>this.finish(true)}>${s.name===undefined?'应用':'保存'}</button></footer>` : nothing}
+            <button type="button" class="apply" ?disabled=${!this.validDraft()} @click=${()=>this.finish(true)}>${s.creating ? '创建' : s.name === undefined ? '应用' : '保存'}</button></footer>` : nothing}
       </dialog>`;
   }
 }

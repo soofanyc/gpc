@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-export const rampPickerStyles = css`
+export const libraryPickerStyles = css`
   .field { display:flex; align-items:center; gap:12px; padding:7px 8px 7px 12px;
     border:1px solid var(--pc-line); border-radius:10px; background:var(--pc-bg); }
   .field > span { overflow-wrap:anywhere; }

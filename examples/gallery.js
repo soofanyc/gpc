@@ -1,10 +1,11 @@
-import { continuousPresets, readColor, withAlpha } from '../dist/index.js';
+import { categoricalPresets, continuousPresets, readColor, withAlpha } from '../dist/index.js';
 import { categoryColor, names, paint, layerPaint, barPreview, nativeGradient, heatValues } from './previews.js';
 
 const tabs = {
   color: '单色输入',
   items: '按项配色',
   palette: '分类调色板',
+  'palette-picker': '调色板选择',
   fill: '填充方式',
   opacity: '透明度',
   stops: '渐变色标',
@@ -52,8 +53,9 @@ const palettes = [
 ].map(([id, label, colors]) => ({id, label, stops:colors.map((color, i) => ({color, offset:i / (colors.length - 1)}))}));
 const initial = {
   palettes,
-  paletteName:'城市交通',
-  paletteColors:['#31877a','#567fb2','#dba354','#a07ba5','#cf7769','#899c61'],
+  paletteName:categoricalPresets[0].label,
+  paletteColors:[...categoricalPresets[0].colors],
+  chosenPalette:structuredClone(categoricalPresets[0]),
   chosenRamp:structuredClone(palettes[0]),
   tab: 'color',
   single: 'sector',
@@ -385,6 +387,13 @@ const builders = {
       name:state.paletteName, value:state.paletteColors,
       onPreview:paletteColors => preview(paletteColors ? {paletteColors} : {}),
       onChange:(paletteColors,paletteName) => update({paletteColors,paletteName})
+    });
+  },
+  'palette-picker'() {
+    control('gpc-color-palette-picker', 'library', {
+      palettes:state.categoryLibrary, value:state.chosenPalette,
+      onPalettesChange:categoryLibrary => update({categoryLibrary}),
+      onChange:chosenPalette => update({chosenPalette})
     });
   },
   fill,

@@ -38,6 +38,7 @@
 | `gpc-color-ramp-picker` | 色带列表 `palettes`、已选色带 `value` | 点选返回色带副本，管理操作返回更新后的列表。[接口与示例](#色带选择器) |
 | `gpc-color-ramp-editor` | 色标数组 `value`，可选名称 `name` | 在同一弹窗编辑名称和色标，一次保存。[接口与示例](#色带编辑器) |
 | `gpc-color-palette-editor` | 有序颜色数组 `value`，可选名称 `name` | 点选改色、调不透明度、增删和换序。保存时返回整条调色板。[接口与示例](#分类调色板编辑器) |
+| `gpc-color-palette-picker` | 已选调色板 `value`，可选列表 `palettes` | 从多套配色中点选一套，立即返回 `{id, label, colors}`。管理库使用分类调色板编辑器。[接口与示例](#调色板选择器) |
 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
 | `gpc-scale-strip` | `colors` 按低值到高值排列。连续色带的 `positions` 是每枚色标的百分比，`interpolation: 'srgb'` 可指定按 sRGB 插值。分档传 `mode:'bands'`，`positions` 是各内部分界的百分比。省略位置时等距显示 | 只读色样，可给单独使用的色样传 `label` |
 | `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立取色，向外层草稿提交该档颜色。宿主给出区间和计数，可在 `boundary-0` 等具名插槽放分界输入。传 `actions:true` 后，可在 `actions-0` 等插槽放拆分、合并按钮。行号从 0 起，`target` 改变会关闭旧行取色器 |
@@ -90,6 +91,30 @@ picker.config = {
 
 `label` 默认为「色带」。可传 `disabled` 停用控件，或用 `allowOpacity: false` 隐藏编辑器的不透明度输入。复用同一控件编辑不同对象时传 `scope`。切换对象或替换正在编辑的色标会关闭旧草稿。更新列表中另一条色带时可以继续编辑。方向键上下选行，回车选用，Esc 逐层返回。
 
+## 调色板选择器
+
+`gpc-color-palette-picker` 每行显示一套配色的名称和按顺序排列的色块。点一行就收起列表，并通过 `onChange` 返回该套配色的独立副本。内置「城市交通」6 色、「ECharts 默认」9 色、「复古」10 色和「马卡龙」20 色。后三套取自 ECharts 5.4.3 相应默认配置及主题的 `color`。[操作实例](http://127.0.0.1:43230/examples/index.html#palette-picker) · [列表截图](../docs-design/color-palette-picker.png)
+
+给已有的 ECharts 实例 `chart` 换色时，直接使用返回的 `colors`。
+
+```js
+import '@glacier/config-panel-controls';
+
+const picker = document.createElement('gpc-color-palette-picker');
+document.querySelector('aside').append(picker);
+picker.config = {
+  value: null,
+  onChange(palette) {
+    chart.setOption({color: palette.colors});
+    picker.config = {...picker.config, value: palette};
+  }
+};
+```
+
+省略 `palettes` 使用内置库。自定义库用 `{id, label, colors}[]`，每套有唯一 ID，至少一种颜色。显式传入 `[]` 会显示空库。可从包入口导入只读的 `categoricalPresets` 作为起点。
+
+需要开放新建、编辑、复制和删除时，提供 `onPalettesChange(palettes)`，保存列表并传回 `picker.config.palettes`。管理列表时，图上继续使用上次选用的颜色，重新点选后应用新版。控件复用于不同实例时传 `scope`，切换实例会关闭旧草稿。方向键上下选行，回车应用，Esc 返回。
+
 ## 分类调色板编辑器
 
 `gpc-color-palette-editor` 编辑一条分类调色板。`value` 是至少含一种颜色的 `string[]`，元素按使用顺序排列。相同的颜色可以出现在多个位置。传入 `name` 时可一起改名，保存触发 `onChange(colors, name)`。省略 `name` 时只显示颜色，点「应用」触发 `onChange(colors)`。名称会去掉首尾空格。
@@ -108,6 +133,8 @@ show(['#31877a', '#567fb2', '#dba354'], '城市交通');
 点色块可改 HEX 和单色不透明度，例如 `37.5%`。拖动、输入排列序号或按 Alt 加左右方向键都可换序。左右键选相邻色，Home 和 End 选首尾，Delete 移除当前色。点「添加」在所选色后插入同色。最后一种颜色会保留。「更多操作」可反转顺序，或还原打开时的名称和颜色。
 
 宿主可用 `onPreview(colors)` 预览整组颜色，收到无参数的 `onPreview()` 时清除预览。编辑期间向 `value` 传上次提交值。取消、换 `scope`、替换宿主的值或名称、禁用或移除控件都会撤回预览。点「保存」或「应用」仅在有改动时提交一次。ECharts 的宿主可将返回的颜色数组写入 `option.color`。
+
+创建库条目时传 `mode: 'create'`，可以沿用打开时的名称和配色直接点「创建」。提供 `validateName(name)` 可检查重名，有效时返回空字符串。
 
 使用外部按钮时，可给编辑器加 `dialog-only` 属性并调用 `editor.open()`。关闭弹窗会触发元素的 `close` 事件。[操作实例](http://127.0.0.1:43230/examples/index.html#palette) · [弹窗截图](../docs-design/color-palette-editor.png)
 

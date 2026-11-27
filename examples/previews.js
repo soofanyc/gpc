@@ -230,12 +230,13 @@ export function paint(s, target) {
     title = '出行方式结构';
     body = ring(s);
     config = { itemColors: s.overrides };
-  } else if (target === 'palette') {
+  } else if (target === 'palette' || target === 'palette-picker') {
+    const {label,colors} = target === 'palette-picker' ? s.chosenPalette : {label:s.paletteName,colors:s.paletteColors};
     source = '共享控件';
     kind = '分类调色板';
-    title = s.paletteName;
-    body = ring(s, names.map((_, i) => s.paletteColors[i % s.paletteColors.length]));
-    config = {color:s.paletteColors};
+    title = label;
+    body = ring(s, names.map((_, i) => colors[i % colors.length]));
+    config = {color:colors};
   } else if (['area', 'line', 'bar'].includes(target)) {
     const area = target === 'area';
     source = area ? 'ECharts 组件' : 'ECharts Canvas';
