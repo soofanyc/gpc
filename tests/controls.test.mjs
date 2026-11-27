@@ -439,7 +439,7 @@ test('组合填充预览保留径向几何，支持取消和无效输入恢复',
       const field = document.createElement('gpc-fill');
       document.body.replaceChildren(field);
       field.config = {
-        baseColor:{type:'radial', x:.4, y:.6, r:.75, colorStops:[
+        compact:true, baseColor:{type:'radial', x:.4, y:.6, r:.75, colorStops:[
           {offset:.1,color:'rgba(30, 80, 100, 0.375)'}, {offset:1,color:'#ffffff'}
         ]}, value:{}, onPreview:value => { window.previewed = value; },
         onChange:value => { field.config = {...field.config,value}; }
@@ -447,6 +447,8 @@ test('组合填充预览保留径向几何，支持取消和无效输入恢复',
     });
     const fill = page.locator('gpc-fill');
     const action = name => fill.getByRole('button', {name,exact:true});
+    assert.equal(await action('应用').isVisible(),false);
+    assert.match(await action('编辑填充颜色').innerText(),/径向渐变/);
     await action('编辑填充颜色').click();
     await fill.getByRole('textbox',{name:'所选色标'}).fill('#ff3322');
     await fill.getByRole('textbox',{name:'所选色标'}).press('Enter');
@@ -464,6 +466,11 @@ test('组合填充预览保留径向几何，支持取消和无效输入恢复',
     const radius = fill.getByRole('spinbutton', {name:'半径',exact:true});
     await radius.fill('62.5', {timeout:2500}); await radius.press('Enter');
     assert.equal(await page.evaluate(() => window.previewed.paint.gradient.r), .625);
+    await action('编辑填充颜色').click();
+    assert.equal(await page.evaluate(() => window.previewed),undefined);
+    assert.ok(await action('编辑填充颜色').evaluate(b=>b.matches(':focus')));
+    await action('编辑填充颜色').click();
+    assert.equal(await radius.inputValue(),'75');
     await fill.getByLabel('渐变类型').selectOption('linear');
     const handle = fill.getByRole('slider',{name:'调整渐变方向'});
     await handle.press('ArrowRight');

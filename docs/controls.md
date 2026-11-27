@@ -6,7 +6,7 @@
 
 传入 `swatches` 可显示当前对象的用色，`swatchLabel` 可指定来源名称。接入共享主题的面板从当前主题读取快捷色，其他宿主显示预设色。「最近使用」收录本页关闭取色器时保留的颜色。支持 CSS 的字段可调整小数不透明度。宿主用 `scope` 区分同名字段的不同对象。显示色由 CSS 声明或继承产生时，可提供 `onRestore()` 恢复打开时的声明或继承状态。
 
-`gpc-fill` 的 `immediate: true` 让每次完成的填充编辑直接传给宿主。图层列表用 `preview` 显示有效填充，用可选的 `previewOpacity` 设置整体不透明度，1 表示完全不透明。
+`gpc-fill` 的 `immediate: true` 让每次完成的填充编辑直接传给宿主。设置 `compact: true` 时，收起后只显示色样和填充类型，再次收起会撤销未应用的预览。单项还原由宿主的字段行提供。图层列表用 `preview` 显示有效填充，用可选的 `previewOpacity` 设置整体不透明度，1 表示完全不透明。
 
 仅有颜色字段的宿主可传 `showOverallOpacity: false`。纯色和各色标仍可设置透明度。
 

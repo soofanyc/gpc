@@ -43,6 +43,9 @@ class Fill extends PanelControl {
     .editor { padding: 9px; background: var(--pc-soft); border: 1px solid var(--pc-line); border-radius: 7px; }
     .opener { display: flex; align-items: center; gap: 7px; flex: 1; text-align: start; border: 0; background: transparent; padding: 3px 0; }
     .opener .chip { width: 33px; height: 16px; }
+    .opener.compact { padding:7px 8px 7px 12px; border:1px solid var(--pc-line); border-radius:6px; }
+    .opener.compact strong { margin-inline-end:auto; font-weight:normal; }
+    .opener.compact small { color:var(--pc-muted); }
     .modes > :first-child { flex: 1; }
     .modes select { max-width: 45%; }
     .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -98,8 +101,8 @@ class Fill extends PanelControl {
     this.previewing = true;
     this.config.onPreview?.(value);
   }
-  resetPreview() {
-    this.editorKey++;
+  resetPreview(recreateFields = true) {
+    if (recreateFields) this.editorKey++;
     this.draft = null;
     this.comparing = false;
     this.endPreview();
@@ -235,7 +238,7 @@ class Fill extends PanelControl {
   render() {
     if (this.config.fields) return keyed(this.editorKey,this.paintFields(this.config.fields));
     if (!this.config.baseColor) return nothing;
-    const { value = {}, label = '填充颜色', groupLabel = label, baseColor, baseOpacity = 100 } = this.config;
+    const { value = {}, label = '填充颜色', groupLabel = label, baseColor, baseOpacity = 100, compact } = this.config;
     const state = this.state, color = this.color, mode = modeOf(color);
     const opacity = state.opacity ?? baseOpacity;
     const dirty = !same(state.paint, value.paint) || state.opacity !== value.opacity;
@@ -243,12 +246,16 @@ class Fill extends PanelControl {
     return keyed(this.editorKey, html`<div class="column" role="group" aria-label=${groupLabel} @input=${this.reflectValidity}
       @focusout=${this.reflectValidity} @keyup=${this.reflectValidity}>
       <div class="row">
-        <button class="opener" type="button" aria-label=${'编辑'+label} aria-expanded=${this.expanded} @click=${()=>{
+        <button class=${compact ? 'opener compact' : 'opener'} type="button" aria-label=${'编辑'+label} aria-expanded=${this.expanded} @click=${()=>{
+          // Collapsing removes the inputs. Keep the focused disclosure button.
+          if (compact && this.expanded) this.resetPreview(false);
           this.expanded=!this.expanded;
           this.requestUpdate();
-        }}>${chip(fillPreview(color))}<strong>${label}</strong> ${this.expanded?'▾':'▸'}</button>
-        <button class="subtle" type="button" aria-label=${'还原'+label} ?disabled=${!state.paint}
-          @click=${()=>this.edit({paint:undefined})}>↶ 还原</button>
+        }}>${compact ? html`<strong>${label}</strong>${chip(fillPreview(color))}<small>${
+          mode==='solid' ? '纯色' : color.type==='radial' ? '径向渐变' : '线性渐变'}</small>` :
+          html`${chip(fillPreview(color))}<strong>${label}</strong>`} ${this.expanded?'▾':'▸'}</button>
+        ${compact ? nothing : html`<button class="subtle" type="button" aria-label=${'还原'+label} ?disabled=${!state.paint}
+          @click=${()=>this.edit({paint:undefined})}>↶ 还原</button>`}
       </div>
       ${this.expanded ? html`<div class="column editor">
         <div class="row modes"><gpc-fill-mode .config=${{value:mode,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
@@ -257,14 +264,14 @@ class Fill extends PanelControl {
         ${this.config.immediate ? nothing : html`<div class="compare" role="group" aria-label="填充对照">
           ${this.comparison(baseColor,baseOpacity,true)}${this.comparison(color,opacity,false)}
         </div>`}</div>` : nothing}
-      ${this.config.showOverallOpacity === false ? nothing : html`<div class="column level"><div class="heading"><strong>整体不透明度</strong>
+      ${this.config.showOverallOpacity === false || (compact && !this.expanded) ? nothing : html`<div class="column level"><div class="heading"><strong>整体不透明度</strong>
         <span>${state.opacity===undefined?html`<span class="muted">默认</span>`:nothing}
           <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${state.opacity===undefined}
             @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
         <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,
           onChange:n=>this.edit({opacity:n}),onPreview:n=>this.edit({opacity:n},true)}}></gpc-opacity>
       </div>`}
-      ${this.config.immediate ? nothing : html`<div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
+      ${this.config.immediate || (compact && !this.expanded) ? nothing : html`<div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
         <button type="button" ?disabled=${!dirty && !this.comparing && !invalid} @click=${()=>this.resetPreview()}>取消</button>
         <button class="apply" type="button" ?disabled=${!dirty || invalid} @click=${()=>{
           if (this.hasError()) return;
