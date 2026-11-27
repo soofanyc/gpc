@@ -4,6 +4,85 @@ import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 let browser, server, url;
+test('分类调色板保存名称与有序颜色，取消预览和刷新均保留已存配色', async () => {
+  const page = await browser.newPage();
+  try {
+    page.setDefaultTimeout(2500);
+    await page.goto(url + '/examples/index.html#palette');
+    const control = page.locator('gpc-color-palette-editor');
+    const entry = control.getByRole('button', {name:/^编辑调色板/});
+    const button = name => control.getByRole('button', {name,exact:true});
+    const initial = await page.locator('#current').textContent();
+    await entry.click();
+    const name = control.getByRole('textbox', {name:'调色板名称'});
+    const alpha = control.getByRole('spinbutton', {name:'不透明度'});
+    const position = control.getByRole('spinbutton', {name:'排列序号'});
+    const edit = async () => {
+      await name.fill(' 早高峰 ');
+      await alpha.fill('37.5'); await alpha.press('Enter');
+      await position.fill('4'); await position.press('Enter');
+      await button('添加颜色').click();
+    };
+    await edit();
+    const expected = ['#31877a','#dba354','#a07ba5','rgba(86, 127, 178, 0.375)','rgba(86, 127, 178, 0.375)','#cf7769','#899c61'];
+    assert.deepEqual(JSON.parse(await page.locator('#current').textContent()).color,expected);
+    assert.equal(await control.evaluate(el => el.config.value.length),6);
+    await button('取消').click();
+    assert.equal(await page.locator('#current').textContent(),initial);
+    await entry.click();
+    assert.equal(await name.inputValue(),'城市交通');
+    await edit();
+    await button('保存').click();
+    await page.reload(); await entry.click();
+    assert.equal(await name.inputValue(),'早高峰');
+    assert.deepEqual(await control.evaluate(el => el.config.value),expected);
+    await button('第 5 色，' + expected[4]).click();
+    const hex = control.getByRole('textbox',{name:'颜色',exact:true});
+    await hex.fill('#ffffff'); await hex.press('Enter');
+    assert.deepEqual(JSON.parse(await page.locator('#current').textContent()).color,
+      expected.with(4,'rgba(255, 255, 255, 0.375)'));
+  } finally { await page.close(); }
+});
+
+test('分类色块支持拖动撤销和键盘换序，切换实例时撤回原预览', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/examples/index.html#palette');
+    const editor = page.locator('gpc-color-palette-editor');
+    const open = () => editor.getByRole('button', {name:/^编辑调色板/}).click();
+    const button = name => editor.getByRole('button', {name,exact:true});
+    const slots = editor.getByRole('group',{name:'有序色块'}).getByRole('button');
+    const original = await editor.evaluate(el => el.config.value);
+    const preview = async () => JSON.parse(await page.locator('#current').textContent()).color;
+    await open();
+    const from = await slots.nth(1).boundingBox(), to = await slots.nth(3).boundingBox();
+    await page.mouse.move(from.x + from.width / 2,from.y + 14);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2,to.y + 14,{steps:8});
+    assert.equal((await preview())[3],original[1]);
+    await page.keyboard.press('Escape'); await page.mouse.up();
+    assert.deepEqual(await preview(),original);
+    assert.ok(await editor.getByRole('dialog').isVisible());
+    await slots.nth(1).press('Alt+Home');
+    assert.equal((await preview())[0],original[1]);
+    await button('更多操作').click(); await button('反转颜色顺序').click();
+    assert.equal((await preview()).at(-1),original[1]);
+    await button('更多操作').click(); await button('还原本次修改').click();
+    assert.deepEqual(await preview(),original);
+    await slots.nth(1).press('Alt+End');
+    await editor.evaluate(el => {
+      el.config = {scope:'右侧',value:['#ABC'],onChange:() => {throw Error('旧草稿误提交');}};
+    });
+    await editor.getByRole('dialog').waitFor({state:'hidden'});
+    assert.deepEqual(await preview(),original);
+    await open();
+    assert.equal(await slots.count(),1);
+    assert.ok(await button('移除所选颜色').isDisabled());
+    await button('应用').click();
+    assert.deepEqual(await editor.evaluate(el=>el.config.value),['#ABC']);
+  } finally { await page.close(); }
+});
+
 test('有序颜色按位置编辑重复色，移动和删除保留所选颜色', async () => {
   const page = await browser.newPage();
   try {

@@ -77,7 +77,7 @@ function graph(canvas, w, h) {
   c.scale(d, d);
   return c;
 }
-function ring(s) {
+function ring(s, colors = names.map(name => categoryColor(name, s.overrides))) {
   const el = create('div'),
     holder = create('div'),
     canvas = create('canvas'),
@@ -86,7 +86,6 @@ function ring(s) {
   el.className = 'donut';
   holder.className = 'plot';
   middle.className = 'center';
-  const colors = names.map((name) => categoryColor(name, s.overrides));
   const c = graph(canvas, 320, 173);
   let angle = -Math.PI / 2;
   shares.forEach((v, i) => {
@@ -231,6 +230,12 @@ export function paint(s, target) {
     title = '出行方式结构';
     body = ring(s);
     config = { itemColors: s.overrides };
+  } else if (target === 'palette') {
+    source = '共享控件';
+    kind = '分类调色板';
+    title = s.paletteName;
+    body = ring(s, names.map((_, i) => s.paletteColors[i % s.paletteColors.length]));
+    config = {color:s.paletteColors};
   } else if (['area', 'line', 'bar'].includes(target)) {
     const area = target === 'area';
     source = area ? 'ECharts 组件' : 'ECharts Canvas';

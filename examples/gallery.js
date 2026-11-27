@@ -4,6 +4,7 @@ import { categoryColor, names, paint, layerPaint, barPreview, nativeGradient, he
 const tabs = {
   color: '单色输入',
   items: '按项配色',
+  palette: '分类调色板',
   fill: '填充方式',
   opacity: '透明度',
   stops: '渐变色标',
@@ -51,6 +52,8 @@ const palettes = [
 ].map(([id, label, colors]) => ({id, label, stops:colors.map((color, i) => ({color, offset:i / (colors.length - 1)}))}));
 const initial = {
   palettes,
+  paletteName:'城市交通',
+  paletteColors:['#31877a','#567fb2','#dba354','#a07ba5','#cf7769','#899c61'],
   chosenRamp:structuredClone(palettes[0]),
   tab: 'color',
   single: 'sector',
@@ -377,6 +380,13 @@ function layers() {
 const builders = {
   color: single,
   items,
+  palette() {
+    control('gpc-color-palette-editor', 'palette', {
+      name:state.paletteName, value:state.paletteColors,
+      onPreview:paletteColors => preview(paletteColors ? {paletteColors} : {}),
+      onChange:(paletteColors,paletteName) => update({paletteColors,paletteName})
+    });
+  },
   fill,
   layers,
   opacity() {

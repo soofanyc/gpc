@@ -37,6 +37,7 @@
 | `gpc-gradient-stops` | `value: [{offset,color}]`，至少两项。位置按 0–1 传入，界面用百分数。`colorContext` 可传原页面元素来读取 CSS 颜色，`displayColor` 可提供已解析色样 | 点选、拖动、增删，Esc 取消拖动预览。方向键每次移动 1%，Shift 加方向键移动 10%。返回按位置排序的新数组，色标复用单色和不透明度控件 |
 | `gpc-color-ramp-picker` | 色带列表 `palettes`、已选色带 `value` | 点选返回色带副本，管理操作返回更新后的列表。[接口与示例](#色带选择器) |
 | `gpc-color-ramp-editor` | 色标数组 `value`，可选名称 `name` | 在同一弹窗编辑名称和色标，一次保存。[接口与示例](#色带编辑器) |
+| `gpc-color-palette-editor` | 有序颜色数组 `value`，可选名称 `name` | 点选改色、调不透明度、增删和换序。保存时返回整条调色板。[接口与示例](#分类调色板编辑器) |
 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
 | `gpc-scale-strip` | `colors` 按低值到高值排列。连续色带的 `positions` 是每枚色标的百分比，`interpolation: 'srgb'` 可指定按 sRGB 插值。分档传 `mode:'bands'`，`positions` 是各内部分界的百分比。省略位置时等距显示 | 只读色样，可给单独使用的色样传 `label` |
 | `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立取色，向外层草稿提交该档颜色。宿主给出区间和计数，可在 `boundary-0` 等具名插槽放分界输入。传 `actions:true` 后，可在 `actions-0` 等插槽放拆分、合并按钮。行号从 0 起，`target` 改变会关闭旧行取色器 |
@@ -88,6 +89,27 @@ picker.config = {
 `onPalettesChange` 返回改动后的整个列表。`onChange` 只在点选时返回一份独立副本，包含色带 ID、名称、各色标的位置和颜色。宿主分别保存并回传这两个值。编辑或删除库里的色带时，已选色带保留原来的色标。再选一次即可使用新版。
 
 `label` 默认为「色带」。可传 `disabled` 停用控件，或用 `allowOpacity: false` 隐藏编辑器的不透明度输入。复用同一控件编辑不同对象时传 `scope`。切换对象或替换正在编辑的色标会关闭旧草稿。更新列表中另一条色带时可以继续编辑。方向键上下选行，回车选用，Esc 逐层返回。
+
+## 分类调色板编辑器
+
+`gpc-color-palette-editor` 编辑一条分类调色板。`value` 是至少含一种颜色的 `string[]`，元素按使用顺序排列。相同的颜色可以出现在多个位置。传入 `name` 时可一起改名，保存触发 `onChange(colors, name)`。省略 `name` 时只显示颜色，点「应用」触发 `onChange(colors)`。名称会去掉首尾空格。
+
+```js
+import '@glacier/config-panel-controls';
+
+const editor = document.createElement('gpc-color-palette-editor');
+document.querySelector('aside').append(editor);
+function show(value, name) {
+  editor.config = {value, name, scope: 'traffic', onChange: show};
+}
+show(['#31877a', '#567fb2', '#dba354'], '城市交通');
+```
+
+点色块可改 HEX 和单色不透明度，例如 `37.5%`。拖动、输入排列序号或按 Alt 加左右方向键都可换序。左右键选相邻色，Home 和 End 选首尾，Delete 移除当前色。点「添加」在所选色后插入同色。最后一种颜色会保留。「更多操作」可反转顺序，或还原打开时的名称和颜色。
+
+宿主可用 `onPreview(colors)` 预览整组颜色，收到无参数的 `onPreview()` 时清除预览。编辑期间向 `value` 传上次提交值。取消、换 `scope`、替换宿主的值或名称、禁用或移除控件都会撤回预览。点「保存」或「应用」仅在有改动时提交一次。ECharts 的宿主可将返回的颜色数组写入 `option.color`。
+
+使用外部按钮时，可给编辑器加 `dialog-only` 属性并调用 `editor.open()`。关闭弹窗会触发元素的 `close` 事件。[操作实例](http://127.0.0.1:43230/examples/index.html#palette) · [弹窗截图](../docs-design/color-palette-editor.png)
 
 ## 色带编辑器
 

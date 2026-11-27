@@ -14,6 +14,7 @@ import './color/color-input.js';
 import './color/basic.js';
 import './color/item-colors.js';
 import './color/color-list.js';
+import './color/palette-editor.js';
 import './color/gradient-stops.js';
 import './color/ramp-editor.js';
 import './color/ramp-picker.js';
