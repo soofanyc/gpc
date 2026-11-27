@@ -4,6 +4,35 @@ import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 let browser, server, url;
+test('有序颜色按位置编辑重复色，移动和删除保留所选颜色', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/examples/index.html');
+    await page.evaluate(async () => {
+      await customElements.whenDefined('gpc-color-list');
+      const list = document.createElement('gpc-color-list');
+      list.config = {label:'调色盘',value:['#334455','#334455','#778899'],
+        onChange:value => {list.config = {...list.config,value};}};
+      document.body.replaceChildren(list);
+    });
+    const list = page.locator('gpc-color-list');
+    const button = name => list.getByRole('button',{name,exact:true});
+    const colors = () => list.evaluate(el=>el.config.value);
+    await button('选择第 2 个颜色').click();
+    const input = list.getByRole('textbox',{name:'第 2 个颜色'});
+    await input.fill('#2864dc'); await input.press('Enter');
+    await button('上移').click();
+    assert.deepEqual(await colors(),['#2864dc','#334455','#778899']);
+    await button('添加颜色').click();
+    assert.deepEqual(await colors(),['#2864dc','#334455','#778899','#2864dc']);
+    await button('上移').click(); await button('移除颜色').click();
+    assert.deepEqual(await colors(),['#2864dc','#334455','#778899']);
+    await button('移除颜色').click(); await button('移除颜色').click();
+    assert.deepEqual(await colors(),['#2864dc']);
+    assert.ok(await button('移除颜色').isDisabled());
+  } finally {await page.close();}
+});
+
 test('共享色带选择器分别提交色带库和所选副本，重开后可继续管理', async () => {
   const page = await browser.newPage();
   try {

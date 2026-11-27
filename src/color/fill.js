@@ -257,13 +257,13 @@ class Fill extends PanelControl {
         ${this.config.immediate ? nothing : html`<div class="compare" role="group" aria-label="填充对照">
           ${this.comparison(baseColor,baseOpacity,true)}${this.comparison(color,opacity,false)}
         </div>`}</div>` : nothing}
-      <div class="column level"><div class="heading"><strong>整体不透明度</strong>
+      ${this.config.showOverallOpacity === false ? nothing : html`<div class="column level"><div class="heading"><strong>整体不透明度</strong>
         <span>${state.opacity===undefined?html`<span class="muted">默认</span>`:nothing}
           <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${state.opacity===undefined}
             @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
         <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,
           onChange:n=>this.edit({opacity:n}),onPreview:n=>this.edit({opacity:n},true)}}></gpc-opacity>
-      </div>
+      </div>`}
       ${this.config.immediate ? nothing : html`<div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
         <button type="button" ?disabled=${!dirty && !this.comparing && !invalid} @click=${()=>this.resetPreview()}>取消</button>
         <button class="apply" type="button" ?disabled=${!dirty || invalid} @click=${()=>{

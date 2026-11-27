@@ -8,6 +8,8 @@
 
 `gpc-fill` 的 `immediate: true` 让每次完成的填充编辑直接传给宿主。图层列表用 `preview` 显示有效填充，用可选的 `previewOpacity` 设置整体不透明度，1 表示完全不透明。
 
+仅有颜色字段的宿主可传 `showOverallOpacity: false`。纯色和各色标仍可设置透明度。
+
 背景和文字可直接在侧栏嵌入 `gpc-fill`。给 `config` 传 `{scope, fields}`，宿主继续管理草稿和保存。三种填充共用以下字段。
 
 | `fields.type` | 设置 |
@@ -28,6 +30,7 @@
 | --- | --- | --- |
 | `gpc-color` | `label, value, format`。`hex` 接受三位或六位 HEX，回传六位小写。`css` 接受 CSS 色值和当前宿主的主题变量 | 点色样取色，支持色相、饱和度、明度、快捷色和 CSS 不透明度。文本回车或失焦提交。完成选色触发 `onChange(value)`，拖动通过 `onPreview(value)` 预览，Esc 恢复打开时的值 |
 | `gpc-item-colors` | `items: [{id,label,color,overridden,source?}]`。`color` 是宿主算出的有效单色。可传 `selectedId, onSelect(id)` | 内部共用单色输入。修改调用 `onChange(id,color)`，还原调用 `onReset(id)`。同名项由各自 ID 区分 |
+| `gpc-color-list` | `label, scope, value: string[]`。按位置选色，允许重复。可添加、移动和删除颜色，列表保留至少一项 | 每项用 `gpc-color`。预览调用 `onPreview(colors)`，完成编辑调用 `onChange(colors)`。可用 `onRestore()` 恢复打开取色器时的继承状态 |
 | `gpc-fill-mode` | `value` 为 `solid` 或 `gradient` | 选择纯色或渐变调用 `onChange(mode)`。CSS 宿主维护几何参数，图表宿主维护 ECharts 渐变对象 |
 | `gpc-fill` | `label, scope, baseColor, baseOpacity, value`。可用 `groupLabel` 区分正值、负值等填充组及其不透明度控件。`scope` 标识编辑对象。原色可以是单色或带 `colorStops` 的线性、径向渐变，原不透明度以百分数传入 | 展开色样后改色标或切换填充方式。拖动可预览，应用调用 `onChange(value)`，取消调用无参数的 `onPreview()`。颜色和整体不透明度可分别还原 |
 | `gpc-opacity` | `value` 为 0–100，0 完全透明 | 拖动滑块预览，释放或确认数字后调用 `onChange(percent)`。宿主决定是改变色值的 alpha，还是把百分比换算为面积的 `opacity` |
