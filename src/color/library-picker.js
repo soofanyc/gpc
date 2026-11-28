@@ -1,16 +1,10 @@
-import { html, nothing, svg } from 'lit';
+import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { PanelControl } from '../shared.js';
 import { libraryPickerStyles } from './library-picker-styles.js';
+import { icon } from './palette-icons.js';
 
 const newId = prefix => prefix + '-' + Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('-');
-const icons = {
-  more:svg`<g fill="currentColor" stroke="none"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></g>`,
-  check:svg`<path d="m4 10 4 4 8-9"/>`,
-  add:svg`<path d="M4 10h12M10 4v12"/>`,
-  down:svg`<path d="m5 8 5 5 5-5"/>`
-};
-const icon = key => svg`<svg viewBox="0 0 20 20" aria-hidden="true">${icons[key]}</svg>`;
 /** Shared list, independent applied snapshot and editing session for color palettes and ramps. */
 export class ColorLibraryPicker extends PanelControl {
   static styles = [PanelControl.styles, libraryPickerStyles];

@@ -3,7 +3,8 @@ import { repeat } from 'lit/directives/repeat.js';
 import { register } from '../shared.js';
 import { ColorLibraryPicker } from './library-picker.js';
 import { categoricalPresets, sameColors } from './categorical-palettes.js';
-import { fitPaletteSheet } from './palette-sheet.js';
+import { fitPaletteSheet, fitPaletteSlots } from './palette-sheet.js';
+import { icon } from './palette-icons.js';
 import { palettePickerStyles } from './palette-picker-styles.js';
 import './palette-editor.js';
 import './scale-strip.js';
@@ -26,6 +27,20 @@ class ColorPalettePicker extends ColorLibraryPicker {
       super.positionPopup();
     }
   }
+  updated() {
+    super.updated();
+    if (!this.isConnected) return;
+    this.resizeObserver ??= new ResizeObserver(() => this.fitSlots());
+    this.resizeObserver.observe(this.renderRoot.querySelector('.field'));
+    this.fitSlots();
+  }
+  fitSlots() {
+    if (this.config.onColorsChange) fitPaletteSlots(this.renderRoot.querySelector('.colors'),this.config.value?.colors?.length);
+  }
+  disconnectedCallback() {
+    this.resizeObserver?.disconnect();
+    super.disconnectedCallback();
+  }
   newEntry() {
     const entry = super.newEntry();
     return {...entry, label:this.availableName('新预设'), colors:this.config.value?.colors ?? entry.colors};
@@ -36,7 +51,7 @@ class ColorPalettePicker extends ColorLibraryPicker {
     const current = () => this.editing === edit && this.matchesSource(edit);
     const close = () => this.renderRoot.querySelector('[dialog-only]').finish();
     return html`<gpc-color-palette-editor dialog-only .config=${{...config,panel:this.config.panel,
-      dialogTitle:edit.creating ? '新建预设' : '编辑预设',
+      dialogTitle:edit.creating ? '新建预设' : '编辑预设',applyLabel:'保存预设',
       onDuplicate:source && ((colors,label)=>{
         if (!current()) return;
         close(); this.duplicate(source,{...source,colors,label});
@@ -72,6 +87,16 @@ class ColorPalettePicker extends ColorLibraryPicker {
     const editor = this.renderRoot.querySelector('.organizer');
     await editor?.open();
   }
+  keydown(event) {
+    if (!event.isComposing && event.key === 'Escape' && this.opened && this.managing) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.mode(false);
+      return;
+    }
+    if (!this.opened && event.target === this.trigger) this.managing=false;
+    super.keydown(event);
+  }
   slot(color, index, colors) {
     const {scope, disabled, onPreviewColors, onColorsChange, colorContext} = this.config;
     const replace = next => colors.map((old,i) => i === index ? next : old);
@@ -89,41 +114,42 @@ class ColorPalettePicker extends ColorLibraryPicker {
     const selected = activeId === item.id;
     return html`<li><button type="button" class=${manage ? 'choice more' : 'choice'} data-id=${item.id}
       aria-label=${(manage ? '编辑' : '使用')+item.label} aria-pressed=${manage ? nothing : selected}
-      @click=${()=>manage ? this.openEditor(item) : this.choose(item)}>
-      <span class="caption"><strong>${item.label}</strong><small>${item.colors.length} 色 ${manage ? '›' : selected ? '✓' : ''}</small></span>
-      ${this.swatch(item)}</button></li>`;
+      aria-description=${item.colors.length+' 色'} @click=${()=>manage ? this.openEditor(item) : this.choose(item)}>
+      <span class="preset-name">${item.label}</span>${this.swatch(item)}
+      <span class="mark">${manage ? icon('edit') : selected ? icon('check') : nothing}</span></button></li>`;
   }
   render() {
-    const {value, label='图表默认配色', disabled, scope, onColorsChange, onPreviewColors, onPalettesChange} = this.config;
+    const {value, label='默认配色', disabled, scope, onColorsChange, onPreviewColors, onPalettesChange} = this.config;
     const colors = value?.colors ?? [];
     const match = this.matchedPreset();
-    const name = match?.label ?? (colors.length ? '自定义' : '');
+    const name = match?.label ?? (colors.length ? '自定义' : '选择配色');
     const manage = this.managing && onPalettesChange;
     return html`<div class="field" @keydown=${this.keydown}>
       <div class="caption" part="heading"><strong>${label}</strong>
         <button type="button" id="trigger" aria-controls="choices" aria-haspopup="dialog" popovertarget="choices"
+          aria-label=${colors.length ? '换一套配色，当前'+name : name} title=${colors.length ? '换一套配色' : name}
           aria-expanded=${Boolean(this.opened)} ?disabled=${disabled}
-          @click=${()=>{this.managing=false;this.requestUpdate();}}>换一套</button>
+          @click=${()=>{this.managing=false;this.requestUpdate();}}><span>${name}</span>${icon('down')}</button>
+        ${onColorsChange && colors.length ? html`<button type="button" class="organize" aria-label="整理色块"
+          title="增删、移动色块" ?disabled=${disabled} @click=${this.organize}>整理</button>` : nothing}
       </div>
       ${colors.length ? html`<div class="colors" role="group" aria-label="当前配色">
         ${onColorsChange ? colors.map((c,i)=>this.slot(c,i,colors)) : this.swatch(value)}</div>` : nothing}
-      <div class="caption secondary"><span>${name ? name+' · '+colors.length+' 色' : '请选择配色'}</span>
-        ${onColorsChange && colors.length ? html`<button type="button" class="organize" ?disabled=${disabled}
-          @click=${this.organize}>整理色块</button>` : nothing}</div></div>
-      <section role="dialog" id="choices" ?data-sheet=${Boolean(this.config.panel)} popover="auto" aria-label=${manage ? '管理预设' : '选择配色'}
+      </div>
+      <section role="dialog" id="choices" ?data-sheet=${Boolean(this.config.panel)} popover="auto" aria-label=${manage ? '管理预设' : '配色预设'}
         @beforetoggle=${this.togglePopup} @keydown=${this.keydown}>
-          <header class="caption"><strong>${manage ? '管理预设' : '选择配色'}</strong>
-            ${manage ? html`<button class="back" @click=${()=>this.mode(false)}>返回选择配色</button>` :
-            html`<button aria-label="关闭选择配色" @click=${()=>{this.dismiss();this.trigger.focus();}}>关闭</button>`}</header>
-          <div class="list-body">${manage ? html`<p class="library-note">修改预设后，重新选用才会更新图表。</p>` : nothing}
+          <header class="caption">
+            <button type="button" class="back" aria-label=${manage ? '返回选择配色' : '返回配色设置'} title="返回"
+              @click=${()=>{if (manage) this.mode(false); else {this.dismiss();this.trigger.focus();}}}>${icon('left')}</button>
+            <strong>${manage ? '管理预设' : '配色预设'}</strong>
+            ${onPalettesChange ? manage
+              ? html`<button class="add" type="button" aria-label="新建预设" @click=${()=>this.openEditor()}>${icon('add')}新建</button>`
+              : html`<button class="add" type="button" aria-label="管理预设" @click=${()=>this.mode(true)}>管理</button>` : nothing}
+          </header><div class="list-body">
           <ul aria-label=${manage ? '预设管理列表' : '调色板列表'}>${repeat(this.palettes,p=>p.id,p=>this.presetRow(p,manage,match?.id))}</ul>
           ${this.palettes.length ? nothing : html`<p class="empty">暂无预设</p>`}</div>
-          ${onPalettesChange ? html`<div class="bottom">
-            ${manage ? html`<button class="add" @click=${()=>this.openEditor()}>新建预设</button>` :
-            html`<button class="add" @click=${()=>this.mode(true)}>管理预设</button>`}
-            ${manage && this.removed ? html`<button @click=${this.undoDelete}>撤销删除</button>` :
-              !manage ? html`<small>${this.palettes.length} 套配色</small>` : nothing}
-          </div>` : nothing}</section>
+          ${manage && this.removed ? html`<div class="bottom"><button type="button" @click=${this.undoDelete}>撤销删除</button></div>` : nothing}
+      </section>
       <span class="sr" role="status">${this.notice}</span>
       ${this.editing ? this.libraryEditor() : onColorsChange && colors.length ? html`<gpc-color-palette-editor
         class="organizer" dialog-only .config=${{label:'当前配色',dialogTitle:'整理色块',panel:this.config.panel,scope,value:colors,disabled,

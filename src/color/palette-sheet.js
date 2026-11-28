@@ -9,3 +9,11 @@ export function fitPaletteSheet(surface, panel) {
     width:width+'px',height:height+'px',maxWidth:'none',maxHeight:height+'px'});
   return true;
 }
+
+/** Balance wrapped swatches while keeping each touch target at least 44 px wide. */
+export function fitPaletteSlots(grid, count) {
+  if (!grid?.clientWidth || !count) return;
+  const minimum = matchMedia('(pointer:coarse)').matches ? 44 : 36;
+  const perRow = Math.max(1,Math.floor((grid.clientWidth + 5) / (minimum + 5)));
+  grid.style.setProperty('--columns',Math.ceil(count / Math.ceil(count / perRow)));
+}

@@ -6,8 +6,9 @@ import { PanelControl, moveItem, register, releasePreview } from '../shared.js';
 import { colorEditorShell } from './editor-shell-styles.js';
 import { sameColors } from './categorical-palettes.js';
 import { paletteEditorStyles } from './palette-editor-styles.js';
-import { fitPaletteSheet } from './palette-sheet.js';
-import { readColor, withAlpha } from './value.js';
+import { fitPaletteSheet, fitPaletteSlots } from './palette-sheet.js';
+import { icon } from './palette-icons.js';
+import { readColor } from './value.js';
 import './color-input.js';
 import './scale-strip.js';
 import '../inputs/number.js';
@@ -50,7 +51,7 @@ class PaletteEditor extends PanelControl {
     if (this.session || disabled || !this.isConnected || !this.validPalette(value)) return;
     const items = makeItems(value);
     const session = {original:[...value], originalName:name, name, scope, items, creating:this.config.mode === 'create',
-      selected:items[Math.min(1,items.length-1)], invalid:{}, colorValid:true};
+      selected:items[0], orderInvalid:false, colorValid:true};
     this.session = session;
     this.requestUpdate();
     await this.updateComplete;
@@ -75,12 +76,7 @@ class PaletteEditor extends PanelControl {
   positionSheet = () => fitPaletteSheet(this.dialog,this.config.panel);
   fitSlots() {
     this.positionSheet();
-    const rail = this.slots;
-    if (!this.session || !rail?.clientWidth) return;
-    const minimum = matchMedia('(pointer:coarse)').matches ? 44 : 36;
-    const perRow = Math.max(1,Math.floor((rail.clientWidth + 5) / (minimum + 5)));
-    const length = this.session.items.length;
-    rail.style.setProperty('--columns', Math.ceil(length / Math.ceil(length / perRow)));
+    fitPaletteSlots(this.slots,this.session?.items.length);
   }
   updated() {
     if (this.dialog?.open) this.fitSlots();
@@ -97,7 +93,7 @@ class PaletteEditor extends PanelControl {
   validFields() {
     const s = this.session;
     return s.colorValid && this.renderRoot.querySelector('gpc-color')?.valid !== false &&
-      !s.invalid.order && !s.invalid.alpha;
+      !s.orderInvalid;
   }
   validDraft() {
     return this.validFields() && !this.nameError();
@@ -148,7 +144,7 @@ class PaletteEditor extends PanelControl {
     const s = this.session;
     if (item !== s.selected) {
       s.selected = item;
-      s.invalid = {};
+      s.orderInvalid = false;
       s.colorValid = true;
       const hadInk = s.ink != null;
       s.ink = null;
@@ -220,19 +216,15 @@ class PaletteEditor extends PanelControl {
   }
   menu(open, focus = false) {
     this.session.more = open;
+    if (!open) this.session.orderInvalid = false;
     this.requestUpdate();
-    if (focus) this.updateComplete.then(() =>
-      this.renderRoot.querySelector(open ? '.menu button:enabled' : '[aria-controls="more"]')?.focus());
-  }
-  dismissMenu(event) {
-    // Keep footer buttons in place between pointerdown and their click.
-    if (this.session?.more && !event.target.closest('.tools, footer')) this.menu(false);
+    if (focus) this.updateComplete.then(() => this.renderRoot.querySelector('[aria-controls="more"]')?.focus());
   }
   restore() {
     const s = this.session;
     s.items = makeItems(s.original);
     s.name = s.originalName;
-    this.select(s.items[Math.min(1,s.items.length-1)]);
+    this.select(s.items[0]);
     this.menu(false,true);
     this.preview();
   }
@@ -251,66 +243,53 @@ class PaletteEditor extends PanelControl {
     if (!preview) item.color = color;
     this.preview();
   }
-  changeHex(item, hex, preview = false) {
-    const old = readColor(item.color,'css',this);
-    const color = old?.hex === hex ? item.color : withAlpha({hex,value:hex},old?.alpha ?? 100);
-    this.setColor(item,color,preview);
+  colorField() {
+    const s = this.session, item = s.selected, index = s.items.indexOf(item);
+    return keyed(item,html`<div class="color-field"><span>第 ${index+1} 色</span>
+      <gpc-color compact .config=${{
+        label:'第 '+(index+1)+' 色',format:'css',value:item.color,confirm:true,
+        swatchLabel:'调色板用色',swatches:this.colors(),
+        onValidityChange:valid=>{
+          if (this.session===s && s.selected===item && s.colorValid!==valid) {
+            s.colorValid=valid; this.requestUpdate();
+          }
+        },
+        onChange:color=>this.setColor(item,color,false),
+        onPreview:color=>this.setColor(item,color,true)
+      }}></gpc-color></div>`);
   }
-  changeAlpha(item, alpha, preview = false) {
-    if (!Number.isFinite(alpha)) return;
-    const old = readColor(item.color,'css',this);
-    if (!old) { this.requestUpdate(); return; }
-    this.setColor(item,old.alpha === alpha ? item.color : withAlpha(old,alpha),preview);
-  }
-  setInvalid(item, key, invalid) {
-    const s = this.session;
-    if (s?.selected !== item || Boolean(s.invalid[key]) === invalid) return;
-    s.invalid[key] = invalid;
-    this.requestUpdate();
-  }
-  fieldInput(event, item, key) {
-    const input = event.composedPath()[0];
-    this.setInvalid(item,key,input.value === '' || !input.validity.valid);
-  }
-  fields() {
-    const s = this.session, item = s.selected, count = s.items.length;
-    const index = s.items.indexOf(item), original = item.color, parsed = readColor(original,'css',this);
-    const orderError = '序号须为 1 至 ' + count + ' 的整数。';
-    const alphaError = '不透明度须在 0 至 100% 之间。';
-    return keyed(item,html`<div class="fields">
-      <div><span class="field-label">第 ${index + 1} 色</span>
-        <gpc-color compact .config=${{label:'颜色',format:'hex',value:parsed?.hex ?? original,swatchLabel:'调色板用色',
-          swatches:s.items.map(entry => entry.color),
-          onValidityChange:valid => {
-            if (this.session === s && s.selected === item && s.colorValid !== valid) {
-              s.colorValid = valid;
-              this.requestUpdate();
-            }
-          },
-          onChange:hex => this.changeHex(item,hex), onPreview:hex => this.changeHex(item,hex,true),
-          onRestore:() => this.setColor(item,original,false)
-        }}></gpc-color></div>
-      <div><span class="field-label">排列序号</span>
-        <gpc-number compact data-key="order" @input=${e=>this.fieldInput(e,item,'order')} .config=${{
-          label:'排列序号',value:index + 1,min:1,max:count,step:1,
-          validate:n => Number.isInteger(n) && n >= 1 && n <= count ? '' : orderError,
-          onFeedback:message => this.setInvalid(item,'order',Boolean(message)),
-          onChange:n => {if (this.session === s && s.selected === item && this.owns(s)) this.move(n-1);}
-        }}></gpc-number></div>
-      <div><span class="field-label">不透明度</span>
-        <gpc-number compact data-key="alpha" @input=${e=>this.fieldInput(e,item,'alpha')} .config=${{
-          label:'不透明度',value:parsed?.alpha,disabled:!parsed,min:0,max:100,increment:1,unit:'%',
-          validate:n => Number.isFinite(n) && n >= 0 && n <= 100 ? '' : alphaError,
-          onFeedback:message => this.setInvalid(item,'alpha',Boolean(message)),
-          onPreview:n => this.changeAlpha(item,n,true),onChange:n => this.changeAlpha(item,n)
-        }}></gpc-number></div>
-    </div>${s.invalid.order || s.invalid.alpha
-      ? html`<p role="alert" class="error">${s.invalid.order ? orderError : alphaError}</p>` : nothing}`);
+  slotTools() {
+    const s=this.session, item=s.selected, index=s.items.indexOf(item), count=s.items.length;
+    const action=(name,glyph,run,disabled=false)=>html`<button type="button" class="icon" aria-label=${name}
+      title=${name} ?disabled=${disabled} @click=${run}>${icon(glyph)}</button>`;
+    return html`<div class="slot-tools">
+      <div>${action('左移一位','left',()=>this.move(index-1),index===0)}
+        ${action('右移一位','right',()=>this.move(index+1),index===count-1)}
+        ${action('反转颜色顺序','reverse',()=>{s.items.reverse();this.preview();},count===1)}</div>
+      <div>${action('移除所选颜色','minus',this.removeColor,count===1)}
+        ${action('添加颜色','add',this.add)}
+        <button type="button" class="icon" title="更多操作" aria-label="更多操作" aria-controls="more"
+          aria-expanded=${Boolean(s.more)} @click=${()=>this.menu(!s.more)}>${icon('more')}</button></div>
+    </div>${s.more ? html`<div class="extra" id="more">
+      <div class="order"><span>排列序号</span><gpc-number compact .config=${{label:'排列序号',value:index+1,min:1,max:count,step:1,
+        validate:n=>Number.isInteger(n) && n>=1 && n<=count ? '' : '请输入 1 至 '+count+' 的整数。',
+        onChange:n=>{if (this.session===s && s.selected===item && this.owns(s)) this.move(n-1);}
+      }} @input=${event=>{
+        const input=event.composedPath()[0];
+        s.orderInvalid=input.value==='' || !input.validity.valid;
+        this.requestUpdate();
+      }} @keyup=${event=>{
+        if (event.key==='Escape' && !event.isComposing && s.orderInvalid) {
+          s.orderInvalid=false;
+          this.requestUpdate();
+        }
+      }}></gpc-number></div><button type="button" class="plain" ?disabled=${!this.changed() && this.validDraft()}
+        @click=${this.restore}>还原本次修改</button></div>` : nothing}`;
   }
   renderSlots() {
     const s = this.session;
     const stop = (event,revert) => { if (s.drag?.id === event.pointerId) this.endDrag(revert); };
-    return html`<div class="slots" role="group" aria-label="有序色块" aria-describedby="hint"
+    return html`<div class="slots" role="group" aria-label="有序色块"
       aria-keyshortcuts="ArrowLeft ArrowRight Home End Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End Delete"
       ?data-dragging=${s.drag?.moving} @pointerdown=${this.startDrag} @pointermove=${this.dragOver}
       @pointerup=${e=>stop(e,false)} @pointercancel=${e=>stop(e,true)} @lostpointercapture=${e=>stop(e,true)}
@@ -321,8 +300,7 @@ class PaletteEditor extends PanelControl {
         return html`<button type="button" class="slot" data-index=${i} aria-pressed=${active}
           tabindex=${active ? 0 : -1} aria-label=${'第 '+(i+1)+' 色，'+color}
           @click=${()=>{if (this.validFields()) this.select(item,true);}}>
-          <span class="cell checker"><i style=${styleMap({backgroundColor:color})}></i></span>
-          <span class="index">${i+1}</span></button>`;
+          <span class="cell checker"><i style=${styleMap({backgroundColor:color})}></i></span></button>`;
       })}
     </div>`;
   }
@@ -337,37 +315,26 @@ class PaletteEditor extends PanelControl {
       <span class="entry-label">${this.label}</span><span class="edit">编辑</span></button>
       ${!valid && value != null ? html`<small class="error" role="alert">调色板至少需要一个有效颜色。</small>` : nothing}
       <dialog ?data-sheet=${Boolean(this.config.panel)} aria-label=${title} @cancel=${this.escape}
-        @keydown=${e=>{if(e.key==='Escape') this.escape(e);}}
-        @focusin=${this.dismissMenu} @pointerdown=${this.dismissMenu}>
-        ${s ? html`<header><h2>${title}</h2><div class="tools">
-          <button type="button" class="icon" aria-label="更多操作" aria-controls="more"
-            aria-expanded=${Boolean(s.more)} @click=${()=>this.menu(!s.more,true)}>⋯</button>
-          <div class="menu" id="more" ?hidden=${!s.more}>
-            <button type="button" ?disabled=${s.items.length===1} @click=${()=>{
-              s.items.reverse(); this.menu(false,true); this.preview();
-            }}>反转颜色顺序</button>
-            <button type="button" ?disabled=${!this.changed() && this.validDraft()} @click=${this.restore}>还原本次修改</button>
-          </div></div></header>
+        @keydown=${e=>{if(e.key==='Escape') this.escape(e);}}>
+        ${s ? html`<header>
+          <button type="button" class="icon" aria-label="取消" title="返回并取消本次编辑" @click=${()=>this.finish()}>${icon('left')}</button>
+          <h2>${title}</h2>
+          <button type="button" class="apply" ?disabled=${!this.validDraft()} @click=${()=>this.finish(true)}
+          >${this.config.applyLabel || (s.creating ? '创建' : s.name===undefined ? '应用' : '保存')}</button></header>
           <div class="body">${s.name === undefined ? nothing : html`<div class="name">
             <label for="palette-name">名称</label><input id="palette-name" type="text" aria-label="调色板名称"
               autocomplete="off" .value=${s.name} aria-invalid=${Boolean(nameError)}
               aria-describedby=${nameError ? 'name-error' : nothing}
               @input=${e=>{s.name=e.target.value;this.requestUpdate();}}>
             ${nameError ? html`<small id="name-error" class="error" role="alert">${nameError}</small>` : nothing}</div>`}
-            <section aria-label="颜色顺序"><div class="bar"><div class="group-name"><h3>颜色顺序</h3>
-              <span class="count">${s.items.length} 色</span></div><div class="actions">
-              <button type="button" class="plain" aria-label="添加颜色" title="在所选色后插入同色" @click=${this.add}>＋ 添加</button>
-              <button type="button" class="plain" aria-label="移除所选颜色" ?disabled=${s.items.length===1} @click=${this.removeColor}>− 移除</button>
-            </div></div>${this.renderSlots()}<p class="hint" id="hint">点选改色，拖动换序。</p></section>
-            ${this.fields()}
+            <section aria-label="颜色顺序">${this.renderSlots()}${this.slotTools()}</section>
+            ${this.colorField()}
             ${this.config.onDuplicate ? html`<div class="library-actions">
               <button type="button" class="plain" ?disabled=${!this.validFields()} @click=${()=>this.config.onDuplicate(this.colors(),s.name?.trim() || this.label)}>复制</button>
               <button type="button" class="plain danger" @click=${this.config.onRemove}>删除预设</button>
             </div>` : nothing}
             ${this.validPalette(this.colors()) ? nothing : html`<p class="error" role="alert">调色板中有无法解析的颜色。请更换颜色或恢复主题变量后保存。</p>`}</div>
-          <footer><span class="status" aria-live="polite">${this.changed() ? '有未保存的修改' : ''}</span>
-            <button type="button" class="cancel" @click=${()=>this.finish()}>取消</button>
-            <button type="button" class="apply" ?disabled=${!this.validDraft()} @click=${()=>this.finish(true)}>${s.creating ? '创建' : s.name === undefined ? '应用' : '保存'}</button></footer>` : nothing}
+          ` : nothing}
       </dialog>`;
   }
 }
