@@ -93,27 +93,25 @@ picker.config = {
 
 ## 调色板选择器
 
-`gpc-color-palette-picker` 每行显示一套配色的名称和按顺序排列的色块。点一行就收起列表，并通过 `onChange` 返回该套配色的独立副本。内置「城市交通」6 色、「ECharts 默认」9 色、「复古」10 色和「马卡龙」20 色。后三套取自 ECharts 5.4.3 相应默认配置及主题的 `color`。[操作实例](http://127.0.0.1:43230/examples/index.html#palette-picker) · [列表截图](../docs-design/color-palette-picker.png)
+点一个色块打开取色器。调整时预览，点「完成」提交，按 Esc 或点「取消」恢复。点「整理色块」可以增删、调整顺序或反转。点「换一套」打开预设列表，点选后立即使用整套配色。[操作实例](http://127.0.0.1:43230/examples/index.html#palette-picker)
 
-给已有的 ECharts 实例 `chart` 换色时，直接使用返回的 `colors`。
+单色取色复用 `gpc-color` 的 `confirm: true` 模式。给调色板传入当前图的有序颜色副本。控件只在用户确认时调用对应回调。
 
 ```js
-import '@glacier/config-panel-controls';
-
-const picker = document.createElement('gpc-color-palette-picker');
-document.querySelector('aside').append(picker);
 picker.config = {
-  value: null,
-  onChange(palette) {
-    chart.setOption({color: palette.colors});
-    picker.config = {...picker.config, value: palette};
-  }
+  scope: instanceId,
+  value: { colors: currentColors },
+  onPreviewColors: colors => previewChartPalette(colors),
+  onColorsChange: colors => applyChartPalette(colors),
+  onChange: preset => applyChartPalette(preset.colors),
+  palettes: localPresets,
+  onPalettesChange: presets => saveLocalPresets(presets)
 };
 ```
 
-省略 `palettes` 使用内置库。自定义库用 `{id, label, colors}[]`，每套有唯一 ID，至少一种颜色。显式传入 `[]` 会显示空库。可从包入口导入只读的 `categoricalPresets` 作为起点。
+`onPreviewColors()` 释放预览。省略 `onColorsChange` 时，控件只提供整套选择。使用 `scope` 标识当前对象。可传入宿主侧栏元素 `panel`，让选择、管理和整理界面在侧栏内展开。宿主在应用后传回新值，在保存图表时写入原生 `option.color` 数组。
 
-需要开放新建、编辑、复制和删除时，提供 `onPalettesChange(palettes)`，保存列表并传回 `picker.config.palettes`。管理列表时，图上继续使用上次选用的颜色，重新点选后应用新版。控件复用于不同实例时传 `scope`，切换实例会关闭旧草稿。方向键上下选行，回车应用，Esc 返回。
+预设用 `{id, label, colors}[]`。省略 `palettes` 使用内置的城市交通、ECharts 默认、复古、马卡龙四套配色。传入 `onPalettesChange` 后，列表底部显示「管理预设」。编辑、复制和删除只更新库，重新点选才会更换图表配色。
 
 ## 分类调色板编辑器
 

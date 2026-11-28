@@ -5,6 +5,11 @@ export const colorInputStyles = css`
   .field:focus-within { border-color:var(--pc-accent); }
   .field input { width:100%; border:0; padding:2px 3px; background:transparent; }
   .field button { display:grid; place-items:center; padding:0; border:0; background:none; }
+  :host([palette-swatch]) .field { padding:0; border:0; background:transparent; }
+  :host([palette-swatch]) .field button { width:100%; min-height:32px; border-radius:5px; }
+  :host([palette-swatch]) .field .chip { width:100%; height:28px; border:0; border-radius:5px; }
+  .picker-actions { display:flex; justify-content:flex-end; gap:7px; }
+  @media(pointer:coarse) { :host([palette-swatch]) .field button { min-height:44px; } }
   .picker {
     position:fixed; inset:auto; margin:0; width:min(294px, calc(100vw - 12px)); max-height:calc(100dvh - 12px);
     overflow:auto; padding:13px; color:inherit; background:linear-gradient(var(--pc-bg), var(--pc-bg)), Canvas;

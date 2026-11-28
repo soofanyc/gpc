@@ -86,7 +86,8 @@ export class ColorLibraryPicker extends PanelControl {
     } else this.clearList();
     this.requestUpdate();
   }
-  position = () => {
+  position = () => this.positionPopup();
+  positionPopup() {
     const popup = this.popup;
     const anchor = this.renderRoot.querySelector('.field').getBoundingClientRect();
     const gap = 5, margin = 6, width = document.documentElement.clientWidth;
@@ -98,7 +99,7 @@ export class ColorLibraryPicker extends PanelControl {
     const upwards = popup.scrollHeight + 2 > below && above > below;
     popup.style.maxHeight = Math.max(0, upwards ? above : below) + 'px';
     popup.style.top = (upwards ? anchor.top - gap - popup.offsetHeight : anchor.bottom + gap) + 'px';
-  };
+  }
   showList() {
     if (this.isConnected && !this.config.disabled && !this.popup.matches(':popover-open')) {
       this.popup.showPopover({source:this.trigger});
@@ -122,8 +123,8 @@ export class ColorLibraryPicker extends PanelControl {
     for (let n = 2; this.palettes.some(item => item.label === name); n++) name = base + ' ' + n;
     return name;
   }
-  duplicate(item) {
-    const next = {...this.snapshot(item), id:newId(this.format.prefix), label:this.availableName(item.label + ' 副本')};
+  duplicate(item, copy = item) {
+    const next = {...this.snapshot(copy), id:newId(this.format.prefix), label:this.availableName(copy.label + ' 副本')};
     const palettes = [...this.palettes];
     palettes.splice(palettes.indexOf(item) + 1, 0, next);
     this.menuId = null;
@@ -132,10 +133,13 @@ export class ColorLibraryPicker extends PanelControl {
     this.requestUpdate();
     this.focusItem(next.id);
   }
+  newEntry() {
+    const {field,prefix,noun,initialValue}=this.format;
+    return {id:newId(prefix),label:this.availableName('新' + noun),[field]:initialValue};
+  }
   async openEditor(item) {
     this.dismiss();
-    const {field, prefix, noun, initialValue} = this.format;
-    const source = item ?? {id:newId(prefix), label:this.availableName('新' + noun), [field]:initialValue};
+    const source = item ?? this.newEntry();
     const editing = {...this.snapshot(source), creating:!item, scope:this.config.scope, allowOpacity:this.allowOpacity};
     this.editing = editing;
     this.requestUpdate();
@@ -227,11 +231,10 @@ export class ColorLibraryPicker extends PanelControl {
     </div>` : nothing}</li>`;
   }
   render() {
-    const {noun,field} = this.format;
+    const {noun} = this.format;
     const {value, label = noun, disabled} = this.config;
     const match = value && this.find(value.id);
     const name = (this.sameChoice(match,value) ? match.label : value?.label) ?? '选择' + noun;
-    const edit = this.editing;
     return html`<div class="field" @keydown=${this.keydown}><span>${label}</span>
       <button type="button" id="trigger" popovertarget="choices" aria-controls="choices"
         aria-label=${label + ' ' + name} aria-expanded=${Boolean(this.opened)} ?disabled=${disabled}>
@@ -246,10 +249,15 @@ export class ColorLibraryPicker extends PanelControl {
           ${this.palettes.length ? nothing : html`<p class="empty">暂无${noun}</p>`}
           <div class="bottom"><button type="button" class="add" ?disabled=${!this.config.onPalettesChange} @click=${() => this.openEditor()}>${icon('add')}新建${noun}</button></div>`}
       </section><span class="sr" role="status">${this.notice}</span>
-      ${edit ? this.renderEditor({
+      ${this.libraryEditor()}`;
+  }
+  libraryEditor() {
+    const edit = this.editing;
+    const {noun,field} = this.format;
+    return edit ? this.renderEditor({
         name:edit.label, mode:edit.creating ? 'create' : 'edit', value:edit[field], scope:edit.id,
         validateName:name => this.palettes.some(item => item.id !== edit.id && item.label === name) ? '已有同名' + noun + '。' : '',
         onChange:(value,name) => this.saveEntry(edit,value,name)
-      }, () => this.editorClosed(edit)) : nothing}`;
+      }, () => this.editorClosed(edit)) : nothing;
   }
 }

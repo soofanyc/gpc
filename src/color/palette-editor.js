@@ -6,6 +6,7 @@ import { PanelControl, moveItem, register, releasePreview } from '../shared.js';
 import { colorEditorShell } from './editor-shell-styles.js';
 import { sameColors } from './categorical-palettes.js';
 import { paletteEditorStyles } from './palette-editor-styles.js';
+import { fitPaletteSheet } from './palette-sheet.js';
 import { readColor, withAlpha } from './value.js';
 import './color-input.js';
 import './scale-strip.js';
@@ -57,6 +58,13 @@ class PaletteEditor extends PanelControl {
     this.dialog.showModal();
     this.resizeObserver = new ResizeObserver(() => this.fitSlots());
     this.resizeObserver.observe(this.slots);
+    if (this.config.panel) {
+      this.resizeObserver.observe(this.config.panel);
+      this.positionListeners = new AbortController();
+      const options={capture:true, passive:true, signal:this.positionListeners.signal};
+      window.addEventListener('scroll',this.positionSheet,options);
+      window.addEventListener('resize',this.positionSheet,options);
+    }
     this.fitSlots();
     const nameField = this.renderRoot.querySelector('#palette-name');
     if (session.creating && nameField) {
@@ -64,7 +72,9 @@ class PaletteEditor extends PanelControl {
       nameField.select();
     } else this.focusSelected();
   }
+  positionSheet = () => fitPaletteSheet(this.dialog,this.config.panel);
   fitSlots() {
+    this.positionSheet();
     const rail = this.slots;
     if (!this.session || !rail?.clientWidth) return;
     const minimum = matchMedia('(pointer:coarse)').matches ? 44 : 36;
@@ -121,6 +131,7 @@ class PaletteEditor extends PanelControl {
     const colors = commit && this.colors();
     this.session = null;
     this.resizeObserver?.disconnect();
+    this.positionListeners?.abort();
     if (this.dialog?.open) this.dialog.close();
     this.requestUpdate();
     releasePreview(s);
@@ -317,7 +328,7 @@ class PaletteEditor extends PanelControl {
   }
   render() {
     const s = this.session, {value, disabled} = this.config, valid = s || this.validPalette(value);
-    const title = s?.creating ? '新建调色板' : '编辑分类调色板';
+    const title = this.config.dialogTitle || (s?.creating ? '新建调色板' : '编辑分类调色板');
     const nameError = s && this.nameError();
     return html`<button type="button" class="entry" aria-haspopup="dialog" aria-label=${'编辑调色板「'+this.label+'」'}
         ?disabled=${disabled || !valid} @click=${this.open}>
@@ -325,7 +336,7 @@ class PaletteEditor extends PanelControl {
         .config=${{mode:'bands',colors:s?.original ?? value}}></gpc-scale-strip></span>` : nothing}
       <span class="entry-label">${this.label}</span><span class="edit">编辑</span></button>
       ${!valid && value != null ? html`<small class="error" role="alert">调色板至少需要一个有效颜色。</small>` : nothing}
-      <dialog aria-label=${title} @cancel=${this.escape}
+      <dialog ?data-sheet=${Boolean(this.config.panel)} aria-label=${title} @cancel=${this.escape}
         @keydown=${e=>{if(e.key==='Escape') this.escape(e);}}
         @focusin=${this.dismissMenu} @pointerdown=${this.dismissMenu}>
         ${s ? html`<header><h2>${title}</h2><div class="tools">
@@ -349,6 +360,10 @@ class PaletteEditor extends PanelControl {
               <button type="button" class="plain" aria-label="移除所选颜色" ?disabled=${s.items.length===1} @click=${this.removeColor}>− 移除</button>
             </div></div>${this.renderSlots()}<p class="hint" id="hint">点选改色，拖动换序。</p></section>
             ${this.fields()}
+            ${this.config.onDuplicate ? html`<div class="library-actions">
+              <button type="button" class="plain" ?disabled=${!this.validFields()} @click=${()=>this.config.onDuplicate(this.colors(),s.name?.trim() || this.label)}>复制</button>
+              <button type="button" class="plain danger" @click=${this.config.onRemove}>删除预设</button>
+            </div>` : nothing}
             ${this.validPalette(this.colors()) ? nothing : html`<p class="error" role="alert">调色板中有无法解析的颜色。请更换颜色或恢复主题变量后保存。</p>`}</div>
           <footer><span class="status" aria-live="polite">${this.changed() ? '有未保存的修改' : ''}</span>
             <button type="button" class="cancel" @click=${()=>this.finish()}>取消</button>

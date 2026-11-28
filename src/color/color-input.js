@@ -8,7 +8,7 @@ const presets = ['#35877e', '#6783bb', '#aa77a4', '#ad690e', '#ae7064'];
 const recent = new WeakMap();
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
-/** Single color field. Gestures preview and then change the owner's value or its enclosing draft. */
+/** Single color field. With confirm:true, gestures preview until Done and dismissal releases the preview. */
 class ColorInput extends PanelControl {
   static styles = [PanelControl.styles, colorInputStyles];
   draft = null;
@@ -64,7 +64,9 @@ class ColorInput extends PanelControl {
     this.renderRoot.querySelector('.picker')?.hidePopover();
   }
   disconnectedCallback() {
+    const draft = this.draft;
     this.detach();
+    if (this.config.confirm) this.releasePreview(draft);
     super.disconnectedCallback();
   }
   detach() {
@@ -73,7 +75,7 @@ class ColorInput extends PanelControl {
     this.requestUpdate();
   }
   open() {
-    if (this.draft) { this.close(); return; }
+    if (this.draft) { this.close(Boolean(this.config.confirm)); return; }
     const { value, previewFill } = this.config;
     let original = this.parse(value);
     if (!original && value && this.format === 'css' && this.config.colorContext && previewFill) {
@@ -153,9 +155,10 @@ class ColorInput extends PanelControl {
     this.finish(revert);
     this.renderRoot.querySelector('.picker')?.hidePopover();
   }
-  accept() {
+  accept(final = false) {
     const d = this.draft;
     if (!d || d.error) return;
+    if (this.config.confirm && final !== true) return;
     this.releasePreview();
     d.pending = false;
     const value = d.parsed.value;
@@ -178,7 +181,7 @@ class ColorInput extends PanelControl {
         if (!next.s) next.h = d.h;
         Object.assign(d, next);
       }
-      if (preview && this.config.onPreview) {
+      if ((preview || this.config.confirm) && this.config.onPreview) {
         d.previewed = true;
         this.config.onPreview(parsed.value);
       }
@@ -253,7 +256,7 @@ class ColorInput extends PanelControl {
     const alpha = this.format === 'css' && !this.config.hideOpacity;
     return html`<div class="column">
       <div class="heading"><h3>${this.config.label || '颜色'}</h3>
-        <button type="button" class="close" aria-label="关闭取色器" title="收起并保留。Esc 恢复原色。" @click=${() => this.close()}>×</button></div>
+        <button type="button" class="close" aria-label="关闭取色器" title=${this.config.confirm ? '取消取色' : '收起并保留。Esc 恢复原色。'} @click=${() => this.close(Boolean(this.config.confirm))}>×</button></div>
       <button class="plane" type="button"
         aria-label=${`饱和度 ${Math.round(d.s * 100)}%，明度 ${Math.round(d.v * 100)}%，方向键调节`}
         style=${`--hue:hsl(${d.h} 100% 50%)`}
@@ -292,6 +295,12 @@ class ColorInput extends PanelControl {
         title="恢复打开时的颜色" @click=${this.restore}>${chip(d.originalPaint)} 原色 <span class="restore-icon" aria-hidden="true">↶</span></button>
         <span class="current">${chip(this.paint(d.parsed))} 当前色</span></div>
       ${this.palette(d)}
+      ${this.config.confirm ? html`<footer class="picker-actions">
+        <button type="button" @click=${()=>this.close(true)}>取消</button>
+        <button type="button" class="primary" ?disabled=${Boolean(d.error)} @click=${()=>{
+          this.accept(true); this.close(); this.renderRoot.querySelector('.field button').focus({preventScroll:true});
+        }}>完成</button>
+      </footer>` : nothing}
     </div>`;
   }
   render() {
@@ -322,7 +331,7 @@ class ColorInput extends PanelControl {
           e.preventDefault(); e.stopPropagation();
           this.close(true);
           this.renderRoot.querySelector('.field button')?.focus({preventScroll:true});
-        }} @beforetoggle=${e => { if (e.newState === 'closed') this.finish(); }}>${this.renderPicker()}</div>`;
+        }} @beforetoggle=${e => { if (e.newState === 'closed') this.finish(Boolean(this.config.confirm)); }}>${this.renderPicker()}</div>`;
   }
 }
 register('gpc-color', ColorInput);

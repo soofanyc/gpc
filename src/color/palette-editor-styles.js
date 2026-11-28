@@ -2,6 +2,11 @@ import { css } from 'lit';
 
 export const paletteEditorStyles = css`
   dialog { width:min(488px,calc(100% - 24px)); }
+  dialog[data-sheet][open] { display:flex; flex-flow:column; border-radius:8px; }
+  dialog[data-sheet] .body { align-content:start; flex:1; overflow:auto; min-height:0; }
+  dialog[data-sheet]::backdrop { background:transparent; }
+  .library-actions { display:flex; gap:10px; }
+  .library-actions .danger { color:var(--pc-error); }
   .body { display:grid; gap:15px; }
   h2 { font-size:18px; }
   h3, p { margin:0; }

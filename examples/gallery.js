@@ -392,6 +392,8 @@ const builders = {
   'palette-picker'() {
     control('gpc-color-palette-picker', 'library', {
       palettes:state.categoryLibrary, value:state.chosenPalette,
+      onPreviewColors:colors => preview(colors ? {chosenPalette:{label:'自定义',colors}} : {}),
+      onColorsChange:colors => update({chosenPalette:{id:'current',label:'自定义',colors}}),
       onPalettesChange:categoryLibrary => update({categoryLibrary}),
       onChange:chosenPalette => update({chosenPalette})
     });
