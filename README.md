@@ -69,7 +69,7 @@ import { PanelField } from '@glacier/config-panel-controls/react';
 | --- | --- | --- |
 | HTML/CSS Canvas 接入示例 | 背景与文字的纯色、线性和径向渐变可嵌入 `gpc-fill`。多层背景先选层，再编辑这层的颜色、方向或半径 | Canvas 将图层顺序、色标和方向组合成原有的 CSS 声明 |
 | ECharts Canvas 接入示例 | 原有双轴图选中「转化率」后，把折线颜色交给 `gpc-color`。热力图可给 `gpc-color-scale` 传原色带和数值范围 | 原图编辑器将改动写入所选图的对应字段，例如 `series[1].lineStyle.color` |
-| Component 配置面板 | 43218 的统计图和占比图共用外观面板。系列色和分类色用 `gpc-color`，统计图的柱体和面积填充用 `gpc-fill` | 系列色存入 `style.hue`，分类色存入 `config.plot.itemColors`。每个填充部位分别保存纯色、渐变和整体不透明度 |
+| Component 配置面板 | 43218 的统计图和占比图共用外观面板。系列色和分类色用 `gpc-color`，统计图的柱体和面积填充用 `gpc-fill` | 控件通过回调交付颜色或填充值。宿主把通用外观的原生字段提交给 `PATCH /api/chart-appearance`。[通用外观模块开发基线](../echarts-canvas/docs/通用外观模块开发基线.md) |
 
 `src/color/` 按颜色与填充领域组织基础输入和组合控件。`src/shared.js` 提供字段外观、主题和列表共用操作。`adapters/react.js` 把配置传入同一个浏览器元素。`examples/` 管示例数据、预览图和 CSS 的组合。新配置领域在 `src/` 下另设目录，通过 `src/index.js` 公开。控件新增用例可直接加入实例页。[控件的字段与回调](docs/controls.md)
 
