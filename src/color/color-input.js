@@ -3,6 +3,7 @@ import { live } from 'lit/directives/live.js';
 import { PanelControl, chip, register } from '../shared.js';
 import { readColor, withAlpha, fromHsv, hsv } from './value.js';
 import { colorInputStyles } from './color-input-styles.js';
+import { icon } from './palette-icons.js';
 
 const presets = ['#35877e', '#6783bb', '#aa77a4', '#ad690e', '#ae7064'];
 const recent = new WeakMap();
@@ -232,11 +233,16 @@ class ColorInput extends PanelControl {
   }
   palette(d) {
     const colors = d.source === 'recent' ? recent.get(this.ownerDocument) || [] : d.source === 'context' ? d.swatches : d.theme.length ? d.theme : presets;
+    const tabs = [
+      ...(d.swatches.length ? [['context', this.config.swatchLabel || '本图']] : []),
+      ['presets', d.theme.length ? '主题' : '预设'],
+      ['recent', '最近']
+    ];
     return html`<div class="palette">
-      <select aria-label="快捷色来源" .value=${live(d.source)} @change=${e => { d.source = e.target.value; this.requestUpdate(); }}>
-        ${d.swatches.length ? html`<option value="context">${this.config.swatchLabel || '本图用色'}</option>` : nothing}
-        <option value="presets">${d.theme.length ? '主题色' : '预设色'}</option><option value="recent">最近使用</option>
-      </select>
+      <div class="source-tabs" role="tablist" aria-label="快捷色来源">${tabs.map(([id, text]) => html`
+        <button type="button" role="tab" class="source-tab" aria-selected=${d.source === id}
+          @click=${() => { d.source = id; this.requestUpdate(); }}>${text}</button>`)}
+      </div>
       ${colors.length ? html`<div class="choices" role="group" aria-label="快捷颜色">${colors.map(c => {
         const paint = this.parse(c, 'css');
         if (!paint) return nothing;
@@ -246,8 +252,8 @@ class ColorInput extends PanelControl {
             const value = this.format === 'css' ? withAlpha(paint, d.parsed.alpha) : paint.hex;
             this.setDraft(value, true, false);
             this.accept();
-          }}><span class="chip checker"><i style=${'background:' + this.paint(paint)}></i>${selected ? html`<b class="tick" aria-hidden="true">✓</b>` : nothing}</span></button>`;
-      })}</div>` : html`<small>还没有最近使用的颜色</small>`}
+          }}><span class="chip checker"><i style=${'background:' + this.paint(paint)}></i></span></button>`;
+      })}</div>` : html`<small>暂无最近用色</small>`}
     </div>`;
   }
   renderPicker() {
@@ -256,7 +262,7 @@ class ColorInput extends PanelControl {
     const alpha = this.format === 'css' && !this.config.hideOpacity;
     return html`<div class="column">
       <div class="heading"><h3>${this.config.label || '颜色'}</h3>
-        <button type="button" class="close" aria-label="关闭取色器" title=${this.config.confirm ? '取消取色' : '收起并保留。Esc 恢复原色。'} @click=${() => this.close(Boolean(this.config.confirm))}>×</button></div>
+        <button type="button" class="close" aria-label="关闭取色器" title=${this.config.confirm ? '取消取色' : '关闭 (Esc 恢复原色)'} @click=${() => this.close(Boolean(this.config.confirm))}>${icon('close')}</button></div>
       <button class="plane" type="button"
         aria-label=${`饱和度 ${Math.round(d.s * 100)}%，明度 ${Math.round(d.v * 100)}%，方向键调节`}
         style=${`--hue:hsl(${d.h} 100% 50%)`}
@@ -274,26 +280,29 @@ class ColorInput extends PanelControl {
         }}>
         <i class="marker" style=${`left:clamp(7px,${d.s*100}%,calc(100% - 7px));top:clamp(7px,${(1-d.v)*100}%,calc(100% - 7px));background:${d.parsed.hex}`}></i>
       </button>
-      <div class="tracks">
-        <label class="track hue-track"><input class="hue" aria-label="色相" type="range" min="0" max="359" style=${`--thumb:hsl(${d.h} 100% 50%)`}
-          .value=${String(Math.round(d.h) % 360)} @input=${e => { d.h = e.target.valueAsNumber; this.applyHSV(); }}
-          @change=${this.accept} @pointercancel=${this.cancelGesture} /></label>
-        ${alpha ? html`<label class="track alpha-track" style=${`--ink-color:${d.parsed.hex};--thumb:${d.parsed.hex}`}>
-          <input type="range" aria-label="不透明度滑块" min="0" max="100" step="any" .value=${String(d.parsed.alpha)}
-          @input=${this.setAlpha} @change=${this.accept} @pointercancel=${this.cancelGesture} /></label>` : nothing}
+      <div class="controls-row">
+        <div class="compare-split checker" title="左：原色（点击恢复） / 右：当前色">
+          <button type="button" class="original" aria-label="恢复打开时的原色" @click=${this.restore}><i style=${'background:' + d.originalPaint}></i></button>
+          <span class="current" aria-hidden="true"><i style=${'background:' + this.paint(d.parsed)}></i></span>
+        </div>
+        <div class="tracks">
+          <label class="track hue-track"><input class="hue" aria-label="色相" type="range" min="0" max="359" style=${`--thumb:hsl(${d.h} 100% 50%)`}
+            .value=${String(Math.round(d.h) % 360)} @input=${e => { d.h = e.target.valueAsNumber; this.applyHSV(); }}
+            @change=${this.accept} @pointercancel=${this.cancelGesture} /></label>
+          ${alpha ? html`<label class="track alpha-track" style=${`--ink-color:${d.parsed.hex};--thumb:${d.parsed.hex}`}>
+            <input type="range" aria-label="不透明度滑块" min="0" max="100" step="any" .value=${String(d.parsed.alpha)}
+            @input=${this.setAlpha} @change=${this.accept} @pointercancel=${this.cancelGesture} /></label>` : nothing}
+        </div>
       </div>
       <div class="numbers">
-        <label><small>${this.format === 'css' ? 'CSS 色值' : 'HEX'}</small><input class="raw mono" aria-label="取色器色值" spellcheck="false"
+        <input class="raw mono" aria-label="取色器色值" spellcheck="false"
           .value=${live(d.text)} aria-invalid=${Boolean(d.error && d.error === this.invalidMessage)}
-          @input=${e => this.setDraft(e.target.value)} @keydown=${this.finishInput} @blur=${this.finishInput} /></label>
-        ${alpha ? html`<label><small>不透明度</small><div class="percent"><input class="alpha mono" type="number" aria-label="不透明度数值"
+          @input=${e => this.setDraft(e.target.value)} @keydown=${this.finishInput} @blur=${this.finishInput} />
+        ${alpha ? html`<div class="percent"><input class="alpha mono" type="number" aria-label="不透明度数值"
           step="any" min="0" max="100" .value=${String(d.parsed.alpha)} aria-invalid=${Boolean(d.error && d.error !== this.invalidMessage)}
-          @input=${this.setAlpha} @keydown=${this.finishInput} @blur=${this.finishInput} /><span>%</span></div></label>` : nothing}
+          @input=${this.setAlpha} @keydown=${this.finishInput} @blur=${this.finishInput} /><span>%</span></div>` : nothing}
       </div>
       ${d.error ? html`<small class="error" role="alert">${d.error}</small>` : nothing}
-      <div class="compare"><button type="button" class="original" aria-label="恢复打开时的原色"
-        title="恢复打开时的颜色" @click=${this.restore}>${chip(d.originalPaint)} 原色 <span class="restore-icon" aria-hidden="true">↶</span></button>
-        <span class="current">${chip(this.paint(d.parsed))} 当前色</span></div>
       ${this.palette(d)}
       ${this.config.confirm ? html`<footer class="picker-actions">
         <button type="button" @click=${()=>this.close(true)}>取消</button>

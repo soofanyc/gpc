@@ -26,7 +26,7 @@ class PaletteEditor extends PanelControl {
   session = null;
 
   get dialog() { return this.renderRoot.querySelector('dialog'); }
-  get slots() { return this.renderRoot.querySelector('.slots'); }
+  get slots() { return this.renderRoot.querySelector('.track-grid'); }
   get label() { return this.config.label || this.config.name || '分类调色板'; }
 
   validPalette(colors) {
@@ -76,7 +76,7 @@ class PaletteEditor extends PanelControl {
   positionSheet = () => fitPaletteSheet(this.dialog,this.config.panel);
   fitSlots() {
     this.positionSheet();
-    fitPaletteSlots(this.slots,this.session?.items.length);
+    fitPaletteSlots(this.slots, (this.session?.items.length ?? 0) + 1);
   }
   updated() {
     if (this.dialog?.open) this.fitSlots();
@@ -245,10 +245,10 @@ class PaletteEditor extends PanelControl {
   }
   colorField() {
     const s = this.session, item = s.selected, index = s.items.indexOf(item);
-    return keyed(item,html`<div class="color-field"><span>第 ${index+1} 色</span>
+    return keyed(item,html`<div class="color-field"><span class="slot-badge">#${index+1}</span>
       <gpc-color compact .config=${{
         label:'第 '+(index+1)+' 色',format:'css',value:item.color,confirm:true,
-        swatchLabel:'调色板用色',swatches:this.colors(),
+        swatchLabel:'调色板',swatches:this.colors(),
         onValidityChange:valid=>{
           if (this.session===s && s.selected===item && s.colorValid!==valid) {
             s.colorValid=valid; this.requestUpdate();
@@ -260,14 +260,14 @@ class PaletteEditor extends PanelControl {
   }
   slotTools() {
     const s=this.session, item=s.selected, index=s.items.indexOf(item), count=s.items.length;
-    const action=(name,glyph,run,disabled=false)=>html`<button type="button" class="icon" aria-label=${name}
+    const action=(name,glyph,run,disabled=false,cls='icon')=>html`<button type="button" class=${cls} aria-label=${name}
       title=${name} ?disabled=${disabled} @click=${run}>${icon(glyph)}</button>`;
     return html`<div class="slot-tools">
       <div>${action('左移一位','left',()=>this.move(index-1),index===0)}
         ${action('右移一位','right',()=>this.move(index+1),index===count-1)}
         ${action('反转颜色顺序','reverse',()=>{s.items.reverse();this.preview();},count===1)}</div>
-      <div>${action('移除所选颜色','minus',this.removeColor,count===1)}
-        ${action('添加颜色','add',this.add)}
+      <div>${action('移除所选颜色','trash',this.removeColor,count===1,'icon danger')}
+        ${action('还原本次修改','reset',this.restore,!this.changed() && this.validDraft())}
         <button type="button" class="icon" title="更多操作" aria-label="更多操作" aria-controls="more"
           aria-expanded=${Boolean(s.more)} @click=${()=>this.menu(!s.more)}>${icon('more')}</button></div>
     </div>${s.more ? html`<div class="extra" id="more">
@@ -283,26 +283,28 @@ class PaletteEditor extends PanelControl {
           s.orderInvalid=false;
           this.requestUpdate();
         }
-      }}></gpc-number></div><button type="button" class="plain" ?disabled=${!this.changed() && this.validDraft()}
-        @click=${this.restore}>还原本次修改</button></div>` : nothing}`;
+      }}></gpc-number></div></div>` : nothing}`;
   }
   renderSlots() {
     const s = this.session;
     const stop = (event,revert) => { if (s.drag?.id === event.pointerId) this.endDrag(revert); };
-    return html`<div class="slots" role="group" aria-label="有序色块"
-      aria-keyshortcuts="ArrowLeft ArrowRight Home End Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End Delete"
+    return html`<div class="track-card"><div class="track-grid"
       ?data-dragging=${s.drag?.moving} @pointerdown=${this.startDrag} @pointermove=${this.dragOver}
       @pointerup=${e=>stop(e,false)} @pointercancel=${e=>stop(e,true)} @lostpointercapture=${e=>stop(e,true)}
       @keydown=${this.slotKeys}>
-      ${repeat(s.items,item=>item,(item,i)=>{
-        const active = s.selected === item;
-        const color = active && s.ink ? s.ink : item.color;
-        return html`<button type="button" class="slot" data-index=${i} aria-pressed=${active}
-          tabindex=${active ? 0 : -1} aria-label=${'第 '+(i+1)+' 色，'+color}
-          @click=${()=>{if (this.validFields()) this.select(item,true);}}>
-          <span class="cell checker"><i style=${styleMap({backgroundColor:color})}></i></span></button>`;
-      })}
-    </div>`;
+      <div class="slots" role="group" aria-label="有序色块"
+        aria-keyshortcuts="ArrowLeft ArrowRight Home End Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End Delete">
+        ${repeat(s.items,item=>item,(item,i)=>{
+          const active = s.selected === item;
+          const color = active && s.ink ? s.ink : item.color;
+          return html`<button type="button" class="slot" data-index=${i} aria-pressed=${active}
+            tabindex=${active ? 0 : -1} aria-label=${'第 '+(i+1)+' 色，'+color}
+            @click=${()=>{if (this.validFields()) this.select(item,true);}}>
+            <span class="cell checker"><i style=${styleMap({backgroundColor:color})}></i></span><em>${i+1}</em></button>`;
+        })}
+      </div>
+      <button type="button" class="slot-add" aria-label="添加颜色" title="添加颜色" @click=${this.add}>${icon('add')}</button>
+    </div>${this.slotTools()}</div>`;
   }
   render() {
     const s = this.session, {value, disabled} = this.config, valid = s || this.validPalette(value);
@@ -317,21 +319,24 @@ class PaletteEditor extends PanelControl {
       <dialog ?data-sheet=${Boolean(this.config.panel)} aria-label=${title} @cancel=${this.escape}
         @keydown=${e=>{if(e.key==='Escape') this.escape(e);}}>
         ${s ? html`<header>
-          <button type="button" class="icon" aria-label="取消" title="返回并取消本次编辑" @click=${()=>this.finish()}>${icon('left')}</button>
+          <button type="button" class="icon" aria-label="取消" title="返回" @click=${()=>this.finish()}>${icon('left')}</button>
           <h2>${title}</h2>
           <button type="button" class="apply" ?disabled=${!this.validDraft()} @click=${()=>this.finish(true)}
           >${this.config.applyLabel || (s.creating ? '创建' : s.name===undefined ? '应用' : '保存')}</button></header>
           <div class="body">${s.name === undefined ? nothing : html`<div class="name">
-            <label for="palette-name">名称</label><input id="palette-name" type="text" aria-label="调色板名称"
+            <input id="palette-name" type="text" aria-label="调色板名称" placeholder="预设名称"
               autocomplete="off" .value=${s.name} aria-invalid=${Boolean(nameError)}
               aria-describedby=${nameError ? 'name-error' : nothing}
               @input=${e=>{s.name=e.target.value;this.requestUpdate();}}>
             ${nameError ? html`<small id="name-error" class="error" role="alert">${nameError}</small>` : nothing}</div>`}
-            <section aria-label="颜色顺序">${this.renderSlots()}${this.slotTools()}</section>
+            <section aria-label="颜色顺序">${this.renderSlots()}</section>
             ${this.colorField()}
-            ${this.config.onDuplicate ? html`<div class="library-actions">
-              <button type="button" class="plain" ?disabled=${!this.validFields()} @click=${()=>this.config.onDuplicate(this.colors(),s.name?.trim() || this.label)}>复制</button>
-              <button type="button" class="plain danger" @click=${this.config.onRemove}>删除预设</button>
+            ${this.config.onDuplicate || this.config.onSaveAsPreset ? html`<div class="library-actions">
+              ${this.config.onSaveAsPreset ? html`<button type="button" class="plain save-preset" ?disabled=${!this.validFields()}
+                @click=${()=>this.config.onSaveAsPreset(this.colors())}>存为预设</button>` : nothing}
+              ${this.config.onDuplicate ? html`<button type="button" class="plain" ?disabled=${!this.validFields()}
+                @click=${()=>this.config.onDuplicate(this.colors(),s.name?.trim() || this.label)}>复制</button>
+                <button type="button" class="plain danger" @click=${this.config.onRemove}>删除预设</button>` : nothing}
             </div>` : nothing}
             ${this.validPalette(this.colors()) ? nothing : html`<p class="error" role="alert">调色板中有无法解析的颜色。请更换颜色或恢复主题变量后保存。</p>`}</div>
           ` : nothing}
