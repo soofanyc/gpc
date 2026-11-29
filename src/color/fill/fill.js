@@ -56,6 +56,9 @@ class Fill extends PanelControl {
     .header-row > gpc-reset {
       margin-inline-start: 6px;
     }
+    .header-row:has(> gpc-reset) .opener {
+      padding-inline-start: 4px;
+    }
     .header-row > gpc-info-hint {
       margin-inline-end: 6px;
     }
@@ -366,7 +369,7 @@ class Fill extends PanelControl {
     const rgb = (hex,preview) => {
       if (!this.owns(owner)) return;
       if (this.config.immediate && preview && hex === parsed.hex) releasePreview(this);
-      else this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
+      else this.changeColor(withAlpha({hex,value:hex}, parsed.alpha === 0 ? 100 : parsed.alpha),preview);
     };
     return {type:'solid',
       color:{label:'纯色颜色',value:parsed.hex,previewFill:color,disabled,onRestore:()=>restore(color),onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
@@ -416,9 +419,11 @@ class Fill extends PanelControl {
     const paintReset = this.config.onReset
       ? { label, ariaLabel: this.config.resetAriaLabel || ('还原' + label), disabled,
           onReset: () => { this.draft = null; this.comparing = false; releasePreview(this); this.config.onReset(); this.requestUpdate(); } }
-      : !compact && state.paint
-        ? { label, ariaLabel: this.config.resetAriaLabel || ('还原' + label), disabled, onReset: () => this.edit({ paint: undefined }) }
-        : null;
+      : compact && dirty
+        ? { label, ariaLabel: '撤销' + label + '更改', disabled, onReset: () => this.resetPreview() }
+        : !compact && state.paint
+          ? { label, ariaLabel: this.config.resetAriaLabel || ('还原' + label), disabled, onReset: () => this.edit({ paint: undefined }) }
+          : null;
     return keyed(this.editorKey, html`<div class="fill-card" role="group" aria-label=${groupLabel} @input=${this.reflectValidity}
       @focusout=${this.reflectValidity} @keyup=${this.reflectValidity}>
       <div class="header-row">
@@ -454,7 +459,7 @@ class Fill extends PanelControl {
           <button type="button" ?disabled=${disabled || (!dirty && !this.comparing && !invalid)} @click=${()=>this.resetPreview()}>取消</button>
           <button class="apply" type="button" ?disabled=${disabled || !dirty || invalid} @click=${()=>{
             if (this.hasError()) return;
-            this.draft=null; this.comparing=false; releasePreview(this); this.config.onChange?.(state); this.requestUpdate();
+            this.draft=null; this.comparing=false; if (compact) this.expanded=false; releasePreview(this); this.config.onChange?.(state); this.requestUpdate();
           }}>应用</button>
         </div>
       </div>` : nothing}

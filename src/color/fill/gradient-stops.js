@@ -256,7 +256,7 @@ class GradientStops extends PanelControl {
       color = visibleColor(stop),
       parsed = readColor(color, 'css', this);
     const hexInput = this.config.format === 'hex' && parsed;
-    const stopColor = color => hexInput ? withAlpha({hex:color, value:color}, parsed.alpha) : color;
+    const stopColor = color => hexInput ? withAlpha({hex:color, value:color}, parsed.alpha === 0 ? 100 : parsed.alpha) : color;
     const pick = (i) => {
       this.index = i;
       this.requestUpdate();

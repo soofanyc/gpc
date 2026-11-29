@@ -7,7 +7,7 @@
 | `gpc-number` 数字 | 有限数值，清空为 `undefined` | 手输默认接受小数。`increment` 单独设置加减按钮的增量。整数字段可设 `step: 1`。可用 `onPreview(value)` 临时显示有效输入，回车或失焦提交，Esc 恢复原值。范围、步长及 `validate(value)` 校验通过后才写回 |
 | `gpc-switch` 开关 | 布尔值 | 点击或按空格立即写回。宿主按该值决定关联字段的可用状态 |
 | `gpc-text` 单行文本 | 字符串，含空字符串 | 若传入 `onPreview(text)`，输入时可预览。回车或失焦提交，Esc 用已保存的文字恢复预览 |
-| `gpc-select` 枚举下拉 | 字符串选项值 | 统一样式下拉框。可指定 `lineSample: true` 显示实线、虚线或点线的小样 |
+| `gpc-select` 枚举下拉 | 字符串选项值 | 全局标准单选下拉（不得散落手写原生 `<select>`）。触发器严格单行省略（`30px`）+ 单一 SVG 箭头；点击与键盘通过原生 Popover API 弹出样式一致的选项列表，支持主/副文案分栏、`lineSample: true` 线型小样与完整读屏/无障碍语义 |
 | `gpc-segments` 分段单选 | 字符串选项值 | 同组仅一个值。Tab 进入当前选项，方向键改变选择。可用 `disabled` 与 `hint` 同时保留原选择并说明禁用原因 |
 | `gpc-font-family` 字体族 | CSS 字体族字符串（支持完整回退栈） | 触发栏按当前字体渲染主字体名；弹出列表分组展示安全预设（`fontFamilyPresets`），悬停通过 `onPreview(family)` 实时预览、点选或回车输入自定义字体栈调用 `onChange(family)`、`Esc` 经 `onCancel()` 撤回，未命中预设的原稿自定义栈自动置顶保留 |
 

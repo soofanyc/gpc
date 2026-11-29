@@ -1,6 +1,7 @@
 import { css, html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { PanelControl, register } from '../../shared.js';
+import '../../inputs/choice.js';
 
 const round = value => Number(value.toFixed(10));
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -141,10 +142,15 @@ class FillGeometry extends PanelControl {
     const cx = Number(radial?.center?.[0]), cy = Number(radial?.center?.[1]);
     const radialX = radial?.unit === '%' && Number.isFinite(cx) ? clamp(cx, 8, 92) : 50;
     const radialY = radial?.unit === '%' && Number.isFinite(cy) ? clamp(cy, 12, 88) : 50;
-    const typeSelect = html`<select aria-label="渐变类型" ?disabled=${disabled} .value=${live(type)}
-      @change=${e=>{this.config.onChange?.('type',e.target.value);this.requestUpdate();}}>
-      <option value="linear" ?selected=${type==='linear'}>线性渐变</option>
-      <option value="radial" ?selected=${type==='radial'}>径向渐变</option></select>`;
+    const typeSelect = html`<gpc-select compact .config=${{
+      label: '渐变类型', value: type, disabled,
+      options: { linear: '线性渐变', radial: '径向渐变' },
+      onChange: v => { this.config.onChange?.('type', v); this.requestUpdate(); }
+    }}></gpc-select>`;
+    const dirOptions = direction ? [
+      ...(!direction.value ? [{ value: '', label: '原方向' }] : []),
+      ...direction.options.map(([value, label]) => ({ value, label }))
+    ] : [];
     return html`<div class="column"><div class="pad checker"><div class="paint" style=${'background-image:'+(preview || 'none')}></div>
       ${type==='linear' && Number.isFinite(angle) ? html`<button type="button" class="direction" role="slider" aria-label="调整渐变方向"
         aria-valuemin="0" aria-valuemax="360" aria-valuenow=${(angle%360+360)%360} aria-valuetext=${angle+'°'} ?disabled=${disabled}
@@ -156,11 +162,11 @@ class FillGeometry extends PanelControl {
       ${type==='radial' && radial ? html`<span class="radial-mark" aria-hidden="true" style=${`left:${radialX}%;top:${radialY}%`}></span>` : nothing}</div>
       ${type==='linear' ? html`<div class=${direction ? 'linear-row with-dir' : 'linear-row'}>
         ${typeSelect}
-        ${direction ? html`<select aria-label="渐变方向" ?disabled=${disabled} .value=${live(direction.value ?? '')}
-          @change=${e=>{direction.onChange?.(e.target.value);this.requestUpdate();}}>
-          ${!direction.value ? html`<option value="" selected>原方向</option>` : nothing}
-          ${direction.options.map(([key,label])=>html`<option value=${key} ?selected=${key===direction.value}>${label}</option>`)}
-        </select>` : nothing}
+        ${direction ? html`<gpc-select compact .config=${{
+          label: '渐变方向', value: direction.value ?? '', disabled,
+          options: dirOptions,
+          onChange: v => { direction.onChange?.(v); this.requestUpdate(); }
+        }}></gpc-select>` : nothing}
         ${this.fieldInput('angle','角度',angle,'°','number',angleHint,true)}
       </div>` : html`${typeSelect}${radial ? html`<div class=${radial.radii.length===1 ? 'radial-grid' : 'radial-grid two-col'}>
         ${this.fieldInput('x','中心 X',radial.center[0],radial.unit)}${this.fieldInput('y','中心 Y',radial.center[1],radial.unit)}

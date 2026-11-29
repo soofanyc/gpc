@@ -113,3 +113,96 @@ test('全局方案 A：未改不显示回退，已改显示 5px 主题点并在�
     await page.close();
   }
 });
+
+test('标准 gpc-select 单行不换行、自定义 Popover 选值与 selectOption 兼容；透明背景色首次选色自动不透明并可回退', async () => {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 800 } });
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  try {
+    await page.goto(`${url}/examples/inputs.html`, { waitUntil: 'networkidle' });
+
+    await page.evaluate(() => {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;top:24px;left:24px;z-index:9999;width:136px;padding:12px;background:#fff;border:1px solid #ddd;border-radius:10px;display:grid;gap:12px;';
+
+      window.__selVal = 'normal';
+      const sel = document.createElement('gpc-select');
+      sel.id = 'narrow-select';
+      const syncSel = () => {
+        sel.config = {
+          label: '字重',
+          value: window.__selVal,
+          options: { normal: '常规 (normal)', bold: '粗体 (bold)', 500: '中等 (500)' },
+          onChange: (v) => {
+            window.__selVal = v;
+            syncSel();
+          }
+        };
+      };
+      syncSel();
+
+      window.__bgVal = {};
+      const bg = document.createElement('gpc-fill');
+      bg.id = 'bg-transparent';
+      const syncBg = () => {
+        bg.config = {
+          label: '背景色',
+          compact: true,
+          baseColor: 'transparent',
+          showOverallOpacity: false,
+          value: window.__bgVal,
+          onReset: window.__bgVal.paint ? () => { window.__bgVal = {}; syncBg(); } : undefined,
+          resetAriaLabel: '背景色，还原原稿',
+          onChange: (next) => { window.__bgVal = next; syncBg(); }
+        };
+      };
+      syncBg();
+
+      host.append(sel, bg);
+      document.body.append(host);
+    });
+
+    // 1. Narrow gpc-select stays strictly single-line (height 30px)
+    const sel = page.locator('#narrow-select');
+    const trigBox = await sel.locator('.trigger').boundingBox();
+    assert.ok(trigBox.height <= 31, `trigger height overflowed: ${trigBox.height}`);
+
+    // Click opens custom Popover listbox, splits main + sub labels, and picks bold
+    await sel.locator('select.native-proxy').click();
+    const pop = sel.locator('.popover');
+    await pop.waitFor({ state: 'visible' });
+    assert.equal(await pop.locator('.opt-sub', { hasText: 'normal' }).count(), 1);
+    await pop.getByRole('option', { name: /粗体/ }).click();
+    await pop.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.__selVal), 'bold');
+
+    // Playwright native selectOption() + inputValue() remain compatible
+    const combo = sel.getByRole('combobox', { name: '字重', exact: true });
+    await combo.selectOption('500');
+    assert.equal(await combo.inputValue(), '500');
+
+    // 2. Transparent baseColor lifts alpha from 0 -> 100 on first hex entry, shows reset while dirty and after apply
+    const bg = page.locator('#bg-transparent');
+    assert.equal(await bg.locator('gpc-reset').count(), 0);
+    await bg.getByRole('button', { name: '编辑背景色', exact: true }).click();
+    const hexInput = bg.getByRole('textbox', { name: '纯色颜色', exact: true });
+    await hexInput.fill('#336699');
+    await hexInput.press('Enter');
+    // Reset dot appears immediately during dirty preview
+    assert.equal(await bg.locator('gpc-reset').count(), 1);
+    await bg.getByRole('button', { name: '应用', exact: true }).click();
+    // Collapsed cleanly and saved opaque #336699 (NOT rgba(..., 0))
+    assert.equal(await bg.evaluate((el) => el.config.value.paint.solid), '#336699');
+    assert.equal(await bg.getByRole('button', { name: '应用', exact: true }).count(), 0);
+    assert.equal(await bg.locator('gpc-reset').count(), 1);
+
+    // One-click Plan A reset restores transparent
+    await bg.getByRole('button', { name: '背景色，还原原稿', exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => window.__bgVal), {});
+    assert.equal(await bg.locator('gpc-reset').count(), 0);
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
