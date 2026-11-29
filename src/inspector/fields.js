@@ -22,7 +22,7 @@ class FieldLabel extends PanelControl {
         min-width: 0;
       }
       ::slotted(label) {
-        font-weight: 550;
+        font-weight: 500;
         overflow-wrap: anywhere;
       }
       small,

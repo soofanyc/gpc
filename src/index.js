@@ -9,6 +9,7 @@ import './inputs/text.js';
 import './inputs/search.js';
 import './inputs/multiline.js';
 import './inputs/choice.js';
+export { fontFamilyPresets } from './inputs/font-family.js';
 import './inspector/index.js';
 export {
   fillPreview,

@@ -1,8 +1,10 @@
 import { css } from 'lit';
 
 export const colorInputStyles = css`
-  .field { display:flex; align-items:center; min-width:0; gap:5px; padding:3px; border:1px solid var(--pc-line); border-radius:6px; background:var(--pc-bg); }
-  .field:focus-within { border-color:var(--pc-accent); }
+  :host > .column { gap:4px; }
+  .field { display:flex; align-items:center; min-width:0; min-height:30px; gap:5px; padding:3px 6px 3px 4px; border:1px solid var(--pc-line); border-radius:7px; background:var(--pc-bg); transition:border-color 0.15s, box-shadow 0.15s; }
+  .field:hover:not(:has(input:disabled)) { border-color:color-mix(in srgb, var(--pc-line) 65%, currentColor); }
+  .field:focus-within { border-color:var(--pc-accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent); }
   .field input { width:100%; border:0; padding:2px 3px; background:transparent; }
   .field button { display:grid; place-items:center; padding:0; border:0; background:none; }
   :host([palette-swatch]) .field { padding:0; border:0; background:transparent; }

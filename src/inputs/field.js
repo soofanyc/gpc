@@ -47,6 +47,8 @@ export class InputField extends PanelControl {
       .caption gpc-field-label {
         flex: 1 1 auto;
         min-width: 0;
+        color: var(--pc-muted);
+        font-size: 0.9em;
       }
       .caption small,
       .unit,
@@ -62,13 +64,26 @@ export class InputField extends PanelControl {
       ::slotted(select) {
         width: 100%;
         min-width: 0;
-        min-height: 32px;
+        min-height: 30px;
         border: 1px solid var(--pc-line);
-        border-radius: 6px;
+        border-radius: 7px;
         background: var(--pc-bg);
         color: inherit;
         padding: 4px 8px;
         font: inherit;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      .control:hover:enabled,
+      ::slotted(input:hover:enabled),
+      ::slotted(select:hover:enabled) {
+        border-color: color-mix(in srgb, var(--pc-line) 65%, currentColor);
+      }
+      .control:focus-visible,
+      ::slotted(input:focus-visible),
+      ::slotted(select:focus-visible) {
+        outline: 0;
+        border-color: var(--pc-accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
       }
       :host([compact]) .caption {
         display: none;

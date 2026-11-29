@@ -10,11 +10,15 @@ class SwitchField extends InputField {
       .switch {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
         min-height: 28px;
       }
       .caption {
         flex: 1;
+      }
+      .switch .caption gpc-field-label {
+        color: inherit;
+        font-size: 1em;
       }
       input[type='checkbox'] {
         appearance: none;
@@ -24,10 +28,11 @@ class SwitchField extends InputField {
         height: 20px;
         padding: 0;
         margin: 0;
-        border-radius: 12px;
-        border: 1px solid var(--pc-muted);
+        border-radius: 999px;
+        border: 1px solid var(--pc-line);
         background: var(--pc-soft);
         cursor: pointer;
+        transition: background-color 0.18s, border-color 0.18s;
       }
       input::after {
         content: '';
@@ -38,6 +43,7 @@ class SwitchField extends InputField {
         left: 2px;
         border-radius: 50%;
         background: var(--pc-muted);
+        transition: transform 0.18s, background-color 0.18s;
       }
       input:checked {
         background: var(--pc-accent);
@@ -82,6 +88,21 @@ class SelectField extends InputField {
         position: relative;
         display: block;
       }
+      .select select.control {
+        appearance: none;
+        padding-inline-end: 26px;
+        height: 30px;
+      }
+      .chev {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 13px;
+        height: 13px;
+        color: var(--pc-muted);
+        pointer-events: none;
+      }
       .sample {
         position: absolute;
         left: 9px;
@@ -96,6 +117,12 @@ class SelectField extends InputField {
       select:disabled {
         opacity: 0.5;
       }
+      @media (pointer: coarse) {
+        .select select.control {
+          height: auto;
+          min-height: 44px;
+        }
+      }
     `
   ];
   updated() {
@@ -106,28 +133,32 @@ class SelectField extends InputField {
   }
   render() {
     const { label, value, disabled, options, onChange, lineSample } = this.config;
+    const slotted = Boolean(this.querySelector('select'));
     return html`<div class="field">
       ${this.caption('枚举下拉')}
       <div class="select">
         ${lineSample && ['solid', 'dashed', 'dotted'].includes(value)
           ? html`<span class="sample" style=${'border-top-style:' + value} aria-hidden="true"></span>`
           : nothing}
-        <slot @slotchange=${() => this.requestUpdate()}></slot>${this.querySelector('select')
+        <slot @slotchange=${() => this.requestUpdate()}></slot>${slotted
           ? nothing
           : html`<select
-              class="control"
-              id="input"
-              aria-label=${label ?? ''}
-              ?disabled=${disabled}
-              @change=${(e) => {
-                onChange?.(e.target.value);
-                this.requestUpdate();
-              }}
-            >
-              ${optionsOf(options).map(
-                (o) => html`<option value=${o.value} ?disabled=${o.disabled}>${o.label}</option>`
-              )}
-            </select>`}
+                class="control"
+                id="input"
+                aria-label=${label ?? ''}
+                ?disabled=${disabled}
+                @change=${(e) => {
+                  onChange?.(e.target.value);
+                  this.requestUpdate();
+                }}
+              >
+                ${optionsOf(options).map(
+                  (o) => html`<option value=${o.value} ?disabled=${o.disabled}>${o.label}</option>`
+                )}
+              </select>
+              <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M4.5 6.5 8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>`}
       </div>
     </div>`;
   }
@@ -141,9 +172,10 @@ class SegmentsField extends InputField {
         display: flex;
         flex-wrap: wrap;
         gap: 2px;
-        padding: 3px;
+        min-height: 30px;
+        padding: 2px;
         border: 1px solid var(--pc-line);
-        border-radius: 6px;
+        border-radius: 7px;
         background: var(--pc-soft);
       }
       .segments label {
@@ -163,14 +195,19 @@ class SegmentsField extends InputField {
         cursor: pointer;
       }
       .segments span {
-        border-radius: 4px;
-        padding: 4px 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 5px;
+        padding: 2px 6px;
         color: var(--pc-muted);
+        transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
       }
       .segments input:checked + span {
         color: var(--pc-accent);
-        background: var(--pc-tint);
+        background: var(--pc-bg);
         font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
       }
       .segments input:focus-visible + span {
         outline: 2px solid var(--pc-accent);
@@ -181,8 +218,7 @@ class SegmentsField extends InputField {
       }
       @media (pointer: coarse) {
         .segments span {
-          min-height: 44px;
-          align-content: center;
+          min-height: 40px;
         }
       }
     `

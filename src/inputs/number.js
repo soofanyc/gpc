@@ -11,13 +11,19 @@ class NumberField extends DraftField {
         display: flex;
         align-items: center;
         min-width: 0;
+        min-height: 30px;
         border: 1px solid var(--pc-line);
-        border-radius: 6px;
+        border-radius: 7px;
         background: var(--pc-bg);
+        overflow: hidden;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      .box:hover:not(:has(input:disabled)) {
+        border-color: color-mix(in srgb, var(--pc-line) 65%, currentColor);
       }
       .box:focus-within {
-        outline: 2px solid var(--pc-accent);
-        outline-offset: 1px;
+        border-color: var(--pc-accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
       }
       .box.invalid {
         border-color: var(--pc-error);
@@ -26,10 +32,12 @@ class NumberField extends DraftField {
         flex: 1 1 0;
         width: 0;
         min-width: 0;
-        padding: 4px 5px;
+        padding: 3px 4px;
         border: 0;
         outline: 0;
+        background: transparent;
         appearance: textfield;
+        text-align: center;
         font-variant-numeric: tabular-nums;
       }
       .box input::-webkit-inner-spin-button,
@@ -39,22 +47,24 @@ class NumberField extends DraftField {
       .box button {
         align-self: stretch;
         flex: none;
-        min-width: 22px;
-        padding: 2px 5px;
+        min-width: 24px;
+        padding: 0 5px;
         border: 0;
-        background: var(--pc-soft);
+        border-radius: 0;
+        background: transparent;
         color: var(--pc-muted);
+        transition: background-color 0.12s, color 0.12s;
       }
-      .box button:first-child {
-        border-radius: 5px 0 0 5px;
-        border-right: 1px solid var(--pc-line);
+      .box button:hover:enabled {
+        background: var(--pc-soft);
+        color: inherit;
       }
-      .box button:last-child {
-        border-radius: 0 5px 5px 0;
-        border-left: 1px solid var(--pc-line);
+      .box button:focus-visible {
+        outline-offset: -2px;
       }
       .unit {
-        padding-inline-end: 5px;
+        padding-inline-end: 4px;
+        user-select: none;
       }
       @media (pointer: coarse) {
         .box button {

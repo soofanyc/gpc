@@ -4,14 +4,21 @@ const $ = (id) => document.getElementById(id);
 const align = { left: '左', center: '中', right: '右' };
 const patterns = { solid: '实线', dashed: '虚线', dotted: '点线' };
 const examples = {
-  component: { title: '月度订单与转化率', number: 2, position: 'center', subject: '柱线双轴' },
-  native: { title: '订单与转化率', number: 2, position: 'horizontal', subject: '原生双轴图' },
-  css: { title: '路网运行简报', number: 16, position: 'left', subject: 'HTML 卡片' }
+  component: {
+    title: '月度订单与转化率',
+    font: '"PingFang SC", "Source Han Sans CN", "Microsoft YaHei", sans-serif',
+    number: 2,
+    position: 'center',
+    subject: '柱线双轴'
+  },
+  native: { title: '订单与转化率', font: 'sans-serif', number: 2, position: 'horizontal', subject: '原生双轴图' },
+  css: { title: '路网运行简报', font: 'Georgia, "Times New Roman", serif', number: 16, position: 'left', subject: 'HTML 卡片' }
 };
 const fields = {
   number: 'gpc-number',
   visible: 'gpc-switch',
   title: 'gpc-text',
+  font: 'gpc-font-family',
   pattern: 'gpc-select',
   position: 'gpc-segments'
 };
@@ -141,6 +148,9 @@ function previewTitle(title) {
   heading.textContent = title;
   heading.hidden = title === '';
 }
+function previewFont(family) {
+  (isCss() ? $('card') : $('chart')).style.fontFamily = family || '';
+}
 function render() {
   const css = isCss(),
     native = host === 'native',
@@ -159,6 +169,10 @@ function render() {
   });
   setField('visible', css ? '四边联动' : '显示图例');
   setField('title', css ? '标题文字' : '图表标题', { onPreview: native ? undefined : previewTitle });
+  setField('font', css ? '正文字体' : '默认字体', {
+    onPreview: previewFont,
+    onCancel: () => previewFont(value('font'))
+  });
   setField('pattern', css ? '边框线型' : '折线线型', { options: patterns, lineSample: true });
   setField('position', css ? '文字对齐' : native ? '图例排列' : '图例位置', {
     options: native ? { horizontal: '横排', vertical: '竖排' } : align,
@@ -166,6 +180,7 @@ function render() {
     hint: !css && !visible ? '打开图例后可调整。' : ''
   });
   previewTitle(value('title'));
+  previewFont(value('font'));
   if (css) {
     const padding = edges.map((key) => edits.css[key] ?? config.number);
     Object.assign($('card').style, {

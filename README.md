@@ -1,6 +1,6 @@
 # config-panel-controls
 
-配置面板共享的浏览器控件库（共 41 个 `gpc-*` 自定义元素）。原生 DOM、Alpine 和 React 可在侧栏中共用同一套控件。控件管理输入、预览和校验；宿主决定字段映射与数据保存。保存 ECharts 通用外观时，宿主必须使用[唯一保存入口](../ui-component/AGENTS.md#echarts-通用外观的唯一保存入口)。
+配置面板共享的浏览器控件库（共 42 个 `gpc-*` 自定义元素）。原生 DOM、Alpine 和 React 可在侧栏中共用同一套控件。控件管理输入、预览和校验；宿主决定字段映射与数据保存。保存 ECharts 通用外观时，宿主必须使用[唯一保存入口](../ui-component/AGENTS.md#echarts-通用外观的唯一保存入口)。
 
 ## 组件速查
 
@@ -9,7 +9,7 @@
 | 分类 | 元素名（省略 `gpc-` 前缀） | 源码目录 | 接口说明 | 展示与实例 |
 | --- | --- | --- | --- | --- |
 | 颜色与填充（17） | 基础：`color`、`opacity`、`fill-mode`、`item-colors`、`color-list`、`scale-strip`<br>填充：`fill`、`fill-geometry`、`gradient-stops`、`fill-layers`<br>调色板：`color-palette-picker`、`color-palette-editor`<br>色带与色阶：`color-ramp-picker`、`color-ramp-editor`、`color-scale`、`scale-ramp`、`scale-bands` | [src/color/](src/color/README.md) | [颜色与填充](docs/controls.md) | [集中展示与验收](http://127.0.0.1:43230/examples/color-showcase.html) · [单控场景](http://127.0.0.1:43230/examples/index.html) |
-| 基础输入（7） | `number`、`text`、`switch`、`select`、`segments`、`search`、`multiline` | `src/inputs/` | [基础输入](docs/input-controls.md) · [搜索与多行](docs/text-entry.md) | [数值与选择](http://127.0.0.1:43230/examples/inputs.html) · [文本输入](http://127.0.0.1:43230/examples/text-entry.html) |
+| 基础输入（8） | `number`、`text`、`switch`、`select`、`segments`、`font-family`、`search`、`multiline` | `src/inputs/` | [基础输入](docs/input-controls.md) · [搜索与多行](docs/text-entry.md) | [数值与选择](http://127.0.0.1:43230/examples/inputs.html) · [文本输入](http://127.0.0.1:43230/examples/text-entry.html) |
 | 组合配置（5） | `range`、`typed-value`、`position`、`insets`、`stroke` | `src/composite/` | [组合配置](docs/composite-inputs.md) | [组合配置](http://127.0.0.1:43230/examples/composite.html) · [留白](http://127.0.0.1:43230/examples/insets.html) |
 | 图片与缩略图（3） | `thumbnail-gallery`、`image-picker`、`background-image-settings` | `src/gallery/` | [图片与画廊](docs/image-gallery.md) | [背景图片与缩略图](http://127.0.0.1:43230/examples/image-gallery.html) |
 | 字段说明与操作（8） | `field-label`、`feedback`、`tag`、`count`、`reset`、`locate`、`remove`、`filter-chip` | `src/inspector/` | [字段操作](docs/inspector.md) | [标签与操作](http://127.0.0.1:43230/examples/inspector.html) |

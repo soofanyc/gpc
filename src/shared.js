@@ -116,6 +116,7 @@ export class PanelControl extends LitElement {
       justify-content: space-between;
       color: var(--pc-muted);
       font-size: 0.9em;
+      font-weight: 500;
     }
     .subtle {
       border: 0;
