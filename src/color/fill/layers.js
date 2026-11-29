@@ -1,6 +1,7 @@
 import { css, html, nothing, svg } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { PanelControl, chip, register, moveItem } from '../../shared.js';
+import '../../inputs/choice.js';
 
 // Compare with row centres so the gaps between rows are valid drop targets too.
 function insertionIndex(list, event, from) {
@@ -187,19 +188,19 @@ class FillLayers extends PanelControl {
       </div>
       <div class="row actions" ?hidden=${this.compact && !kinds.length}>
         ${kinds.length
-          ? html`<select
+          ? html`<gpc-select
               class="fill"
-              aria-label="添加填充层"
-              ?disabled=${disabled}
-              @change=${(e) => {
-                const type = e.target.value;
-                e.target.value = '';
-                if (type) onAdd?.(type);
+              compact
+              .config=${{
+                label: '添加填充层',
+                value: '',
+                disabled,
+                options: [{ value: '', label: '＋ 添加图层' }, ...kinds.map((k) => ({ value: k.id, label: k.label }))],
+                onChange: (type) => {
+                  if (type) onAdd?.(type);
+                }
               }}
-            >
-              <option value="">＋ 添加图层</option>
-              ${kinds.map((k) => html`<option value=${k.id}>${k.label}</option>`)}
-            </select>`
+            ></gpc-select>`
           : nothing}
         ${this.compact ? nothing : html`<button
           type="button"

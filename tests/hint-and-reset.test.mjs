@@ -201,6 +201,32 @@ test('标准 gpc-select 单行不换行、自定义 Popover 选值与 selectOpti
     assert.deepEqual(await page.evaluate(() => window.__bgVal), {});
     assert.equal(await bg.locator('gpc-reset').count(), 0);
 
+    // 3. Slotted gpc-select with optgroup uses custom Popover, syncs imperative value, and fires change
+    await page.evaluate(() => {
+      window.__slottedChanges = [];
+      const wrap = document.createElement('gpc-select');
+      wrap.id = 'slotted-select';
+      wrap.setAttribute('compact', '');
+      wrap.innerHTML = `<select aria-label="地图范围">
+        <optgroup label="区域"><option value="china">全国</option><option value="guangdong">广东省</option></optgroup>
+        <optgroup label="自定义"><option value="world">世界</option></optgroup>
+      </select>`;
+      wrap.querySelector('select').addEventListener('change', (e) => window.__slottedChanges.push(e.target.value));
+      document.body.append(wrap);
+    });
+    const slottedWrap = page.locator('#slotted-select');
+    assert.equal(await slottedWrap.locator('.trigger .name').innerText(), '全国');
+    await slottedWrap.evaluate((el) => { el.querySelector('select').value = 'world'; });
+    assert.equal(await slottedWrap.locator('.trigger .name').innerText(), '世界');
+    await slottedWrap.locator('select').click();
+    const slottedPop = slottedWrap.locator('.popover');
+    await slottedPop.waitFor({ state: 'visible' });
+    assert.equal(await slottedPop.locator('.opt-group').count(), 2);
+    await slottedPop.getByRole('option', { name: '广东省', exact: true }).click();
+    await slottedPop.waitFor({ state: 'hidden' });
+    assert.equal(await slottedWrap.locator('select').inputValue(), 'guangdong');
+    assert.deepEqual(await page.evaluate(() => window.__slottedChanges), ['guangdong']);
+
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

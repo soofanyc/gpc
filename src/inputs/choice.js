@@ -80,6 +80,42 @@ class SwitchField extends InputField {
   }
 }
 
+const nativeSelectValueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+const nativeSelectIndexDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
+
+function readSlottedEntries(select) {
+  const entries = [];
+  const flat = [];
+  for (const child of select.children) {
+    if (child.tagName === 'OPTGROUP') {
+      entries.push({ kind: 'group', label: child.label });
+      for (const opt of child.children) {
+        if (opt.tagName !== 'OPTION') continue;
+        const item = {
+          kind: 'option',
+          value: opt.value,
+          label: opt.textContent.trim(),
+          disabled: child.disabled || opt.disabled,
+          index: flat.length
+        };
+        entries.push(item);
+        flat.push(item);
+      }
+    } else if (child.tagName === 'OPTION') {
+      const item = {
+        kind: 'option',
+        value: child.value,
+        label: child.textContent.trim(),
+        disabled: child.disabled,
+        index: flat.length
+      };
+      entries.push(item);
+      flat.push(item);
+    }
+  }
+  return { entries, flat };
+}
+
 function splitOptionLabel(text) {
   const raw = String(text ?? '');
   const m = raw.match(/^(.+?)\s*[（(]([^()（）]+)[）)]$/);
@@ -172,13 +208,32 @@ class SelectField extends InputField {
         cursor: default;
       }
       ::slotted(select) {
-        height: 30px;
-        padding-inline-end: 26px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        opacity: 0;
+        cursor: pointer;
         appearance: none;
         -webkit-appearance: none;
+      }
+      ::slotted(select:disabled) {
+        cursor: default;
+      }
+      .opt-group {
+        padding: 6px 8px 2px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--pc-muted);
+      }
+      .opt-group:not(:first-child) {
+        margin-top: 3px;
+        border-top: 1px solid var(--pc-line);
       }
       .popover {
         margin: 0;
@@ -253,8 +308,7 @@ class SelectField extends InputField {
         stroke-linejoin: round;
       }
       @media (pointer: coarse) {
-        .trigger,
-        ::slotted(select) {
+        .trigger {
           height: auto;
           min-height: 44px;
         }
@@ -268,6 +322,8 @@ class SelectField extends InputField {
     super();
     this.open = false;
     this.activeIndex = -1;
+    this._slotted = null;
+    this._slottedCleanup = null;
     this.onDocPointer = (e) => {
       if (!this.open) return;
       if (!e.composedPath().includes(this)) this.closePopover(false);
@@ -284,14 +340,144 @@ class SelectField extends InputField {
       if (this.open) this.positionPopover();
     };
   }
+  connectedCallback() {
+    super.connectedCallback();
+    this.syncSlotted();
+  }
   disconnectedCallback() {
     this.closePopover(false);
+    this.unbindSlotted();
     super.disconnectedCallback();
   }
   configChanged(previous, next) {
     if (previous.scope !== next.scope || next.disabled) this.closePopover(false);
   }
+  activeSelect() {
+    return this.querySelector('select') || this.renderRoot?.querySelector('select.native-proxy');
+  }
+  currentData() {
+    const slotted = this.querySelector('select');
+    if (slotted) {
+      const { entries, flat } = readSlottedEntries(slotted);
+      const strVal = slotted.value ?? '';
+      const selected = flat.find((o) => String(o.value) === strVal) ?? flat[slotted.selectedIndex] ?? flat[0];
+      return {
+        slotted,
+        entries,
+        flat,
+        strVal,
+        disabled: Boolean(slotted.disabled || this.config.disabled),
+        label: this.config.label || slotted.getAttribute('aria-label') || '',
+        currentLabel: selected?.label ?? strVal
+      };
+    }
+    const { label = '', value, disabled, options } = this.config;
+    const flat = optionsOf(options).map((o, index) => ({ kind: 'option', ...o, index }));
+    const strVal = String(value ?? '');
+    const selected = flat.find((o) => String(o.value) === strVal) ?? flat[0];
+    return {
+      slotted: null,
+      entries: flat,
+      flat,
+      strVal,
+      disabled: Boolean(disabled),
+      label,
+      currentLabel: selected?.label ?? strVal
+    };
+  }
+  handleSelectMouseDown(e) {
+    const { disabled } = this.currentData();
+    if (e.button !== 0 || disabled) return;
+    e.preventDefault();
+    e.currentTarget.focus({ preventScroll: true });
+    if (this.open) this.closePopover(false);
+    else this.openPopover();
+  }
+  handleSelectKeyDown(e) {
+    const { disabled, flat } = this.currentData();
+    if (disabled) return;
+    if (this.open) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        this.moveActive(1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.moveActive(-1);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        this.activeIndex = flat.findIndex((o) => !o.disabled);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        for (let i = flat.length - 1; i >= 0; i--) {
+          if (!flat[i].disabled) {
+            this.activeIndex = i;
+            break;
+          }
+        }
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const hit = flat[this.activeIndex];
+        if (hit && !hit.disabled) this.chooseOption(hit.value);
+      } else if (e.key === 'Tab') {
+        this.closePopover(false);
+      }
+    } else if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault();
+      this.openPopover();
+    }
+  }
+  unbindSlotted() {
+    this._slottedCleanup?.();
+    this._slottedCleanup = null;
+    this._slotted = null;
+  }
+  syncSlotted() {
+    const sel = this.querySelector('select');
+    if (sel === this._slotted) return;
+    this.unbindSlotted();
+    if (!sel) return;
+    this._slotted = sel;
+    const onMouseDown = (e) => this.handleSelectMouseDown(e);
+    const onKeyDown = (e) => this.handleSelectKeyDown(e);
+    const onChange = () => this.requestUpdate();
+    sel.addEventListener('mousedown', onMouseDown);
+    sel.addEventListener('keydown', onKeyDown);
+    sel.addEventListener('change', onChange);
+    const observer = new MutationObserver(() => this.requestUpdate());
+    observer.observe(sel, { childList: true, subtree: true, attributes: true, characterData: true });
+    const hookedValue = nativeSelectValueDesc && !Object.getOwnPropertyDescriptor(sel, 'value');
+    const hookedIndex = nativeSelectIndexDesc && !Object.getOwnPropertyDescriptor(sel, 'selectedIndex');
+    if (hookedValue) {
+      Object.defineProperty(sel, 'value', {
+        configurable: true,
+        get: () => nativeSelectValueDesc.get.call(sel),
+        set: (v) => {
+          nativeSelectValueDesc.set.call(sel, v);
+          this.requestUpdate();
+        }
+      });
+    }
+    if (hookedIndex) {
+      Object.defineProperty(sel, 'selectedIndex', {
+        configurable: true,
+        get: () => nativeSelectIndexDesc.get.call(sel),
+        set: (v) => {
+          nativeSelectIndexDesc.set.call(sel, v);
+          this.requestUpdate();
+        }
+      });
+    }
+    this._slottedCleanup = () => {
+      observer.disconnect();
+      sel.removeEventListener('mousedown', onMouseDown);
+      sel.removeEventListener('keydown', onKeyDown);
+      sel.removeEventListener('change', onChange);
+      if (hookedValue) delete sel.value;
+      if (hookedIndex) delete sel.selectedIndex;
+    };
+  }
   updated() {
+    this.syncSlotted();
     if (this.querySelector('select')) return;
     const select = this.renderRoot.querySelector('select.native-proxy');
     if (select && select.value !== String(this.config.value ?? '')) select.value = this.config.value ?? '';
@@ -325,11 +511,10 @@ class SelectField extends InputField {
     pop.style.top = `${top}px`;
   }
   async openPopover() {
-    if (this.open || this.config.disabled || this.querySelector('select')) return;
-    const list = optionsOf(this.config.options);
-    const current = String(this.config.value ?? '');
-    const curIdx = list.findIndex((o) => String(o.value) === current && !o.disabled);
-    this.activeIndex = curIdx >= 0 ? curIdx : list.findIndex((o) => !o.disabled);
+    const { disabled, flat, strVal } = this.currentData();
+    if (this.open || disabled || !flat.length) return;
+    const curIdx = flat.findIndex((o) => String(o.value) === strVal && !o.disabled);
+    this.activeIndex = curIdx >= 0 ? curIdx : flat.findIndex((o) => !o.disabled);
     this.open = true;
     await this.updateComplete;
     const pop = this.renderRoot.querySelector('.popover');
@@ -360,23 +545,33 @@ class SelectField extends InputField {
     this.open = false;
     this.activeIndex = -1;
     if (wasOpen && restoreFocus) {
-      this.renderRoot?.querySelector('select.native-proxy')?.focus({ preventScroll: true });
+      this.activeSelect()?.focus({ preventScroll: true });
     }
   }
   chooseOption(val) {
+    const { slotted } = this.currentData();
+    const next = String(val);
+    if (slotted) {
+      nativeSelectValueDesc.set.call(slotted, next);
+      this.closePopover(true);
+      slotted.dispatchEvent(new Event('input', { bubbles: true }));
+      slotted.dispatchEvent(new Event('change', { bubbles: true }));
+      this.requestUpdate();
+      return;
+    }
     const select = this.renderRoot.querySelector('select.native-proxy');
-    if (select) select.value = String(val);
+    if (select) select.value = next;
     this.closePopover(true);
-    this.config.onChange?.(String(val));
+    this.config.onChange?.(next);
     this.requestUpdate();
   }
   moveActive(delta) {
-    const list = optionsOf(this.config.options);
-    if (!list.length) return;
+    const { flat } = this.currentData();
+    if (!flat.length) return;
     let idx = this.activeIndex;
-    for (let step = 0; step < list.length; step++) {
-      idx = (idx + delta + list.length) % list.length;
-      if (!list[idx].disabled) {
+    for (let step = 0; step < flat.length; step++) {
+      idx = (idx + delta + flat.length) % flat.length;
+      if (!flat[idx].disabled) {
         this.activeIndex = idx;
         this.updateComplete.then(() =>
           this.renderRoot.querySelector('.opt[data-active]')?.scrollIntoView({ block: 'nearest' })
@@ -386,112 +581,72 @@ class SelectField extends InputField {
     }
   }
   render() {
-    const { label, value, disabled, options, onChange, lineSample } = this.config;
-    const slotted = Boolean(this.querySelector('select'));
-    const list = optionsOf(options);
-    const strVal = String(value ?? '');
-    const selected = list.find((o) => String(o.value) === strVal) ?? list[0];
-    const currentLabel = selected?.label ?? strVal;
+    const { onChange, lineSample } = this.config;
+    const { slotted, entries, flat, strVal, disabled, label, currentLabel } = this.currentData();
     const hasSample = Boolean(lineSample && ['solid', 'dashed', 'dotted'].includes(strVal));
     return html`<div class="field">
       ${this.caption('枚举下拉')}
       <div class="select" ?data-open=${this.open} ?data-disabled=${disabled}>
-        <slot @slotchange=${() => this.requestUpdate()}></slot>${slotted
-          ? html`<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-              <path d="M4.5 6.5 8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>`
-          : html`<div class="trigger" aria-hidden="true" title=${currentLabel}>
-                ${hasSample ? html`<span class="sample" style=${'border-top-style:' + strVal}></span>` : nothing}
-                <span class="name">${currentLabel}</span>
-              </div>
-              <select
-                class="native-proxy"
-                id="input"
-                aria-label=${label ?? ''}
-                aria-expanded=${String(this.open)}
-                ?disabled=${disabled}
-                @mousedown=${(e) => {
-                  if (e.button !== 0 || disabled) return;
-                  e.preventDefault();
-                  e.currentTarget.focus({ preventScroll: true });
-                  if (this.open) this.closePopover(false);
-                  else this.openPopover();
-                }}
-                @keydown=${(e) => {
-                  if (disabled) return;
-                  if (this.open) {
-                    if (e.key === 'ArrowDown') {
-                      e.preventDefault();
-                      this.moveActive(1);
-                    } else if (e.key === 'ArrowUp') {
-                      e.preventDefault();
-                      this.moveActive(-1);
-                    } else if (e.key === 'Home') {
-                      e.preventDefault();
-                      this.activeIndex = list.findIndex((o) => !o.disabled);
-                    } else if (e.key === 'End') {
-                      e.preventDefault();
-                      for (let i = list.length - 1; i >= 0; i--) {
-                        if (!list[i].disabled) {
-                          this.activeIndex = i;
-                          break;
-                        }
-                      }
-                    } else if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      const hit = list[this.activeIndex];
-                      if (hit && !hit.disabled) this.chooseOption(hit.value);
-                    } else if (e.key === 'Tab') {
-                      this.closePopover(false);
-                    }
-                  } else if ([' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
-                    e.preventDefault();
-                    this.openPopover();
-                  }
-                }}
-                @change=${(e) => {
-                  onChange?.(e.target.value);
-                  this.requestUpdate();
-                }}
-              >
-                ${list.map((o) => html`<option value=${o.value} ?disabled=${o.disabled}>${o.label}</option>`)}
-              </select>
-              <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                <path d="M4.5 6.5 8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              ${this.open
-                ? html`<div class="popover" popover="manual" role="listbox" aria-label=${label ? label + '选项' : '选项列表'}>
-                    ${list.map((o, i) => {
-                      const isSel = String(o.value) === strVal;
-                      const { main, sub } = splitOptionLabel(o.label);
-                      const optSample = Boolean(lineSample && ['solid', 'dashed', 'dotted'].includes(String(o.value)));
-                      return html`<button
-                        type="button"
-                        class="opt"
-                        role="option"
-                        aria-selected=${String(isSel)}
-                        ?data-active=${i === this.activeIndex}
-                        ?disabled=${o.disabled}
-                        @pointerenter=${() => {
-                          if (!o.disabled) this.activeIndex = i;
-                        }}
-                        @mousedown=${(e) => e.preventDefault()}
-                        @click=${() => {
-                          if (!o.disabled) this.chooseOption(o.value);
-                        }}
-                      >
-                        ${optSample ? html`<span class="sample" style=${'border-top-style:' + o.value} aria-hidden="true"></span>` : nothing}
-                        <span class="opt-main">${main}</span>
-                        ${sub ? html`<span class="opt-sub">${sub}</span>` : nothing}
-                        ${isSel
-                          ? html`<svg class="opt-check" viewBox="0 0 16 16" aria-hidden="true">
-                              <path d="M3.5 8.5 6.5 11.5 12.5 5" />
-                            </svg>`
-                          : nothing}
-                      </button>`;
-                    })}
-                  </div>`
-                : nothing}`}
+        <div class="trigger" aria-hidden="true" title=${currentLabel}>
+          ${hasSample ? html`<span class="sample" style=${'border-top-style:' + strVal}></span>` : nothing}
+          <span class="name">${currentLabel}</span>
+        </div>
+        <slot @slotchange=${() => { this.syncSlotted(); this.requestUpdate(); }}></slot>${slotted
+          ? nothing
+          : html`<select
+              class="native-proxy"
+              id="input"
+              aria-label=${label}
+              aria-expanded=${String(this.open)}
+              ?disabled=${disabled}
+              @mousedown=${(e) => this.handleSelectMouseDown(e)}
+              @keydown=${(e) => this.handleSelectKeyDown(e)}
+              @change=${(e) => {
+                onChange?.(e.target.value);
+                this.requestUpdate();
+              }}
+            >
+              ${flat.map((o) => html`<option value=${o.value} ?disabled=${o.disabled}>${o.label}</option>`)}
+            </select>`}
+        <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M4.5 6.5 8 10l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        ${this.open
+          ? html`<div class="popover" popover="manual" role="listbox" aria-label=${label ? label + '选项' : '选项列表'}>
+              ${entries.map((entry) => {
+                if (entry.kind === 'group') {
+                  return html`<div class="opt-group" role="presentation">${entry.label}</div>`;
+                }
+                const isSel = String(entry.value) === strVal;
+                const { main, sub } = splitOptionLabel(entry.label);
+                const optSample = Boolean(lineSample && ['solid', 'dashed', 'dotted'].includes(String(entry.value)));
+                return html`<button
+                  type="button"
+                  class="opt"
+                  role="option"
+                  aria-selected=${String(isSel)}
+                  ?data-active=${entry.index === this.activeIndex}
+                  ?disabled=${entry.disabled}
+                  @pointerenter=${() => {
+                    if (!entry.disabled) this.activeIndex = entry.index;
+                  }}
+                  @mousedown=${(e) => e.preventDefault()}
+                  @click=${() => {
+                    if (!entry.disabled) this.chooseOption(entry.value);
+                  }}
+                >
+                  ${optSample ? html`<span class="sample" style=${'border-top-style:' + entry.value} aria-hidden="true"></span>` : nothing}
+                  <span class="opt-main">${main}</span>
+                  ${sub ? html`<span class="opt-sub">${sub}</span>` : nothing}
+                  ${isSel
+                    ? html`<svg class="opt-check" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M3.5 8.5 6.5 11.5 12.5 5" />
+                      </svg>`
+                    : nothing}
+                </button>`;
+              })}
+            </div>`
+          : nothing}
       </div>
     </div>`;
   }

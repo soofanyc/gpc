@@ -1,6 +1,7 @@
 import { css, html, nothing } from 'lit';
 import { register } from '../shared.js';
 import '../inputs/search.js';
+import '../inputs/choice.js';
 import { ThumbnailGallery } from './thumbnail-gallery.js';
 
 const formats = { svg: 'SVG', webp: 'WebP', png: 'PNG', jpeg: 'JPG / JPEG', gif: 'GIF', avif: 'AVIF' };
@@ -244,16 +245,13 @@ class ImagePicker extends ThumbnailGallery {
         label:'搜索图片', placeholder:'搜索名称或路径', value:this.search, disabled:this.applying,
         onChange:value => this.changeFilter('search', value)
       }}></gpc-search>
-      <select
-        aria-label="文件格式"
-        ?disabled=${this.applying}
-        @change=${(e) => this.changeFilter('filter', e.target.value)}
-      >
-        <option value="" ?selected=${!this.filter}>全部格式</option>
-        ${[...options].map(
-          ([value, label]) => html`<option value=${value} ?selected=${value === this.filter}>${label}</option>`
-        )}
-      </select>
+      <gpc-select compact .config=${{
+        label: '文件格式',
+        value: this.filter,
+        disabled: this.applying,
+        options: [{ value: '', label: '全部格式' }, ...[...options].map(([value, label]) => ({ value, label }))],
+        onChange: (value) => this.changeFilter('filter', value)
+      }}></gpc-select>
       ${this.config.onUpload
         ? html`<button
               type="button"
