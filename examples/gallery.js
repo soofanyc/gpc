@@ -98,12 +98,25 @@ const initial = {
   selectedLayer: 'a'
 };
 const storage = 'glacier:config-panel-controls:examples:1';
-let saved;
-try {
-  saved = JSON.parse(localStorage.getItem(storage));
-  if (saved) delete saved.colors;
-} catch {}
-const state = Object.assign(structuredClone(initial), saved);
+function loadState() {
+  const base = structuredClone(initial);
+  try {
+    const saved = JSON.parse(localStorage.getItem(storage));
+    if (saved && typeof saved === 'object') {
+      delete saved.colors;
+      Object.assign(base, saved);
+    }
+  } catch {}
+  if (!Array.isArray(base.palettes)) base.palettes = structuredClone(initial.palettes);
+  if (!Array.isArray(base.paletteColors) || !base.paletteColors.length) base.paletteColors = structuredClone(initial.paletteColors);
+  if (!Array.isArray(base.chosenPalette?.colors) || !base.chosenPalette.colors.length) base.chosenPalette = structuredClone(initial.chosenPalette);
+  if (!Array.isArray(base.chosenRamp?.stops) || base.chosenRamp.stops.length < 2) base.chosenRamp = structuredClone(initial.chosenRamp);
+  if (!Array.isArray(base.stops) || !base.stops.length) base.stops = structuredClone(initial.stops);
+  if (!Array.isArray(base.rampStops) || base.rampStops.length < 2) base.rampStops = structuredClone(initial.rampStops);
+  if (!Array.isArray(base.layers)) base.layers = structuredClone(initial.layers);
+  return base;
+}
+const state = loadState();
 const linkedTab = () => location.hash.slice(1);
 if (Object.hasOwn(tabs, linkedTab())) state.tab = linkedTab();
 if (!Object.hasOwn(tabs, state.tab)) state.tab = 'color';
@@ -484,3 +497,22 @@ function render() {
 }
 render();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => preview());
+
+const themeBtns = [...document.querySelectorAll('[data-theme-opt]')];
+for (const btn of themeBtns) {
+  btn.addEventListener('click', () => {
+    document.documentElement.dataset.theme = btn.dataset.themeOpt;
+    for (const b of themeBtns) b.setAttribute('aria-pressed', String(b === btn));
+    requestAnimationFrame(() => preview());
+  });
+}
+document.querySelector('#reset-demo')?.addEventListener('click', () => {
+  try {
+    localStorage.removeItem(storage);
+  } catch {}
+  const activeTab = state.tab;
+  for (const key of Object.keys(state)) delete state[key];
+  Object.assign(state, structuredClone(initial), { tab: activeTab });
+  nodes.clear();
+  render();
+});

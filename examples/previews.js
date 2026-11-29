@@ -1,4 +1,4 @@
-import { fillPreview } from '../dist/index.js';
+import { fillPreview, readColor } from '../dist/index.js';
 
 const create = (tag, text) => {
   const el = document.createElement(tag);
@@ -193,11 +193,15 @@ function heat(sc) {
     grid.append(create('span', name));
     for (let d = 0; d < 7; d++) {
       const value = heatValues[h * 7 + d];
-      const ratio = sc.split == null ? Math.max(0, Math.min(1, (value - sc.min) / (sc.max - sc.min))) * (sc.colors.length - 1)
+      const span = sc.max - sc.min || 1;
+      const ratio = sc.split == null ? Math.max(0, Math.min(1, (value - sc.min) / span)) * (sc.colors.length - 1)
         : Number(value > sc.split);
       const i = Math.min(Math.floor(ratio), sc.colors.length - 2),
         fraction = ratio - i;
-      const parse = (c) => [1, 3, 5].map((j) => parseInt(c.slice(j, j + 2), 16));
+      const parse = (c) => {
+        const hex = readColor(c, 'css', document.body)?.hex || '#888888';
+        return [1, 3, 5].map((j) => parseInt(hex.slice(j, j + 2), 16));
+      };
       const first = parse(sc.colors[i]),
         last = parse(sc.colors[i + 1]);
       const channels = first.map((v, k) => Math.round(v + (last[k] - v) * fraction));
