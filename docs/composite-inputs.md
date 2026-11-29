@@ -10,7 +10,7 @@
 | `gpc-insets` | 四个数字框与四条可拖动的边 | 调整矩形四边的像素留白 |
 | `gpc-stroke` | 线宽、线型、颜色和可展开的颜色透明度 | HTML/CSS Canvas 的边框、ECharts 地图的区域边界 |
 | `gpc-typography` | 字体、字号、颜色、字重和字形（按传入项动态裁剪） | ECharts 默认文字、主副标题、图例、轴标签及 HTML/CSS 文字排版 |
-| `gpc-box-position` | 水平／垂直快捷锚点分段与可折叠四边精确边距 | ECharts 标题、图例、色阶及定位盒的锚点与边距 |
+| `gpc-box-position` | 3×3 九宫格快捷锚点与可折叠四边精确边距 | ECharts 标题、图例、色阶及定位盒的二维锚点与边距 |
 
 ## 文字排版
 
@@ -18,7 +18,7 @@
 
 ## 盒定位
 
-给 `gpc-box-position.config` 传入 `horizontal`、`vertical` 快捷锚点配置，以及可选的 `edges: { left, top, right, bottom }` 四边 `gpc-typed-value` 配置。传 `compact: true` 时仅展示快捷锚点。任一边存在 `onReset` 时，折叠行摘要右侧自动显示 `5px` 主题色圆点提示。
+给 `gpc-box-position.config` 传入 `label`、`value: { horizontal, vertical }`、`onChange({ horizontal, vertical })`、可选 `onReset` / `summary` / `customOffset`，以及可选的 `edges: { left, top, right, bottom }` 四边 `gpc-typed-value` 配置。点击九宫格任一方位（`左上` 至 `右下`，顺序由 `boxAnchorPositions` 导出）一次提交双向锚点。传 `compact: true` 时切换为单行紧凑布局（左侧标签与方位读数、右侧 3×3 九宫格），不渲染 `精确边距` 折叠区。任一边存在 `onReset` 时，折叠行摘要右侧自动显示 `5px` 主题色圆点提示。
 
 ## 描边设置
 

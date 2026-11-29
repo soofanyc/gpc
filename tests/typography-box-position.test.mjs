@@ -126,7 +126,7 @@ test('gpc-typography 组合渲染、按子集裁剪、独立方案 A 复位与�
   }
 });
 
-test('gpc-box-position 快捷锚点互斥、折叠四边精确边距与紧凑模式', async () => {
+test('gpc-box-position 3×3 九宫格锚点、方案 A 复位、折叠四边精确边距与紧凑模式', async () => {
   const page = await browser.newPage({ viewport: { width: 960, height: 760 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -148,6 +148,7 @@ test('gpc-box-position 快捷锚点互斥、折叠四边精确边距与紧凑模
         const eff = (k) => (Object.hasOwn(overrides, k) ? overrides[k] : state[k]);
         const hVal = eff('right') != null && eff('right') !== 'auto' ? 'right' : eff('left') === 'center' ? 'center' : 'left';
         const vVal = eff('bottom') != null && eff('bottom') !== 'auto' ? 'bottom' : eff('top') === 'middle' ? 'middle' : 'top';
+        const hasAny = ['left', 'top', 'right', 'bottom'].some((k) => Object.hasOwn(overrides, k));
         const edgeCfg = (k, label) => ({
           label,
           value: eff(k),
@@ -158,33 +159,27 @@ test('gpc-box-position 快捷锚点互斥、折叠四边精确边距与紧凑模
         });
         box.config = {
           target: 'title-box',
+          label: '标题位置',
           compact,
-          horizontal: {
-            value: hVal,
-            onChange: (choice) => {
-              delete overrides.left; delete overrides.right;
-              if (choice === 'center') overrides.left = 'center';
-              else if (choice === 'right') { overrides.right = 8; overrides.left = 'auto'; }
-              else overrides.left = 8;
-              sync(compact);
-            },
-            onReset: (Object.hasOwn(overrides, 'left') || Object.hasOwn(overrides, 'right'))
-              ? () => { delete overrides.left; delete overrides.right; sync(compact); } : undefined,
-            resetAriaLabel: '水平位置，还原原稿'
+          value: { horizontal: hVal, vertical: vVal },
+          summary: `left:${eff('left') ?? 'auto'} top:${eff('top') ?? 'auto'}`,
+          onChange: ({ horizontal, vertical }) => {
+            delete overrides.left; delete overrides.right; delete overrides.top; delete overrides.bottom;
+            if (horizontal === 'center') overrides.left = 'center';
+            else if (horizontal === 'right') { overrides.right = 8; overrides.left = 'auto'; }
+            else overrides.left = 8;
+            if (vertical === 'middle') overrides.top = 'middle';
+            else if (vertical === 'bottom') { overrides.bottom = 4; overrides.top = 'auto'; }
+            else overrides.top = 4;
+            sync(compact);
           },
-          vertical: {
-            value: vVal,
-            onChange: (choice) => {
-              delete overrides.top; delete overrides.bottom;
-              if (choice === 'middle') overrides.top = 'middle';
-              else if (choice === 'bottom') { overrides.bottom = 4; overrides.top = 'auto'; }
-              else overrides.top = 4;
-              sync(compact);
-            },
-            onReset: (Object.hasOwn(overrides, 'top') || Object.hasOwn(overrides, 'bottom'))
-              ? () => { delete overrides.top; delete overrides.bottom; sync(compact); } : undefined,
-            resetAriaLabel: '垂直位置，还原原稿'
-          },
+          onReset: hasAny
+            ? () => {
+                delete overrides.left; delete overrides.right; delete overrides.top; delete overrides.bottom;
+                sync(compact);
+              }
+            : undefined,
+          resetAriaLabel: '标题位置，还原原稿',
           edges: {
             left: edgeCfg('left', '左侧'),
             top: edgeCfg('top', '顶部'),
@@ -198,25 +193,37 @@ test('gpc-box-position 快捷锚点互斥、折叠四边精确边距与紧凑模
     });
 
     const box = page.locator('#box-host gpc-box-position');
-    // Quick horizontal anchor switch writes right + left=auto and reveals summary dot
-    await box.getByRole('radiogroup', { name: '水平位置', exact: true }).getByRole('radio', { name: '右', exact: true }).check();
-    assert.deepEqual(await page.evaluate(() => window.__boxState.overrides), { right: 8, left: 'auto' });
+    assert.equal(await box.locator('[data-part="matrix"] button').count(), 9);
+    assert.equal(await box.getByRole('button', { name: '左上', exact: true }).getAttribute('aria-pressed'), 'true');
+
+    // Single click on bottom-right writes both horizontal and vertical anchors atomically
+    await box.getByRole('button', { name: '右下', exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => window.__boxState.overrides), { right: 8, left: 'auto', bottom: 4, top: 'auto' });
+    assert.equal(await box.getByRole('button', { name: '右下', exact: true }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await box.locator('[data-part="readout"]').textContent(), '右下角');
     assert.equal(await box.locator('details.edges summary .edge-dot').count(), 1);
 
-    // Expand edges drawer and enter numeric + percentage values
+    // Expand edges drawer and enter percentage value on top
     await box.locator('details.edges summary').click();
     const topInput = box.getByRole('textbox', { name: '顶部', exact: true });
     await topInput.fill('12.5%');
     await topInput.press('Enter');
     assert.equal((await page.evaluate(() => window.__boxState.overrides)).top, '12.5%');
 
-    // Single-edge reset keeps horizontal overrides intact
+    // Single-edge reset keeps other overrides intact
     await box.getByRole('button', { name: '顶部，还原原稿', exact: true }).click();
-    assert.deepEqual(await page.evaluate(() => window.__boxState.overrides), { right: 8, left: 'auto' });
+    assert.deepEqual(await page.evaluate(() => window.__boxState.overrides), { right: 8, left: 'auto', bottom: 4 });
 
-    // Compact mode hides edges drawer
+    // Whole-position Plan A reset clears all 4 edges
+    await box.getByRole('button', { name: '标题位置，还原原稿', exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => window.__boxState.overrides), {});
+    assert.equal(await box.getByRole('button', { name: '左上', exact: true }).getAttribute('aria-pressed'), 'true');
+
+    // Compact mode renders single-row 9-point matrix without edges drawer
     await page.evaluate(() => window.__setCompact());
     assert.equal(await box.locator('details.edges').count(), 0);
+    assert.equal(await box.locator('.anchor-card.compact').count(), 1);
+    assert.equal(await box.locator('[data-part="matrix"] button').count(), 9);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
