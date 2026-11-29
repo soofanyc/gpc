@@ -8,7 +8,7 @@ let browser, server, url;
 before(async () => {
   server = await serve(0);
   url = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch();
+  browser = await chromium.launch({ channel: 'chrome', headless: true });
 });
 
 after(async () => {
