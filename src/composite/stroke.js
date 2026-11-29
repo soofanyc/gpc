@@ -16,7 +16,9 @@ class Stroke extends PanelControl {
   static styles = [PanelControl.styles, css`
     .group { display:grid; gap:8px; }
     .property { display:grid; grid-template-columns:minmax(54px, 0.36fr) minmax(0, 1fr); align-items:center; gap:6px 8px; }
-    .label, .value, .edge { display:flex; align-items:center; gap:5px; min-width:0; }
+    .property:hover, .property:focus-within { --gpc-reset-reveal:1; }
+    .label, .value, .edge { display:flex; align-items:center; gap:3px; min-width:0; }
+    .label > gpc-reset { margin-inline-start:-4px; }
     .label { color:var(--pc-muted); font-size:12px; }
     .value > gpc-color:not([data-swatch]), .edge > gpc-typed-value { flex:1; }
     .edges { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; grid-column:1/-1; }
@@ -58,8 +60,7 @@ class Stroke extends PanelControl {
     }
   }
   label(name, text, field) {
-    return html`<div class="label"><span>${text}</span><slot name=${name + '-tools'}></slot>
-      ${field.onReset ? html`<gpc-reset for=${name} .config=${{label:field.label || text, onReset:field.onReset, disabled:field.disabled}}></gpc-reset>` : nothing}</div>`;
+    return html`<div class="label">${field.onReset ? html`<gpc-reset for=${name} .config=${{label:field.label || text, ariaLabel:field.resetAriaLabel, onReset:field.onReset, disabled:field.disabled}}></gpc-reset>` : nothing}<span>${text}</span>${field.info ? html`<gpc-info-hint .config=${field.info}></gpc-info-hint>` : nothing}<slot name=${name + '-tools'}></slot></div>`;
   }
   width(field) {
     if (!field.edges) return html`<div class="property">${this.label('width', field.label || '线宽', field)}

@@ -4,7 +4,9 @@ export const palettePickerStyles = css`
   :host { display:block; min-width:0; }
   .field { display:grid; gap:7px; padding:8px 10px; border:1px solid var(--pc-line); border-radius:8px; background:var(--pc-bg); }
   .caption { display:flex; align-items:center; gap:3px; min-width:0; }
-  .caption strong { margin-inline-end:auto; min-width:0; font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+  .caption-main { display:inline-flex; align-items:center; gap:3px; margin-inline-end:auto; min-width:0; }
+  .caption-main > gpc-reset { margin-inline-start:-4px; }
+  .caption strong { min-width:0; font-size:12px; font-weight:600; overflow-wrap:anywhere; }
   #trigger { flex:0 1 auto; max-width:56%; min-height:26px; padding:2px 8px; gap:4px; border:1px solid var(--pc-line);
     border-radius:6px; background:var(--pc-soft); color:inherit; font-size:12px; font-weight:500; }
   #trigger:hover:enabled { border-color:var(--pc-accent); }

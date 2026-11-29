@@ -36,6 +36,10 @@ export class PanelControl extends LitElement {
       --pc-scroll-thumb: var(--gpc-scrollbar-thumb, var(--scrollbar-thumb, color-mix(in srgb, var(--pc-muted) 36%, transparent)));
       --pc-scroll-thumb-hover: var(--gpc-scrollbar-thumb-hover, var(--scrollbar-thumb-hover, color-mix(in srgb, var(--pc-muted) 58%, transparent)));
     }
+    :host(:hover),
+    :host(:focus-within) {
+      --gpc-reset-reveal: 1;
+    }
     @supports (-moz-appearance: none) {
       * {
         scrollbar-width: var(--scrollbar-width, thin);
@@ -118,6 +122,15 @@ export class PanelControl extends LitElement {
       font-size: 0.9em;
       font-weight: 500;
     }
+    .heading-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+    }
+    .heading-main > gpc-reset {
+      margin-inline-start: -4px;
+    }
     .subtle {
       border: 0;
       background: transparent;
@@ -179,15 +192,24 @@ export class PanelControl extends LitElement {
     }
   `;
   heading(showReset = true) {
-    const { label, onReset, disabled } = this.config;
+    const { label, onReset, resetAriaLabel, info, disabled } = this.config;
     return label
       ? html`<div class="heading">
-          <span>${label}</span>${showReset && onReset
-            ? html`<gpc-reset .config=${{label, disabled, onReset:() => {
-              this.cancelDraft?.();
-              onReset();
-            }}}></gpc-reset>`
-            : nothing}
+          <span class="heading-main"
+            >${showReset && onReset
+              ? html`<gpc-reset
+                  .config=${{
+                    label,
+                    ariaLabel: resetAriaLabel,
+                    disabled,
+                    onReset: () => {
+                      this.cancelDraft?.();
+                      onReset();
+                    }
+                  }}
+                ></gpc-reset>`
+              : nothing}<span>${label}</span>${info ? html`<gpc-info-hint .config=${info}></gpc-info-hint>` : nothing}</span
+          >
         </div>`
       : nothing;
   }

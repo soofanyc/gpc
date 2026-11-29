@@ -50,8 +50,20 @@ class Fill extends PanelControl {
     .header-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       min-width: 0;
+    }
+    .header-row > gpc-reset {
+      margin-inline-start: 6px;
+    }
+    .header-row > gpc-info-hint {
+      margin-inline-end: 6px;
+    }
+    .header-row:hover,
+    .header-row:focus-within,
+    .level:hover,
+    .level:focus-within {
+      --gpc-reset-reveal: 1;
     }
     .opener {
       display: flex;
@@ -397,13 +409,20 @@ class Fill extends PanelControl {
     const dirty = !same(state.paint, value.paint) || state.opacity !== value.opacity;
     const invalid = this.invalid;
     const showOpacityLevel = this.config.showOverallOpacity !== false && (!compact || this.expanded);
-    const showFooter = !this.config.immediate && (!compact || this.expanded);
+    const showFooter = !this.config.immediate && (this.expanded || dirty || invalid);
     const previewColor = this.comparing ? baseColor : color;
     const previewOpacity = this.comparing ? baseOpacity : opacity;
     const statusText = this.comparing ? '预览原值' : dirty || invalid ? '预览中' : '原值 / 当前';
+    const paintReset = this.config.onReset
+      ? { label, ariaLabel: this.config.resetAriaLabel || ('还原' + label), disabled,
+          onReset: () => { this.draft = null; this.comparing = false; releasePreview(this); this.config.onReset(); this.requestUpdate(); } }
+      : !compact && state.paint
+        ? { label, ariaLabel: this.config.resetAriaLabel || ('还原' + label), disabled, onReset: () => this.edit({ paint: undefined }) }
+        : null;
     return keyed(this.editorKey, html`<div class="fill-card" role="group" aria-label=${groupLabel} @input=${this.reflectValidity}
       @focusout=${this.reflectValidity} @keyup=${this.reflectValidity}>
       <div class="header-row">
+        ${paintReset ? html`<gpc-reset .config=${paintReset}></gpc-reset>` : nothing}
         <button class=${compact ? 'opener compact' : 'opener'} type="button" aria-label=${'编辑'+label} aria-expanded=${this.expanded} ?disabled=${disabled} @click=${()=>{
           // Collapsing removes the inputs. Keep the focused disclosure button.
           if (compact && this.expanded) this.resetPreview(false);
@@ -412,17 +431,15 @@ class Fill extends PanelControl {
         }}>${compact ? html`<strong>${label}</strong>${chip(fillPreview(previewColor), previewOpacity / 100)}<span class="mode-tag">${
           mode==='solid' ? '纯色' : color.type==='radial' ? '径向渐变' : '线性渐变'}</span>` :
           html`${chip(fillPreview(previewColor), previewOpacity / 100)}<strong>${label}</strong>`}<span class="chev" aria-hidden="true">${icon('down')}</span></button>
-        ${compact ? nothing : html`<button class="subtle" type="button" aria-label=${'还原'+label} ?disabled=${disabled || !state.paint}
-          @click=${()=>this.edit({paint:undefined})}>↶ 还原</button>`}
+        ${this.config.info ? html`<gpc-info-hint .config=${this.config.info}></gpc-info-hint>` : nothing}
       </div>
       ${this.expanded ? html`<div class="editor">
         <gpc-fill-mode .config=${{value:mode,disabled,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
         ${this.paintFields(this.chartFields(color))}
       </div>` : nothing}
-      ${showOpacityLevel ? html`<div class="level"><div class="heading"><strong>整体不透明度</strong>
-        <span>${state.opacity===undefined?html`<span class="muted">默认</span>`:nothing}
-          <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${disabled || state.opacity===undefined}
-            @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
+      ${showOpacityLevel ? html`<div class="level"><div class="heading"><span class="heading-main">${state.opacity !== undefined
+        ? html`<gpc-reset .config=${{label:'整体不透明度', ariaLabel:'还原整体不透明度', disabled, onReset:()=>this.edit({opacity:undefined})}}></gpc-reset>`
+        : nothing}<strong>整体不透明度</strong></span></div>
         <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,disabled,
           onChange:n=>this.edit({opacity:n},false,owner),onPreview:n=>this.edit({opacity:n},true,owner)}}></gpc-opacity>
       </div>` : nothing}

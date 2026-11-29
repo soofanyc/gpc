@@ -121,14 +121,15 @@ class ColorPalettePicker extends ColorLibraryPicker {
       </div></li>`;
   }
   render() {
-    const {value, label='默认配色', disabled, scope, onColorsChange, onPreviewColors, onPalettesChange} = this.config;
+    const {value, label='默认配色', disabled, scope, onColorsChange, onPreviewColors, onPalettesChange, onReset, resetAriaLabel, info} = this.config;
     const colors = value?.colors ?? [];
     const match = this.matchedPreset();
     const name = match?.label ?? (colors.length ? '自定义' : '选择配色');
     const collapse = Boolean(onColorsChange && !this.expanded && colors.length > 8);
     const visibleColors = collapse ? colors.slice(0, 7) : colors;
     return html`<div class="field" @keydown=${this.keydown}>
-      <div class="caption" part="heading"><strong>${label}</strong>
+      <div class="caption" part="heading">
+        <span class="caption-main">${onReset ? html`<gpc-reset .config=${{label, ariaLabel: resetAriaLabel, disabled, onReset}}></gpc-reset>` : nothing}<strong>${label}</strong>${info ? html`<gpc-info-hint .config=${info}></gpc-info-hint>` : nothing}</span>
         <button type="button" id="trigger" aria-controls="choices" aria-haspopup="dialog" popovertarget="choices"
           aria-label=${colors.length ? '换一套配色，当前'+name : name} title=${colors.length ? '换一套配色' : name}
           aria-expanded=${Boolean(this.opened)} ?disabled=${disabled}><span>${name}</span>${icon('down')}</button>

@@ -41,11 +41,11 @@ export class InputField extends PanelControl {
       .caption {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 3px;
         min-width: 0;
       }
       .caption gpc-field-label {
-        flex: 1 1 auto;
+        flex: 0 1 auto;
         min-width: 0;
         color: var(--pc-muted);
         font-size: 0.9em;
@@ -56,8 +56,11 @@ export class InputField extends PanelControl {
         font-size: 0.86em;
         color: var(--pc-muted);
       }
-      gpc-reset {
+      .caption small {
         margin-inline-start: auto;
+      }
+      .caption > gpc-reset {
+        margin-inline-start: -4px;
       }
       .control,
       ::slotted(input),
@@ -105,15 +108,18 @@ export class InputField extends PanelControl {
     `
   ];
   caption(kind, reset = this.config.onReset, focusGroup) {
-    const { label, disabled, showKind } = this.config;
+    const { label, disabled, showKind, resetAriaLabel, info } = this.config;
     return html`<div class="caption">
+      ${reset
+        ? html`<gpc-reset .config=${{ label, ariaLabel: resetAriaLabel, disabled, onReset: reset }}></gpc-reset>`
+        : nothing}
       <gpc-field-label
         .config=${{ label: this.config.caption ?? label, htmlFor: focusGroup ? undefined : 'input' }}
         @click=${focusGroup ?? nothing}
       ></gpc-field-label
-      >${showKind ? html`<small>${kind}</small>` : nothing}
+      >${info ? html`<gpc-info-hint .config=${info}></gpc-info-hint>` : nothing}
+      ${showKind ? html`<small>${kind}</small>` : nothing}
       ${this.config.showDraft && this.draft != null ? html`<small>草稿</small>` : nothing}
-      ${reset ? html`<gpc-reset .config=${{ label, disabled, onReset: reset }}></gpc-reset>` : nothing}
     </div>`;
   }
 }

@@ -2,7 +2,7 @@ import { css, html, svg, nothing } from 'lit';
 import { PanelControl, register } from '../shared.js';
 
 const icons = {
-  reset: svg`<path d="M3 4v5h5M3.8 9a6 6 0 1 1 1 6"/>`,
+  reset: svg`<path d="M3.5 6.5A4.75 4.75 0 1 1 4.4 11"/><path d="M3.2 3.4v3.2h3.2"/>`,
   locate: svg`<path d="M5 15 15 5M6 5h9v9"/>`,
   remove: svg`<path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6"/>`,
   chip: svg`<path d="m6 6 8 8m0-8-8 8"/>`
@@ -46,6 +46,38 @@ class ItemAction extends PanelControl {
         stroke-width: 1.65;
         fill: none;
       }
+      /* Global Plan A: 5px theme dot at rest -> 14px SVG reset arrow in-place on hover/focus */
+      .action-reset {
+        position: relative;
+        width: 20px;
+        height: 20px;
+        min-height: 20px;
+        padding: 0;
+        border-radius: 5px;
+        color: var(--pc-accent);
+      }
+      .action-reset:hover:enabled,
+      .action-reset:focus-visible {
+        --gpc-reset-reveal: 1;
+        background: var(--pc-tint);
+      }
+      .action-reset .mod-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--pc-accent);
+        opacity: calc(1 - var(--gpc-reset-reveal, 0));
+        transform: scale(calc(1 - var(--gpc-reset-reveal, 0) * 0.5));
+        transition: opacity 140ms ease, transform 140ms ease;
+      }
+      .action-reset svg {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        opacity: var(--gpc-reset-reveal, 0);
+        transform: scale(calc(0.72 + var(--gpc-reset-reveal, 0) * 0.28));
+        transition: opacity 140ms ease, transform 140ms ease;
+      }
       .action-remove {
         color: var(--gpc-danger, var(--color-error, var(--pc-error)));
       }
@@ -73,6 +105,13 @@ class ItemAction extends PanelControl {
         button {
           min-height: 44px;
           min-width: 44px;
+        }
+        .action-reset {
+          width: 32px;
+          height: 32px;
+          min-width: 32px;
+          min-height: 32px;
+          --gpc-reset-reveal: 1;
         }
       }
     `
@@ -102,13 +141,14 @@ class ItemAction extends PanelControl {
       @mousedown=${this.keepFieldFocus ?? nothing}
       @click=${this.activate}
     >
+      ${kind === 'reset' ? html`<span class="mod-dot" aria-hidden="true"></span>` : nothing}
       ${text ? html`<span>${label}</span>` : nothing}
-      <svg viewBox="0 0 20 20" aria-hidden="true">${icons[kind]}</svg>
+      <svg viewBox=${kind === 'reset' ? '0 0 16 16' : '0 0 20 20'} aria-hidden="true">${icons[kind]}</svg>
     </button>`;
   }
 }
 
-/** Remove the authored value for exactly one field through onReset(). */
+/** Remove the authored value for exactly one field through onReset(). Global Plan A: 5px dot -> hover SVG arrow. */
 class Reset extends ItemAction {
   static kind = 'reset';
   static callback = 'onReset';
@@ -124,7 +164,7 @@ class Reset extends ItemAction {
     if (field?.matches(':focus-within')) event.preventDefault();
   }
   activate() {
-    const {onReset} = this.config;
+    const { onReset } = this.config;
     this.externalField?.cancelDraft?.();
     onReset?.();
   }
