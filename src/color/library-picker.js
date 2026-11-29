@@ -39,8 +39,6 @@ export class ColorLibraryPicker extends PanelControl {
     const edit = this.editing;
     if (edit && ((!edit.creating && !this.matchesSource(edit)) ||
         this.allowOpacity !== edit.allowOpacity)) this.editing = null;
-    if (this.deleting && !this.matchesSource(this.deleting)) this.deleting = null;
-    if (this.menuId && !this.find(this.menuId)) this.menuId = null;
   }
   updated() {
     if (this.popup.matches(':popover-open')) this.position();
@@ -49,7 +47,7 @@ export class ColorLibraryPicker extends PanelControl {
     this.editing = null;
     this.opened = false;
     this.notice = '';
-    this.clearList();
+    this.removed = null;
     this.dismiss();
     this.listeners?.abort();
   }
@@ -58,7 +56,6 @@ export class ColorLibraryPicker extends PanelControl {
     this.requestUpdate();
     super.disconnectedCallback();
   }
-  clearList() { this.deleting = null; this.menuId = null; }
   dismiss() {
     if (this.popup?.matches(':popover-open')) this.popup.hidePopover();
   }
@@ -77,7 +74,7 @@ export class ColorLibraryPicker extends PanelControl {
       // Scroll events inside an embedding panel's shadow root stay in that root.
       const root = this.getRootNode();
       if (root instanceof ShadowRoot) root.addEventListener('scroll', this.position, options);
-    } else this.clearList();
+    } else this.removed = null;
     this.requestUpdate();
   }
   position = () => this.positionPopup();
@@ -86,12 +83,13 @@ export class ColorLibraryPicker extends PanelControl {
     const anchor = this.renderRoot.querySelector('.field').getBoundingClientRect();
     const gap = 5, margin = 6, width = document.documentElement.clientWidth;
     const height = document.documentElement.clientHeight;
-    popup.style.width = Math.min(anchor.width, width - 2 * margin) + 'px';
+    popup.style.width = Math.min(Math.max(anchor.width, 280), width - 2 * margin) + 'px';
     popup.style.left = Math.max(margin, Math.min(anchor.left, width - popup.offsetWidth - margin)) + 'px';
     const below = height - margin - anchor.bottom - gap;
     const above = anchor.top - gap - margin;
-    const upwards = popup.scrollHeight + 2 > below && above > below;
-    popup.style.maxHeight = Math.max(0, upwards ? above : below) + 'px';
+    const maxAllowed = Math.min(310, Math.max(below, above));
+    const upwards = Math.min(popup.scrollHeight + 2, maxAllowed) > below && above > below;
+    popup.style.maxHeight = Math.max(0, Math.min(310, upwards ? above : below)) + 'px';
     popup.style.top = (upwards ? anchor.top - gap - popup.offsetHeight : anchor.bottom + gap) + 'px';
   }
   showList() {
@@ -102,8 +100,8 @@ export class ColorLibraryPicker extends PanelControl {
   async focusItem(id) {
     await this.updateComplete;
     if (!this.popup?.matches(':popover-open')) return;
-    const button = [...this.popup.querySelectorAll('.more')].find(el => el.dataset.id === id);
-    (button ?? this.popup.querySelector('.add'))?.focus();
+    const button = [...this.popup.querySelectorAll('.choice')].find(el => el.dataset.id === id);
+    (button ?? this.popup.querySelector('.choice, .add'))?.focus({preventScroll:true});
   }
   choose(item) {
     if (this.config.disabled || !this.matchesSource(item)) return;
@@ -121,7 +119,6 @@ export class ColorLibraryPicker extends PanelControl {
     const next = {...this.snapshot(copy), id:newId(this.format.prefix), label:this.availableName(copy.label + ' 副本')};
     const palettes = [...this.palettes];
     palettes.splice(palettes.indexOf(item) + 1, 0, next);
-    this.menuId = null;
     this.notice = '已复制为「' + next.label + '」';
     this.config.onPalettesChange?.(palettes);
     this.requestUpdate();
@@ -157,48 +154,36 @@ export class ColorLibraryPicker extends PanelControl {
     this.showList();
     this.focusItem(edit.id);
   }
-  confirmDelete(item) {
-    this.menuId = null;
-    this.deleting = {...this.snapshot(item), scope:this.config.scope};
-    this.requestUpdate();
-    this.updateComplete.then(() => this.popup.querySelector('.cancel')?.focus());
-  }
-  cancelDelete() {
-    const id = this.deleting.id;
-    this.deleting = null;
-    this.requestUpdate();
-    this.focusItem(id);
-  }
-  deleteItem(event) {
-    event.preventDefault();
-    const source = this.deleting;
-    if (!source || this.config.disabled || !this.config.onPalettesChange ||
-        this.config.scope !== source.scope || !this.matchesSource(source)) return;
-    this.deleting = null;
+  removeEntry(source) {
+    if (!source || this.config.disabled || !this.config.onPalettesChange || !this.matchesSource(source)) return;
+    const index = this.palettes.indexOf(source);
+    this.removed = {item:this.snapshot(source), index};
     this.notice = '已删除「' + source.label + '」';
     this.config.onPalettesChange(this.palettes.filter(item => item.id !== source.id));
     this.requestUpdate();
     this.focusItem(null);
+  }
+  undoDelete() {
+    if (!this.removed || this.config.disabled || !this.config.onPalettesChange) return;
+    const {item, index} = this.removed, list = [...this.palettes];
+    if (!this.find(item.id)) {
+      list.splice(Math.min(index, list.length), 0, {...item, label:this.availableName(item.label)});
+      this.config.onPalettesChange(list);
+    }
+    this.removed = null;
+    this.requestUpdate();
+    this.focusItem(item.id);
   }
   keydown(event) {
     if (event.isComposing) return;
     if (event.key === 'Escape' && this.opened) {
       event.preventDefault();
       event.stopPropagation();
-      if (this.deleting) this.cancelDelete();
-      else if (this.menuId) {
-        const id = this.menuId;
-        this.menuId = null;
-        this.requestUpdate();
-        this.focusItem(id);
-      } else {
-        this.dismiss();
-        this.trigger.focus({preventScroll:true});
-      }
+      this.dismiss();
+      this.trigger.focus({preventScroll:true});
       return;
     }
-    if (!['ArrowDown','ArrowUp'].includes(event.key) ||
-        !event.target.matches('#trigger, .choice') || this.deleting) return;
+    if (!['ArrowDown','ArrowUp'].includes(event.key) || !event.target.matches('#trigger, .choice')) return;
     event.preventDefault();
     this.showList();
     const choices = [...this.popup.querySelectorAll('.choice')];
@@ -208,40 +193,39 @@ export class ColorLibraryPicker extends PanelControl {
     choices[next].focus();
   }
   row(item) {
-    const active = Boolean(this.sameChoice(item,this.config.value)), expanded = this.menuId === item.id;
-    return html`<li><div class="row" ?data-active=${active}>
-      <button type="button" class="choice" aria-label=${'使用' + item.label} title=${item.label}
-        aria-pressed=${active} @click=${() => this.choose(item)}>
-        ${this.swatch(item)}<span class="name">${item.label}</span>${active ? icon('check') : nothing}</button>
-      <button type="button" class="more" data-id=${item.id} aria-label=${'管理' + item.label}
-        ?disabled=${!this.config.onPalettesChange} title="更多操作" aria-expanded=${expanded} @click=${() => {
-          this.menuId = expanded ? null : item.id;
-          this.requestUpdate();
-        }}>${icon('more')}</button>
-    </div>${expanded ? html`<div class="operations" role="group" aria-label=${item.label + '的操作'}>
-      <button @click=${() => this.openEditor(item)}>编辑</button>
-      <button @click=${() => this.duplicate(item)}>复制</button>
-      <button class="danger" @click=${() => this.confirmDelete(item)}>删除</button>
-    </div>` : nothing}</li>`;
+    const active = Boolean(this.sameChoice(item,this.config.value)), editable = Boolean(this.config.onPalettesChange);
+    return html`<li class="preset-row" ?data-active=${active}><button type="button" class="choice" data-id=${item.id}
+      aria-label=${'使用' + item.label} title=${item.label} aria-pressed=${active} @click=${() => this.choose(item)}>
+      <span class="name">${item.label}</span>${this.swatch(item)}</button>
+      <div class="row-tail">
+        <span class="mark" aria-hidden="true">${active ? icon('check') : nothing}</span>
+        ${editable ? html`<div class="row-actions">
+          <button type="button" class="row-btn" aria-label=${'复制' + item.label} title="复制" @click=${() => this.duplicate(item)}>${icon('copy')}</button>
+          <button type="button" class="row-btn" aria-label=${'编辑' + item.label} title="编辑" @click=${() => this.openEditor(item)}>${icon('edit')}</button>
+          <button type="button" class="row-btn danger" aria-label=${'删除' + item.label} title="删除" @click=${() => this.removeEntry(item)}>${icon('trash')}</button>
+        </div>` : nothing}
+      </div></li>`;
   }
   render() {
     const {noun} = this.format;
-    const {value, label = noun, disabled} = this.config;
+    const {value, label = noun, disabled, onPalettesChange} = this.config;
     const match = value && this.find(value.id);
     const name = (this.sameChoice(match,value) ? match.label : value?.label) ?? '选择' + noun;
-    return html`<div class="field" @keydown=${this.keydown}><span>${label}</span>
+    return html`<div class="field" @keydown=${this.keydown}><strong>${label}</strong>
       <button type="button" id="trigger" popovertarget="choices" aria-controls="choices"
         aria-label=${label + ' ' + name} aria-expanded=${Boolean(this.opened)} ?disabled=${disabled}>
         ${value ? this.swatch(value) : nothing}<span class="name">${name}</span>${icon('down')}</button></div>
       <section id="choices" popover="auto" aria-label=${'可选' + noun} @beforetoggle=${this.togglePopup} @keydown=${this.keydown}>
-        ${this.deleting ? html`<form @submit=${this.deleteItem}>
-          <p>删除「${this.deleting.label}」？</p>
-          <footer><button type="button" class="cancel" @click=${this.cancelDelete}>取消</button>
-            <button type="submit" class="danger">删除</button></footer>
-        </form>` : html`
+        <header class="pop-header">
+          <strong>${noun}预设</strong>
+          ${onPalettesChange ? html`<button type="button" class="add" aria-label=${'新建' + noun} @click=${() => this.openEditor()}>${icon('add')}新建</button>` : nothing}
+        </header>
+        <div class="list-body">
           <ul aria-label=${noun + '列表'}>${repeat(this.palettes, p => p.id, p => this.row(p))}</ul>
           ${this.palettes.length ? nothing : html`<p class="empty">暂无${noun}</p>`}
-          <div class="bottom"><button type="button" class="add" ?disabled=${!this.config.onPalettesChange} @click=${() => this.openEditor()}>${icon('add')}新建${noun}</button></div>`}
+        </div>
+        ${this.removed ? html`<div class="bottom"><span>已删除「${this.removed.item.label}」</span>
+          <button type="button" class="undo" @click=${this.undoDelete}>撤销删除</button></div>` : nothing}
       </section><span class="sr" role="status">${this.notice}</span>
       ${this.libraryEditor()}`;
   }

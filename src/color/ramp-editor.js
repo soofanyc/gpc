@@ -1,21 +1,15 @@
-import { html, nothing, svg } from 'lit';
+import { html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { PanelControl, register, releasePreview } from '../shared.js';
 import { readColor, withAlpha } from './value.js';
 import { copyStops, sameStops, interpolatedColor, ordered, pointerOffset } from './stops.js';
+import { icon } from './palette-icons.js';
 import { rampEditorStyles } from './ramp-editor-styles.js';
 import './color-input.js';
 import { rampStrip } from './scale-strip.js';
 
-const icons = {
-  add: svg`<path d="M4 10h12M10 4v12"/>`,
-  remove: svg`<path d="M4 10h12"/>`,
-  more: svg`<g fill="currentColor" stroke="none"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></g>`,
-  previous: svg`<path d="m12 5-5 5 5 5"/>`,
-  next: svg`<path d="m8 5 5 5-5 5"/>`
-};
 const percent = offset => Number((offset * 100).toPrecision(15));
 const validOffsets = stops => Array.isArray(stops) && stops.length >= 2 &&
   stops[0]?.offset === 0 && stops.at(-1)?.offset === 1 &&
@@ -31,7 +25,6 @@ class ColorRampEditor extends PanelControl {
   session = null;
   get label() { return this.config.label || this.config.name || '色带'; }
   get dialog() { return this.renderRoot.querySelector('dialog'); }
-  get moreButton() { return this.renderRoot.querySelector('[aria-controls="more"]'); }
   get colorField() { return this.renderRoot.querySelector('gpc-color'); }
 
   matchesHost() {
@@ -171,23 +164,23 @@ class ColorRampEditor extends PanelControl {
     this.select(session.stops[i-1], true);
     this.preview();
   }
-  menuAction(action) {
+  reverse() {
     const session = this.session;
-    if (action === 'reverse') {
-      const offsets = session.stops.map(stop => Number((1 - stop.offset).toPrecision(15)));
-      // A representable stop can be closer to zero than the spacing of doubles near one.
-      if (!validOffsets(offsets.map(offset => ({offset})).reverse())) return;
-      session.stops.forEach((stop, i) => { stop.offset = offsets[i]; });
-      session.stops.reverse();
-    } else {
-      session.name = session.originalName;
-      session.stops = copyStops(session.original);
-      session.selected = session.stops[Math.floor((session.stops.length - 1) / 2)];
-    }
+    const offsets = session.stops.map(stop => Number((1 - stop.offset).toPrecision(15)));
+    // A representable stop can be closer to zero than the spacing of doubles near one.
+    if (!validOffsets(offsets.map(offset => ({offset})).reverse())) return;
+    session.stops.forEach((stop, i) => { stop.offset = offsets[i]; });
+    session.stops.reverse();
     this.clearFields();
-    session.more = false;
     this.preview();
-    this.moreButton.focus();
+  }
+  restore() {
+    const session = this.session;
+    session.name = session.originalName;
+    session.stops = copyStops(session.original);
+    session.selected = session.stops[Math.floor((session.stops.length - 1) / 2)];
+    this.clearFields();
+    this.preview();
   }
   numberInput(event, field) {
     const session = this.session, stop = session.selected, input = event.currentTarget;
@@ -207,6 +200,16 @@ class ColorRampEditor extends PanelControl {
     session.errors[field] = error;
     if (error) this.requestUpdate();
     else this.preview();
+  }
+  sliderAlpha(event) {
+    const session = this.session, stop = session.selected;
+    const n = Math.round(event.currentTarget.valueAsNumber * 10) / 10;
+    const parsed = readColor(stop.color, 'css', this);
+    if (!parsed) return;
+    session.text.alpha = String(n);
+    session.errors.alpha = '';
+    stop.color = withAlpha(parsed, n);
+    this.preview();
   }
   colorInput(stop, hex, previewOnly) {
     const session = this.session;
@@ -270,102 +273,89 @@ class ColorRampEditor extends PanelControl {
     const session = this.session;
     if (!session) return;
     if (session.drag) return this.endDrag(true);
-    if (session.more) {
-      session.more = false;
-      this.moreButton.focus();
-      this.requestUpdate();
-    } else this.finish();
+    this.finish();
   }
-  dismissMenu(event) {
-    const session = this.session;
-    if (session?.more && !event.target.closest('#more, [aria-controls="more"]')) {
-      session.more = false;
-      this.requestUpdate();
-    }
+  toolBtn(glyph, label, run, disabled = false, cls = 'icon') {
+    return html`<button type="button" class=${cls} title=${label} aria-label=${label}
+      ?disabled=${disabled} @click=${run}>${icon(glyph)}</button>`;
   }
-  icon(name, label, click, disabled = false) {
-    return html`<button type="button" class="icon" title=${label} aria-label=${label}
-      ?disabled=${disabled} @click=${click}>${this.symbol(name)}</button>`;
-  }
-  symbol(name) {
-    return svg`<svg viewBox="0 0 20 20" aria-hidden="true">${icons[name]}</svg>`;
-  }
-  tools(session) {
+  rulerCard(session) {
     const index = session.stops.indexOf(session.selected);
-    return html`<div class="tools" role="group" aria-label="色带操作">
-      ${this.icon('add', '添加色标', () => this.add())}
-      ${this.icon('remove', '移除所选色标', () => this.removeStop(), this.endpoint(session.selected))}
-      <span class="divider"></span>
-      <button class="icon" title="更多操作" aria-label="更多操作" aria-expanded=${Boolean(session.more)}
-        aria-controls="more" @click=${() => { session.more = !session.more; this.requestUpdate(); }}>${this.symbol('more')}</button>
-      <div id="more" class="menu" ?hidden=${!session.more}>
-        <button @click=${() => this.menuAction('reverse')}>反转色带</button>
-        <button ?disabled=${session.name === session.originalName && sameStops(session.original, session.stops) &&
-          !this.fieldError() && session.colorValid && !session.ink}
-          @click=${() => this.menuAction('restore')}>还原本次修改
-          <span class="thumbnail checker" aria-hidden="true">${rampStrip(session.original)}</span></button>
-        <div class="paging"><span>色标</span>
-          ${this.icon('previous', '上一个色标', () => this.select(session.stops[index - 1]), index === 0)}
-          <output aria-label="所选色标序号">${index + 1} / ${session.stops.length}</output>
-          ${this.icon('next', '下一个色标', () => this.select(session.stops[index + 1]), index === session.stops.length - 1)}
-        </div>
-      </div></div>`;
-  }
-  rail(session) {
+    const untouched = session.name === session.originalName && sameStops(session.original, session.stops) &&
+      !this.fieldError() && session.colorValid && !session.ink;
     const color = stop => session.ink?.stop === stop ? session.ink.color : stop.color;
     const offsetAt = e => Math.round(pointerOffset(e, e.currentTarget.querySelector('.track')) * 1000) / 1000;
-    return html`<div class="ruler" role="group" aria-label="色带与色标" ?data-dragging=${session.drag}
-      @dblclick=${e => { if (!e.target.closest('.handle')) this.add(offsetAt(e)); }}>
-      <div class="bar checker" style=${styleMap({'--first':color(session.stops[0]), '--last':color(session.stops.at(-1))})}>
-        <div class="track">${rampStrip(session.stops, session.ink)}</div></div>
-      <div class="track" @pointermove=${this.pointerMove}
-        @pointerup=${e => { if (session.drag?.pointer === e.pointerId) this.endDrag(false); }}
-        @lostpointercapture=${e => { if (session.drag?.pointer === e.pointerId) this.endDrag(true); }}
-        @pointercancel=${e => { if (session.drag?.pointer === e.pointerId) this.endDrag(true); }}>
-      ${repeat(session.stops, stop => stop, (stop, i) => html`<button class="handle" role="slider"
-        aria-label=${'色标 ' + (i + 1)} aria-valuenow=${percent(stop.offset)} aria-valuemin="0" aria-valuemax="100"
-        aria-valuetext=${percent(stop.offset) + '%，' + color(stop)} aria-readonly=${this.endpoint(stop)}
-        ?data-selected=${stop === session.selected} style=${styleMap({left:percent(stop.offset)+'%'})}
-        @pointerdown=${e => this.pointerStart(e, stop)} @click=${() => this.select(stop)}
-        @focus=${() => this.select(stop)} @keydown=${e => this.handleKey(e, stop)}>
-        <span class="pin checker"><i style=${styleMap({backgroundColor:color(stop)})}></i></span>
-      </button>`)}
-      <span class="reading" aria-hidden="true" style=${styleMap({left:'clamp(12px,' + percent(session.selected.offset) + '%,calc(100% - 12px))'})}>
-        ${percent(session.selected.offset).toLocaleString('zh-CN', {maximumFractionDigits:2})}%</span></div></div>`;
-  }
-  numberField(session, field, title, value, disabled = false) {
-    return html`<label><span class="field-name">${title}</span><span class="unit">
-      <input type="number" inputmode="decimal" min="0" max="100" step="any" required aria-label=${'色标' + title}
-        aria-describedby="number-error" aria-invalid=${Boolean(session.errors[field])}
-        ?disabled=${disabled} title=${disabled && field === 'position' ? '端点的位置固定' : nothing}
-        .value=${session.text[field] ?? String(value)} @input=${e => this.numberInput(e, field)}
-        @keydown=${e => { if (e.key === 'Enter' && !session.errors[field]) e.target.blur(); }}>
-      <span>%</span></span></label>`;
+    return html`<div class="ruler-card">
+      <div class="ruler-wrap"><div class="ruler" role="group" aria-label="色带与色标" ?data-dragging=${session.drag}
+        @dblclick=${e => { if (!e.target.closest('.handle')) this.add(offsetAt(e)); }}>
+        <div class="bar checker" style=${styleMap({'--first':color(session.stops[0]), '--last':color(session.stops.at(-1))})}>
+          <div class="track">${rampStrip(session.stops, session.ink)}</div></div>
+        <div class="track" @pointermove=${this.pointerMove}
+          @pointerup=${e => { if (session.drag?.pointer === e.pointerId) this.endDrag(false); }}
+          @lostpointercapture=${e => { if (session.drag?.pointer === e.pointerId) this.endDrag(true); }}
+          @pointercancel=${e => { if (session.drag?.pointer === e.pointerId) this.endDrag(true); }}>
+        ${repeat(session.stops, stop => stop, (stop, i) => {
+          const end = this.endpoint(stop);
+          return html`<button type="button" class="handle" role="slider"
+            aria-label=${'色标 ' + (i + 1)} aria-valuenow=${percent(stop.offset)} aria-valuemin="0" aria-valuemax="100"
+            aria-valuetext=${percent(stop.offset) + '%，' + color(stop)} aria-readonly=${end}
+            title=${end ? (stop.offset === 0 ? '起点（固定 0%）' : '终点（固定 100%）') : `色标 ${i + 1} (${percent(stop.offset)}%)`}
+            ?data-selected=${stop === session.selected} style=${styleMap({left:percent(stop.offset)+'%'})}
+            @pointerdown=${e => this.pointerStart(e, stop)} @click=${() => this.select(stop)}
+            @focus=${() => this.select(stop)} @keydown=${e => this.handleKey(e, stop)}>
+            <span class="pin checker"><i style=${styleMap({backgroundColor:color(stop)})}></i></span>
+          </button>`;
+        })}
+        <span class="reading" aria-hidden="true" style=${styleMap({left:'clamp(14px,' + percent(session.selected.offset) + '%,calc(100% - 14px))'})}>
+          ${percent(session.selected.offset).toLocaleString('zh-CN', {maximumFractionDigits:2})}%</span></div></div></div>
+      <div class="ruler-tools" role="group" aria-label="色带操作">
+        <div>
+          ${this.toolBtn('left', '上一个色标', () => this.select(session.stops[index - 1]), index === 0)}
+          <output class="step-counter" aria-label="所选色标序号">${index + 1} / ${session.stops.length}</output>
+          ${this.toolBtn('right', '下一个色标', () => this.select(session.stops[index + 1]), index === session.stops.length - 1)}
+          <span class="divider" aria-hidden="true"></span>
+          ${this.toolBtn('reverse', '反转色带', () => this.reverse())}
+        </div>
+        <div>
+          ${this.toolBtn('add', '添加色标', () => this.add())}
+          ${this.toolBtn('trash', '移除所选色标', () => this.removeStop(), this.endpoint(session.selected), 'icon danger')}
+          ${this.toolBtn('reset', '还原本次修改', () => this.restore(), untouched)}
+        </div>
+      </div>
+    </div>`;
   }
   render() {
     const session = this.session, value = this.config.value;
     const valid = session || this.validValue(value);
     const stop = session?.selected, parsed = stop && readColor(stop.color, 'css', this);
     const nameError = session && this.nameError();
+    const isEnd = stop && this.endpoint(stop);
+    const visibleColor = session && stop ? (session.ink?.stop === stop ? session.ink.color : stop.color) : '';
+    const alphaValue = session?.text.alpha ?? (parsed ? String(parsed.alpha) : '');
+    const alphaNum = parsed ? parsed.alpha : 100;
+    const dialogTitle = session?.creating ? '新建色带' : session?.name !== undefined ? '编辑色带' : this.label;
     return html`<button type="button" class="entry" aria-label=${'编辑' + this.label} aria-haspopup="dialog"
       ?disabled=${this.config.disabled || !valid} @click=${this.open}>
       ${valid ? html`<span class="thumbnail checker">${rampStrip(session?.original ?? value)}</span>` : nothing}
       <span>${this.label}</span><span class="edit">编辑</span></button>
       ${!valid && value != null ? html`<small role="alert" class="error">色带需要有效颜色及从 0 到 1 递增的色标。</small>` : nothing}
-      <dialog aria-label=${session?.creating ? '新建色带' : this.label} @cancel=${this.cancel}
-        @pointerdown=${this.dismissMenu} @focusin=${this.dismissMenu}>${session ? html`
-        <header>${session.name === undefined ? html`<h2>${this.label}</h2>` : html`
-          <div class="name-field">
+      <dialog aria-label=${session?.creating ? '新建色带' : this.label} @cancel=${this.cancel}>${session ? html`
+        <header>
+          <h2>${dialogTitle}</h2>
+          <button type="button" class="icon" aria-label="关闭" title="关闭" @click=${() => this.finish()}>${icon('close')}</button>
+        </header>
+        <div class="body">
+          ${session.name === undefined ? nothing : html`<div class="name-field">
             <input id="ramp-name" type="text" aria-label="色带名称" placeholder="色带名称" autocomplete="off"
               aria-invalid=${Boolean(nameError)} aria-describedby=${nameError ? 'name-error' : nothing}
               .value=${session.name} @input=${e => { session.name = e.target.value; this.requestUpdate(); }}>
             <small id="name-error" class="error" role="alert" ?hidden=${!nameError}>${nameError}</small>
-          </div>`}${this.tools(session)}</header>
-        <div class="body">${this.rail(session)}
-          <div class=${session.allowOpacity ? 'fields' : 'fields no-alpha'}>
-            <div class="color-field"><span class="field-name">颜色</span>
+          </div>`}
+          ${this.rulerCard(session)}
+          <div class="stop-panel">
+            <div class="stop-top">
               ${keyed(stop, html`<gpc-color compact
-                .config=${{label:'色标颜色', format:'hex', value:parsed?.hex ?? stop.color,
+                .config=${{label:'色标颜色', format:'hex', value:parsed?.hex ?? stop.color, previewFill:visibleColor,
                   swatches:session.stops.map(s => s.color), swatchLabel:'色带用色',
                   onValidityChange:valid => {
                     if (this.session !== session || session.selected !== stop || session.colorValid === valid) return;
@@ -374,16 +364,42 @@ class ColorRampEditor extends PanelControl {
                   },
                   onChange:hex => this.colorInput(stop, hex, false),
                   onPreview:hex => this.colorInput(stop, hex, true)}}></gpc-color>`)}
+              ${isEnd
+                ? html`<span class="endpoint-tag" title="首尾端点位置固定">${stop.offset === 0 ? '起点 0%' : '终点 100%'}</span>`
+                : html`<label class="pos-wrap">位置<span class="unit-pill">
+                    <input type="number" inputmode="decimal" min="0" max="100" step="any" required aria-label="色标位置"
+                      aria-describedby="number-error" aria-invalid=${Boolean(session.errors.position)}
+                      .value=${session.text.position ?? String(percent(stop.offset))}
+                      @input=${e => this.numberInput(e, 'position')}
+                      @keydown=${e => { if (e.key === 'Enter' && !session.errors.position) e.target.blur(); }}>
+                    <span>%</span></span></label>`}
             </div>
-            ${this.numberField(session, 'position', '位置', percent(stop.offset), this.endpoint(stop))}
-            ${session.allowOpacity ? this.numberField(session, 'alpha', '不透明度', parsed?.alpha ?? '', !parsed) : nothing}
+            ${session.allowOpacity ? html`<div class="alpha-row">
+              <div class="alpha-track" style=${`--ink-color:${parsed?.hex ?? 'var(--pc-accent)'};--thumb:${parsed?.hex ?? 'var(--pc-accent)'}`}>
+                <input type="range" min="0" max="100" step="any" aria-label="色标不透明度滑块"
+                  ?disabled=${!parsed} .value=${String(alphaNum)} @input=${e => this.sliderAlpha(e)}>
+              </div>
+              <span class="unit-pill" title="透明度 (0–100%)">
+                <input type="number" inputmode="decimal" min="0" max="100" step="any" required aria-label="色标不透明度"
+                  aria-describedby="number-error" aria-invalid=${Boolean(session.errors.alpha)}
+                  ?disabled=${!parsed} .value=${alphaValue}
+                  @input=${e => this.numberInput(e, 'alpha')}
+                  @keydown=${e => { if (e.key === 'Enter' && !session.errors.alpha) e.target.blur(); }}>
+                <span>%</span>
+              </span>
+            </div>` : nothing}
           </div>
           <p id="number-error" class="error" role="alert" ?hidden=${!this.fieldError()}>${this.fieldError()}</p>
           ${this.validValue(session.stops) ? nothing : html`<p class="error" role="alert">色带中有无法解析的颜色。请更换颜色或恢复主题变量后保存。</p>`}
         </div>
-        <footer><button class="cancel" @click=${() => this.finish()}>取消</button>
-          <button class="apply" ?disabled=${nameError || this.fieldError() || !session.colorValid}
-            @click=${() => this.finish(true)}>${session.creating ? '创建' : session.name === undefined ? '应用' : '保存'}</button></footer>` : nothing}
+        <footer>
+          <span class="foot-hint">双击色带可新增色标</span>
+          <div class="foot-btns">
+            <button type="button" class="cancel" @click=${() => this.finish()}>取消</button>
+            <button type="button" class="apply" ?disabled=${nameError || this.fieldError() || !session.colorValid}
+              @click=${() => this.finish(true)}>${session.creating ? '创建' : session.name === undefined ? '应用' : '保存'}</button>
+          </div>
+        </footer>` : nothing}
       </dialog>`;
   }
 }

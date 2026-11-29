@@ -31,6 +31,31 @@ export class PanelControl extends LitElement {
       --pc-accent: var(--gpc-accent, var(--accent, light-dark(#186b57, #8ce0c2)));
       --pc-tint: var(--gpc-tint, var(--tint, light-dark(#e1f1e8, #263e38)));
       --pc-error: light-dark(#a92b30, #ffaaa6);
+      --pc-scroll-size: var(--gpc-scrollbar-size, var(--scrollbar-size, 5px));
+      --pc-scroll-track: var(--gpc-scrollbar-track, var(--scrollbar-track, transparent));
+      --pc-scroll-thumb: var(--gpc-scrollbar-thumb, var(--scrollbar-thumb, color-mix(in srgb, var(--pc-muted) 36%, transparent)));
+      --pc-scroll-thumb-hover: var(--gpc-scrollbar-thumb-hover, var(--scrollbar-thumb-hover, color-mix(in srgb, var(--pc-muted) 58%, transparent)));
+    }
+    @supports (-moz-appearance: none) {
+      * {
+        scrollbar-width: var(--scrollbar-width, thin);
+        scrollbar-color: var(--pc-scroll-thumb) var(--pc-scroll-track);
+      }
+    }
+    ::-webkit-scrollbar {
+      width: var(--pc-scroll-size);
+      height: var(--pc-scroll-size);
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: var(--pc-scroll-track);
+    }
+    ::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: var(--pc-scroll-thumb);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--pc-scroll-thumb-hover);
     }
     *,
     *::before,

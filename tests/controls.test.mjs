@@ -229,8 +229,8 @@ test('共享色带选择器分别提交色带库和所选副本，重开后可�
     const button = name => picker.getByRole('button', {name, exact:true});
     const read = () => picker.evaluate(el => ({palettes:el.config.palettes, value:el.config.value}));
     const manage = async (label, action) => {
-      await button('管理' + label).click();
-      await button(action).click();
+      await button('使用' + label).hover();
+      await button(action + label).click();
     };
     const name = picker.getByRole('textbox', {name:'色带名称'});
     const initial = await read();
@@ -266,8 +266,11 @@ test('共享色带选择器分别提交色带库和所选副本，重开后可�
     await page.reload();
     await button('色带 自选').click();
     await manage('自选','删除');
-    await button('删除').click();
     assert.deepEqual((await read()).value,selected.value);
+    assert.equal(await button('使用自选').count(),0);
+    await button('撤销删除').click();
+    assert.equal(await button('使用自选').count(),1);
+    await manage('自选','删除');
     assert.equal(await button('使用自选').count(),0);
     await button('新建色带').click();
     await newName.fill(' ');
@@ -294,8 +297,8 @@ test('共享色带选择器保留无关更新，切换宿主或替换正在编�
     const picker = page.locator('gpc-color-ramp-picker');
     const edit = async () => {
       await picker.getByRole('button',{name:'色带 青橙',exact:true}).click();
-      await picker.getByRole('button',{name:'管理海洋蓝'}).click();
-      await picker.getByRole('button',{name:'编辑',exact:true}).click();
+      await picker.getByRole('button',{name:'使用海洋蓝',exact:true}).hover();
+      await picker.getByRole('button',{name:'编辑海洋蓝',exact:true}).click();
     };
     await edit();
     const alpha = picker.getByRole('spinbutton',{name:'色标不透明度'});
@@ -311,9 +314,9 @@ test('共享色带选择器保留无关更新，切换宿主或替换正在编�
     });
     assert.equal(await alpha.inputValue(),'47.5');
     await picker.getByRole('button',{name:'保存',exact:true}).click();
-    assert.equal(await picker.getByRole('button',{name:'管理新名称'}).count(),1);
-    await picker.getByRole('button',{name:'管理海洋蓝'}).click();
-    await picker.getByRole('button',{name:'编辑',exact:true}).click();
+    assert.equal(await picker.getByRole('button',{name:'使用新名称',exact:true}).count(),1);
+    await picker.getByRole('button',{name:'使用海洋蓝',exact:true}).hover();
+    await picker.getByRole('button',{name:'编辑海洋蓝',exact:true}).click();
     await alpha.fill('62.5');
     await picker.evaluate(el => { el.config = {...el.config,scope:'另一实例'}; });
     assert.ok(await picker.getByRole('dialog').isHidden());
@@ -366,7 +369,6 @@ test('色带弹窗一起保存名称与有序色标，取消保留原值', async
     await position.fill('100');
     assert.ok(await action('保存').isDisabled());
     await position.fill('45');
-    await action('更多操作').click();
     await action('反转色带').click();
     assert.equal(await position.inputValue(), '55');
     await page.keyboard.press('Escape');
@@ -1272,8 +1274,10 @@ test('主题变量失效时保留色带和调色板草稿，更换颜色或恢�
       await dialog.getByRole('button', { name:'保存' }).click();
       assert.equal(await page.evaluate(() => window.saved), null);
       assert.ok(await dialog.isVisible());
-      await dialog.getByRole('button', { name:'更多操作' }).click();
-      assert.equal(await dialog.getByRole('button', { name:'更多操作' }).getAttribute('aria-expanded'), 'true');
+      if (!ramp) {
+        await dialog.getByRole('button', { name:'更多操作' }).click();
+        assert.equal(await dialog.getByRole('button', { name:'更多操作' }).getAttribute('aria-expanded'), 'true');
+      }
       assert.match(await dialog.getByRole('alert').innerText(), /颜色/);
       if (restoreVariable) {
         await page.evaluate(() => document.body.style.setProperty('--brand', '#2468ac'));
