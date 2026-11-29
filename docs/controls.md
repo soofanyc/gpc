@@ -1,5 +1,7 @@
 # 颜色与填充控件
 
+本文件说明 `src/color/` 下 17 个颜色与填充控件的字段与回调；目录分类与依赖边界见 [src/color/README.md](../src/color/README.md)，集中查看浅/深色样式与交互请打开 [集中展示与验收页](http://127.0.0.1:43230/examples/color-showcase.html)。跨类复用颜色与透明度轨道的描边控件 `gpc-stroke` 见 [组合配置 · 描边设置](composite-inputs.md#描边设置)。
+
 `gpc-fill` 的 `value` 只含当前对象的覆盖。例如 `{paint:{mode:'solid',solid:'#336699',gradient:previousGradient},opacity:37.5}` 会显示纯色，并在切回时恢复原渐变。缺少 `paint` 或 `opacity` 时取宿主给定的原值。宿主把预览叠加到最新的已应用设置。修改柱宽时，待应用的颜色仍可见。取消、应用、换对象或移除控件都会结束这项预览。线性渐变改方向时更新起止坐标，径向渐变编辑色标时保留圆心和半径。
 
 点快捷色即更新当前字段。拖动色板、色相或不透明度时实时预览，松手更新一次。手输色值或百分比，在回车或离开字段时更新。点 × 或外部保留已选颜色；按 Esc 撤回到打开时的颜色。点「原色」可恢复后继续试色。图表填充原本跟随画法默认色时，撤回后继续跟随，原有不透明度保持原值。在分档、色带或填充面板中，取色只改外层草稿，由外层的「应用」一次提交。独立字段由宿主决定保存时机。
@@ -26,23 +28,25 @@
 
 宿主已有 CSS 声明输入框时，给 `gpc-color` 传入 `swatchOnly: true`。字段内只显示取色按钮，`label` 提供按钮的读屏名称和弹窗标题，变更和撤回遵循同一套交互。
 
-| 元素 | 输入 | 用户操作与回调 |
-| --- | --- | --- |
-| `gpc-color` | `label, value, format`。`hex` 接受三位或六位 HEX，回传六位小写。`css` 接受 CSS 色值和当前宿主的主题变量 | 点色样取色，支持色相、饱和度、明度、快捷色和 CSS 不透明度。文本回车或失焦提交。完成选色触发 `onChange(value)`，拖动通过 `onPreview(value)` 预览，Esc 恢复打开时的值 |
-| `gpc-item-colors` | `items: [{id,label,color,overridden,source?}]`。`color` 是宿主算出的有效单色。可传 `selectedId, onSelect(id)` | 内部共用单色输入。修改调用 `onChange(id,color)`，还原调用 `onReset(id)`。同名项由各自 ID 区分 |
-| `gpc-color-list` | `label, scope, value: string[]`。按位置选色，允许重复。可添加、移动和删除颜色，列表保留至少一项 | 每项用 `gpc-color`。预览调用 `onPreview(colors)`，完成编辑调用 `onChange(colors)`。可用 `onRestore()` 恢复打开取色器时的继承状态 |
-| `gpc-fill-mode` | `value` 为 `solid` 或 `gradient` | 选择纯色或渐变调用 `onChange(mode)`。CSS 宿主维护几何参数，图表宿主维护 ECharts 渐变对象 |
-| `gpc-fill` | `label, scope, baseColor, baseOpacity, value`。可用 `groupLabel` 区分正值、负值等填充组及其不透明度控件。`scope` 标识编辑对象。原色可以是单色或带 `colorStops` 的线性、径向渐变，原不透明度以百分数传入 | 展开色样后改色标或切换填充方式。拖动可预览，应用调用 `onChange(value)`，取消调用无参数的 `onPreview()`。颜色和整体不透明度可分别还原 |
-| `gpc-opacity` | `value` 为 0–100，0 完全透明 | 拖动滑块预览，释放或确认数字后调用 `onChange(percent)`。宿主决定是改变色值的 alpha，还是把百分比换算为面积的 `opacity` |
-| `gpc-gradient-stops` | `value: [{offset,color}]`，至少两项。位置按 0–1 传入，界面用百分数。`colorContext` 可传原页面元素来读取 CSS 颜色，`displayColor` 可提供已解析色样 | 点选、拖动、增删，Esc 取消拖动预览。方向键每次移动 1%，Shift 加方向键移动 10%。返回按位置排序的新数组，色标复用单色和不透明度控件 |
-| `gpc-color-ramp-picker` | 色带列表 `palettes`、已选色带 `value` | 点选返回色带副本，管理操作返回更新后的列表。[接口与示例](#色带选择器) |
-| `gpc-color-ramp-editor` | 色标数组 `value`，可选名称 `name` | 在同一弹窗编辑名称和色标，一次保存。[接口与示例](#色带编辑器) |
-| `gpc-color-palette-editor` | 有序颜色数组 `value`，可选名称 `name` | 点选改色、调不透明度、增删和换序。保存时返回整条调色板。[接口与示例](#分类调色板编辑器) |
-| `gpc-color-palette-picker` | 已选调色板 `value`，可选列表 `palettes` | 从多套配色中点选一套，立即返回 `{id, label, colors}`。管理库使用分类调色板编辑器。[接口与示例](#调色板选择器) |
-| `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
-| `gpc-scale-strip` | `colors` 按低值到高值排列。连续色带的 `positions` 是每枚色标的百分比，`interpolation: 'srgb'` 可指定按 sRGB 插值。分档传 `mode:'bands'`，`positions` 是各内部分界的百分比。省略位置时等距显示 | 只读色样，可给单独使用的色样传 `label` |
-| `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立取色，向外层草稿提交该档颜色。宿主给出区间和计数，可在 `boundary-0` 等具名插槽放分界输入。传 `actions:true` 后，可在 `actions-0` 等插槽放拆分、合并按钮。行号从 0 起，`target` 改变会关闭旧行取色器 |
-| `gpc-fill-layers` | `value: [{id,label,preview,visible,...}]`，第一层在最上方。传 `selectedId` 和可添加的 `kinds: [{id,label}]` | 点行调用 `onSelect(id)`，添加调用 `onAdd(kind)`。拖动手柄、上移、下移、显隐或移除调用 `onChange(layers)`。拖动排序后选中刚移动的层。图层附带的宿主字段随原项保留 |
+| 分类 | 元素 | 输入 | 用户操作与回调 |
+| --- | --- | --- | --- |
+| 基础 | `gpc-color` | `label, value, format`。`hex` 接受三位或六位 HEX，回传六位小写。`css` 接受 CSS 色值和当前宿主的主题变量 | 点色样取色，支持色相、饱和度、明度、快捷色和 CSS 不透明度。文本回车或失焦提交。完成选色触发 `onChange(value)`，拖动通过 `onPreview(value)` 预览，Esc 恢复打开时的值 |
+| 基础 | `gpc-opacity` | `value` 为 0–100（0 完全透明）。可选 `hideLabel: true` 与 `color` 渲染无标签棋盘格彩色轨道 | 拖动滑块预览，释放或确认数字后调用 `onChange(percent)`。宿主决定改色值 alpha 或换算为独立 `opacity` |
+| 基础 | `gpc-fill-mode` | `value` 为 `solid` 或 `gradient` | 选择纯色或渐变调用 `onChange(mode)`。CSS 宿主维护几何参数，图表宿主维护 ECharts 渐变对象 |
+| 基础 | `gpc-item-colors` | `items: [{id,label,color,overridden,source?}]`。`color` 是宿主算出的有效单色。可传 `selectedId, onSelect(id)` | 列表与底栏单色编辑条合为一张卡片；默认项显示色值、覆盖项显示 `已改` 徽标与还原按钮、宿主来源显示描边标签。修改调用 `onChange(id,color)`，还原调用 `onReset(id)` |
+| 基础 | `gpc-color-list` | `label, scope, value: string[]`。按位置选色，允许重复。可添加、移动和删除颜色，列表保留至少一项 | 每项用 `gpc-color`。预览调用 `onPreview(colors)`，完成编辑调用 `onChange(colors)`。可用 `onRestore()` 恢复打开取色器时的继承状态 |
+| 基础 | `gpc-scale-strip` | `colors` 按低值到高值排列。连续色带的 `positions` 是每枚色标的百分比，`interpolation: 'srgb'` 可指定按 sRGB 插值。分档传 `mode:'bands'`，`positions` 是各内部分界的百分比。省略位置时等距显示 | 只读色样，可给单独使用的色样传 `label` |
+| 填充 | `gpc-fill` | `label, scope, baseColor, baseOpacity, value`。可用 `groupLabel` 区分填充组，`scope` 标识编辑对象。原色支持单色或线性/径向渐变，原不透明度以百分数传入 | 展开色样后改色标或切换填充方式。拖动可预览，应用调用 `onChange(value)`，取消调用无参数的 `onPreview()`。颜色和整体不透明度可分别还原 |
+| 填充 | `gpc-fill-geometry` | `type`（`linear`/`radial`）、`angle`、`radial`（`{unit, center, radii}`）、`preview`、`direction` | 线性模式支持在预览区拖动方向柄或输入角度；径向模式编辑圆心与半径。拖动触发 `onPreviewAngle(angle)`，确认触发 `onChange(field, value)`，取消触发 `onCancel()` |
+| 填充 | `gpc-gradient-stops` | `value: [{offset,color}]`，至少两项。位置按 0–1 传入，界面用百分数。`colorContext` 可传原页面元素来读取 CSS 颜色，`displayColor` 可提供已解析色样 | 点选、拖动、增删，Esc 取消拖动预览。方向键每次移动 1%，Shift 加方向键移动 10%。返回按位置排序的新数组，色标复用单色与无标签透明轨道 |
+| 填充 | `gpc-fill-layers` | `value: [{id,label,preview,visible,...}]`，第一层在最上方。传 `selectedId` 和可添加的 `kinds: [{id,label}]` | 点行调用 `onSelect(id)`，添加调用 `onAdd(kind)`。拖动手柄、上移、下移、显隐或移除调用 `onChange(layers)`。拖动排序后选中刚移动的层。图层附带的宿主字段随原项保留 |
+| 调色板 | `gpc-color-palette-picker` | 已选调色板 `value`，可选列表 `palettes` | 从多套配色中点选一套，立即返回 `{id, label, colors}`。管理库使用分类调色板编辑器，支持撤销删除。[接口与示例](#调色板选择器) |
+| 调色板 | `gpc-color-palette-editor` | 有序颜色数组 `value`，可选名称 `name` | 点选改色、调不透明度、增删和换序。保存时返回整条调色板。[接口与示例](#分类调色板编辑器) |
+| 色带与色阶 | `gpc-color-ramp-picker` | 色带列表 `palettes`、已选色带 `value` | 点选返回色带副本，行内复制/编辑/删除与撤销删除返回更新后的列表。[接口与示例](#色带选择器) |
+| 色带与色阶 | `gpc-color-ramp-editor` | 色标数组 `value`，可选名称 `name` | 统一尺标卡片编辑名称、端点/中间色标与透明度，一次保存。[接口与示例](#色带编辑器) |
+| 色带与色阶 | `gpc-color-scale` | `value: {min,max,show,colors}`。传 `presets` 开放色组选择，省略时展示宿主原色带 | 修改调用 `onChange(next,field)`，`field` 为 `min`、`max`、`show` 或 `colors`。需要 `min < max` |
+| 色带与色阶 | `gpc-scale-ramp` | `label, value, presets, onChange`，可选 `onReset`、`mode:'bands'`、`positions`、`compact` | 从预置色带中快速单选，点选调用 `onChange(colors, id)` |
+| 色带与色阶 | `gpc-scale-bands` | `label` 为表名。`rows` 每项含区间文字 `range`、`gpc-color` 的 `color` 配置。传 `countLabel` 和各行的 `count` 显示命中数 | 每行独立取色，向外层草稿提交该档颜色。可在 `boundary-0` / `actions-0` 等具名插槽放分界输入与拆分合并按钮 |
 
 给 `gpc-fill-layers` 加 `compact` 属性时，每行显示六点手柄、名称、显隐和删除图标。可传 `detail` 显示类型，传 `shape`（`circle`、`diamond`、`rect`、`pin`）显示色块形状。拖动或聚焦手柄后按 ↑、↓ 可排序，当前选区保留。行内删除通过 `onChange` 返回剩余图层，宿主按 ID 处理数据绑定和撤销。
 
@@ -68,7 +72,7 @@ ECharts 填充可保留一枚色标。打开后可编辑颜色、位置和不透
 
 ## 色带选择器
 
-`gpc-color-ramp-picker` 用一个列表展示宿主传入的全部色带。点一行即可选用。点「新建色带」直接打开编辑器，可沿用默认名称或改名，调好色标后点「创建」加入列表。取消会丢弃草稿。现有条目从「⋯ → 编辑」修改名称和色标，同一菜单可复制或删除。[操作实例](http://127.0.0.1:43230/examples/index.html#ramp-picker) · [列表截图](../docs-design/color-ramp-picker.png)
+`gpc-color-ramp-picker` 用一个列表展示宿主传入的全部色带。点一行即可选用。点「新建色带」直接打开编辑器，可沿用默认名称或改名，调好色标后点「创建」加入列表。取消会丢弃草稿。悬停或聚焦条目时，行尾直接显示复制、编辑和删除图标；删除条目后弹出撤销条可立即恢复。[集中展示](http://127.0.0.1:43230/examples/color-showcase.html#ramp) · [单控实例](http://127.0.0.1:43230/examples/index.html#ramp-picker) · [列表截图](../docs-design/color-ramp-picker.png)
 
 宿主传入 `palettes` 和 `value`。`palettes` 保持列表顺序，每条色带含唯一的字符串 `id`、名称 `label` 和按位置递增的 `stops`。色标沿用色带编辑器的格式。`value` 是上次选用的完整色带，初始可以为 `null`。列表为空时仍可新建。
 

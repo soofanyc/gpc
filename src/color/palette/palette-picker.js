@@ -1,13 +1,13 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { register } from '../shared.js';
-import { ColorLibraryPicker } from './library-picker.js';
+import { register } from '../../shared.js';
+import { ColorLibraryPicker } from '../shared/library-picker.js';
 import { categoricalPresets, sameColors } from './categorical-palettes.js';
-import { icon } from './palette-icons.js';
+import { icon } from '../shared/icons.js';
 import { palettePickerStyles } from './palette-picker-styles.js';
 import './palette-editor.js';
-import './scale-strip.js';
+import '../basic/scale-strip.js';
 
 /**
  * Edit an ordered palette or choose a detached preset with onChange(preset).

@@ -1,6 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
-import { PanelControl, chip, moveItem, register } from '../shared.js';
+import { PanelControl, chip, moveItem, register } from '../../shared.js';
 import './color-input.js';
 
 /** Edit an ordered array of colors. Index is significant, including for duplicate colors. */

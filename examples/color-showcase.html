@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>颜色与填充控件 · 集中展示与验收</title>
+    <link rel="stylesheet" href="/examples/color-showcase.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-title">
+        <span class="brand" aria-hidden="true">◉</span>
+        <div>
+          <small>@glacier/config-panel-controls · 颜色系列</small>
+          <h1>颜色与填充 · 集中展示与验收</h1>
+        </div>
+        <span class="count-pill" id="control-count">18 个控件 · 5 组</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="theme-group" role="group" aria-label="页面主题">
+          <button type="button" data-theme-opt="auto" aria-pressed="true">自动</button>
+          <button type="button" data-theme-opt="light" aria-pressed="false">浅色</button>
+          <button type="button" data-theme-opt="dark" aria-pressed="false">深色</button>
+        </div>
+        <button type="button" class="tool-btn" id="toggle-disabled" aria-pressed="false">禁用态</button>
+        <button type="button" class="tool-btn" id="reset-all">全部重置</button>
+        <a class="nav-link" href="/examples/index.html">单控场景实例 →</a>
+      </div>
+    </header>
+
+    <nav class="subnav" aria-label="组件分组导航">
+      <a href="#basic">基础颜色 <span>6</span></a>
+      <a href="#fill">填充与图层 <span>4</span></a>
+      <a href="#palette">分类调色板 <span>2</span></a>
+      <a href="#ramp">色带与色阶 <span>5</span></a>
+      <a href="#stroke">关联描边 <span>1</span></a>
+    </nav>
+
+    <main class="canvas">
+      <section class="group" id="basic" aria-labelledby="h-basic">
+        <div class="group-head">
+          <div>
+            <h2 id="h-basic">基础颜色</h2>
+            <p><code>src/color/basic/</code> · 单色、透明度、填充方式、按项配色、有序色表与只读色样条</p>
+          </div>
+        </div>
+        <div class="grid" id="grid-basic"></div>
+      </section>
+
+      <section class="group" id="fill" aria-labelledby="h-fill">
+        <div class="group-head">
+          <div>
+            <h2 id="h-fill">填充与图层</h2>
+            <p><code>src/color/fill/</code> · 组合填充卡片、渐变几何、多色标与多图层排序</p>
+          </div>
+        </div>
+        <div class="grid" id="grid-fill"></div>
+      </section>
+
+      <section class="group" id="palette" aria-labelledby="h-palette">
+        <div class="group-head">
+          <div>
+            <h2 id="h-palette">分类调色板</h2>
+            <p><code>src/color/palette/</code> · 分类调色板选择、单色微调、预设库管理与独立编辑弹窗</p>
+          </div>
+        </div>
+        <div class="grid" id="grid-palette"></div>
+      </section>
+
+      <section class="group" id="ramp" aria-labelledby="h-ramp">
+        <div class="group-head">
+          <div>
+            <h2 id="h-ramp">色带与色阶</h2>
+            <p><code>src/color/ramp/</code> · 连续色带库、色带编辑器、连续色阶、预置单选与分档明细表</p>
+          </div>
+        </div>
+        <div class="grid" id="grid-ramp"></div>
+      </section>
+
+      <section class="group" id="stroke" aria-labelledby="h-stroke">
+        <div class="group-head">
+          <div>
+            <h2 id="h-stroke">关联描边</h2>
+            <p><code>src/composite/stroke.js</code> · 复用基础单色与透明度轨道的描边组合控件</p>
+          </div>
+        </div>
+        <div class="grid" id="grid-stroke"></div>
+      </section>
+    </main>
+
+    <script type="module" src="/examples/color-showcase.js"></script>
+  </body>
+</html>

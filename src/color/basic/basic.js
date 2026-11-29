@@ -1,6 +1,6 @@
 import { html, css, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { PanelControl, register } from '../shared.js';
+import { PanelControl, register } from '../../shared.js';
 
 /** Controlled solid/gradient selection. The host translates the choice to its paint format. */
 class FillMode extends PanelControl {

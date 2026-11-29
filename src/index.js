@@ -10,19 +10,10 @@ import './inputs/search.js';
 import './inputs/multiline.js';
 import './inputs/choice.js';
 import './inspector/index.js';
-import './color/color-input.js';
-import './color/basic.js';
-import './color/item-colors.js';
-import './color/color-list.js';
-import './color/palette-editor.js';
-import './color/palette-picker.js';
-import './color/gradient-stops.js';
-import './color/ramp-editor.js';
-import './color/ramp-picker.js';
-export { fillPreview } from './color/fill.js';
-import './color/scale.js';
-import './color/scale-bands.js';
-import './color/layers.js';
-export { continuousPresets } from './color/presets.js';
-export { categoricalPresets } from './color/categorical-palettes.js';
-export { readColor, withAlpha } from './color/value.js';
+export {
+  fillPreview,
+  continuousPresets,
+  categoricalPresets,
+  readColor,
+  withAlpha
+} from './color/index.js';

@@ -1,7 +1,7 @@
 import { css, html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { PanelControl, register } from '../shared.js';
-import './scale-strip.js';
+import { PanelControl, register } from '../../shared.js';
+import '../basic/scale-strip.js';
 
 /** Choose colors for either a continuous or a banded scale without changing the host's breaks. */
 class ScaleRamp extends PanelControl {

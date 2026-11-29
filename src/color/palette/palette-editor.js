@@ -2,16 +2,16 @@ import { html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { PanelControl, moveItem, register, releasePreview } from '../shared.js';
-import { colorEditorShell } from './editor-shell-styles.js';
+import { PanelControl, moveItem, register, releasePreview } from '../../shared.js';
+import { colorEditorShell } from '../shared/editor-shell-styles.js';
 import { sameColors } from './categorical-palettes.js';
 import { paletteEditorStyles } from './palette-editor-styles.js';
 import { fitPaletteSheet, fitPaletteSlots } from './palette-sheet.js';
-import { icon } from './palette-icons.js';
-import { readColor } from './value.js';
-import './color-input.js';
-import './scale-strip.js';
-import '../inputs/number.js';
+import { icon } from '../shared/icons.js';
+import { readColor } from '../shared/value.js';
+import '../basic/color-input.js';
+import '../basic/scale-strip.js';
+import '../../inputs/number.js';
 
 const makeItems = colors => colors.map(color => ({color}));
 

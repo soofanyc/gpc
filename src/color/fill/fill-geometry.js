@@ -1,6 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { PanelControl, register } from '../shared.js';
+import { PanelControl, register } from '../../shared.js';
 
 const round = value => Number(value.toFixed(10));
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));

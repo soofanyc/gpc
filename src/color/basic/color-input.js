@@ -1,9 +1,9 @@
 import { html, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
-import { PanelControl, chip, register } from '../shared.js';
-import { readColor, withAlpha, fromHsv, hsv } from './value.js';
+import { PanelControl, chip, register } from '../../shared.js';
+import { readColor, withAlpha, fromHsv, hsv } from '../shared/value.js';
 import { colorInputStyles } from './color-input-styles.js';
-import { icon } from './palette-icons.js';
+import { icon } from '../shared/icons.js';
 
 const presets = ['#35877e', '#6783bb', '#aa77a4', '#ad690e', '#ae7064'];
 const recent = new WeakMap();

@@ -23,7 +23,7 @@ stroke.config = {
 };
 ```
 
-需要行内百分比时，另传 `opacity` 的 `gpc-opacity` 配置。`color.disabled` 和 `opacity.disabled` 分别控制颜色和透明度。宿主把透明度写回该颜色。CSS 宿主通过 `width.edges` 提供一边或四边的文本输入配置，保留原单位和表达式。`line.options` 可以增加双线等 CSS 线型。源码定位、属性详情和原始 CSS 输入通过插槽接入。
+需要行内百分比时，另传 `opacity` 的 `gpc-opacity` 配置。控件会自动把透明度合成到颜色色块的 `previewFill` 上，并以等高描边胶囊显示百分比；点开胶囊展开无标签棋盘格透明轨道。`color.disabled` 和 `opacity.disabled` 分别控制颜色和透明度。宿主把透明度写回该颜色。CSS 宿主通过 `width.edges` 提供一边或四边的文本输入配置，保留原单位和表达式。`line.options` 可以增加双线等 CSS 线型。源码定位、属性详情和原始 CSS 输入通过插槽接入。[描边验收示例](http://127.0.0.1:43230/examples/color-showcase.html#stroke)
 
 ## 四周留白
 

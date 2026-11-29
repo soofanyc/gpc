@@ -2,13 +2,13 @@ import { html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { PanelControl, register, releasePreview } from '../shared.js';
-import { readColor, withAlpha } from './value.js';
-import { copyStops, sameStops, interpolatedColor, ordered, pointerOffset } from './stops.js';
-import { icon } from './palette-icons.js';
+import { PanelControl, register, releasePreview } from '../../shared.js';
+import { readColor, withAlpha } from '../shared/value.js';
+import { copyStops, sameStops, interpolatedColor, ordered, pointerOffset } from '../shared/stops.js';
+import { icon } from '../shared/icons.js';
 import { rampEditorStyles } from './ramp-editor-styles.js';
-import './color-input.js';
-import { rampStrip } from './scale-strip.js';
+import '../basic/color-input.js';
+import { rampStrip } from '../basic/scale-strip.js';
 
 const percent = offset => Number((offset * 100).toPrecision(15));
 const validOffsets = stops => Array.isArray(stops) && stops.length >= 2 &&

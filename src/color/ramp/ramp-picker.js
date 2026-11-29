@@ -1,8 +1,8 @@
 import { html } from 'lit';
-import { register } from '../shared.js';
-import { ColorLibraryPicker } from './library-picker.js';
-import { rampStrip } from './scale-strip.js';
-import { copyStops, sameStops } from './stops.js';
+import { register } from '../../shared.js';
+import { ColorLibraryPicker } from '../shared/library-picker.js';
+import { rampStrip } from '../basic/scale-strip.js';
+import { copyStops, sameStops } from '../shared/stops.js';
 import './ramp-editor.js';
 
 /** Select or manage named continuous ramps. A selection contains its own copy of the stops. */

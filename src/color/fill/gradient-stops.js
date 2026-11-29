@@ -1,12 +1,12 @@
 import { html, css, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
-import { PanelControl, register } from '../shared.js';
-import { readColor, withAlpha } from './value.js';
-import { interpolatedColor, ordered, pointerOffset, visibleColor } from './stops.js';
-import { icon } from './palette-icons.js';
-import './basic.js';
-import './color-input.js';
+import { PanelControl, register } from '../../shared.js';
+import { readColor, withAlpha } from '../shared/value.js';
+import { interpolatedColor, ordered, pointerOffset, visibleColor } from '../shared/stops.js';
+import { icon } from '../shared/icons.js';
+import '../basic/basic.js';
+import '../basic/color-input.js';
 
 const band = (stops) => stops.length === 1 ? visibleColor(stops[0]) :
   'linear-gradient(to right,' +

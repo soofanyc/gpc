@@ -1,6 +1,6 @@
 import { css, html, nothing, svg } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { PanelControl, chip, register, moveItem } from '../shared.js';
+import { PanelControl, chip, register, moveItem } from '../../shared.js';
 
 // Compare with row centres so the gaps between rows are valid drop targets too.
 function insertionIndex(list, event, from) {

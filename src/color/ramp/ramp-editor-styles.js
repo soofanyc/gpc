@@ -1,5 +1,5 @@
 import { css } from 'lit';
-import { colorEditorShell } from './editor-shell-styles.js';
+import { colorEditorShell } from '../shared/editor-shell-styles.js';
 
 export const rampEditorStyles = [colorEditorShell, css`
   dialog { width: min(392px, calc(100% - 24px)); border-radius: 12px; }

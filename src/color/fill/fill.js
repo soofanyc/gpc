@@ -1,9 +1,9 @@
 import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
-import { PanelControl, chip, register, releasePreview } from '../shared.js';
-import { readColor, withAlpha } from './value.js';
-import { icon } from './palette-icons.js';
-import './basic.js';
+import { PanelControl, chip, register, releasePreview } from '../../shared.js';
+import { readColor, withAlpha } from '../shared/value.js';
+import { icon } from '../shared/icons.js';
+import '../basic/basic.js';
 import './gradient-stops.js';
 import { chartGeometry, changeChartGeometry } from './fill-geometry.js';
 

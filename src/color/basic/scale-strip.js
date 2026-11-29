@@ -1,6 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { PanelControl, register } from '../shared.js';
+import { PanelControl, register } from '../../shared.js';
 
 /** Render stop positions and alpha identically in the editor and the picker. */
 export function rampStrip(stops, preview) {

@@ -1,6 +1,6 @@
 import { html, css, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
-import { PanelControl, chip, register } from '../shared.js';
+import { PanelControl, chip, register } from '../../shared.js';
 import './color-input.js';
 
 /** List of stable host IDs and their effective colors. Item-level changes and resets are keyed by ID. */

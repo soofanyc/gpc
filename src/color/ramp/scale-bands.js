@@ -1,7 +1,7 @@
 import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
-import { PanelControl, register } from '../shared.js';
-import './color-input.js';
+import { PanelControl, register } from '../../shared.js';
+import '../basic/color-input.js';
 
 /** Display a host's band ranges and counts. Each row edits its own color through gpc-color. */
 class ScaleBands extends PanelControl {

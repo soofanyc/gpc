@@ -1,10 +1,10 @@
 import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { PanelControl, register } from '../shared.js';
-import { readColor, withAlpha } from '../color/value.js';
+import { readColor, withAlpha } from '../color/shared/value.js';
 import './typed.js';
-import '../color/color-input.js';
-import '../color/basic.js';
+import '../color/basic/color-input.js';
+import '../color/basic/basic.js';
 
 export const strokeLineTypes = [
   {value: 'solid', label: '实线'}, {value: 'dashed', label: '虚线'}, {value: 'dotted', label: '点线'}

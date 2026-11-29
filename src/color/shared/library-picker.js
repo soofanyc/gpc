@@ -1,8 +1,8 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import { PanelControl } from '../shared.js';
+import { PanelControl } from '../../shared.js';
 import { libraryPickerStyles } from './library-picker-styles.js';
-import { icon } from './palette-icons.js';
+import { icon } from './icons.js';
 
 const newId = prefix => prefix + '-' + Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('-');
 /** Shared list, independent applied snapshot and editing session for color palettes and ramps. */
