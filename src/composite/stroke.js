@@ -1,6 +1,7 @@
 import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 import { PanelControl, register } from '../shared.js';
+import { readColor, withAlpha } from '../color/value.js';
 import './typed.js';
 import '../color/color-input.js';
 import '../color/basic.js';
@@ -14,9 +15,9 @@ class Stroke extends PanelControl {
   static properties = { alphaOpen: { state: true } };
   static styles = [PanelControl.styles, css`
     .group { display:grid; gap:8px; }
-    .property { display:grid; grid-template-columns:minmax(54px, 0.36fr) minmax(0, 1fr); align-items:center; gap:4px 8px; }
-    .label, .value, .edge { display:flex; align-items:center; gap:4px; min-width:0; }
-    .label { color:var(--pc-muted); }
+    .property { display:grid; grid-template-columns:minmax(54px, 0.36fr) minmax(0, 1fr); align-items:center; gap:6px 8px; }
+    .label, .value, .edge { display:flex; align-items:center; gap:5px; min-width:0; }
+    .label { color:var(--pc-muted); font-size:12px; }
     .value > gpc-color:not([data-swatch]), .edge > gpc-typed-value { flex:1; }
     .edges { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; grid-column:1/-1; }
     .edges input { width:100%; min-width:0; }
@@ -28,7 +29,14 @@ class Stroke extends PanelControl {
     .width .tools { grid-column:3; grid-row:1; }
     .width > .edges.single { grid-column:2; grid-row:1; }
     .extra, .opacity { grid-column:1/-1; min-width:0; }
-    .alpha { padding:2px; font-size:0.88em; white-space:nowrap; color:var(--pc-muted); border:0; background:transparent; }
+    .alpha {
+      flex:none; min-width:48px; min-height:30px; padding:0 8px;
+      border:1px solid var(--pc-line); border-radius:6px; background:var(--pc-soft);
+      font:12px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-variant-numeric:tabular-nums; white-space:nowrap; color:inherit;
+    }
+    .alpha:hover:enabled { border-color:color-mix(in srgb, var(--pc-line) 75%, currentColor 25%); background:var(--pc-tint); }
+    .alpha[aria-expanded='true'] { border-color:var(--pc-accent); background:var(--pc-tint); color:var(--pc-accent); }
     ::slotted([slot=color-value]) { flex:1; min-width:0; width:0; }
   `];
   configChanged(old, next) {
@@ -70,19 +78,27 @@ class Stroke extends PanelControl {
     const { width, line, color, opacity, target } = this.config;
     if (!width || !line || !color) return nothing;
     const label = color.label || '颜色';
+    const parsed = opacity ? readColor(color.value, 'css', this) : null;
+    const previewFill = color.previewFill || (parsed && opacity?.value != null ? withAlpha(parsed, opacity.value) : undefined);
+    const opacityConfig = opacity ? {
+      ...opacity,
+      hideLabel: true,
+      color: opacity.color || parsed?.hex
+    } : null;
     return keyed(target, html`<div class="group">
       ${this.width(width)}
       <div class="property">${this.label('line','线型',line)}
         <gpc-select id="line" compact .config=${{label:'线型', options:strokeLineTypes, lineSample:true, ...line}}></gpc-select>
         <slot class="extra" name="line-note"></slot></div>
       <div class="property">${this.label('color','颜色',color)}<div class="value">
-        <gpc-color id="color" compact ?data-swatch=${color.swatchOnly} .config=${{label, format:'css', hideOpacity:Boolean(opacity), ...color}}></gpc-color>
+        <gpc-color id="color" compact ?data-swatch=${color.swatchOnly}
+          .config=${{label, format:'css', hideOpacity:Boolean(opacity), previewFill, ...color}}></gpc-color>
         <slot name="color-value"></slot>
-        ${opacity ? html`<button class="alpha" type="button" aria-expanded=${Boolean(this.alphaOpen)}
+        ${opacity ? html`<button class="alpha" type="button" title="调节透明度" aria-expanded=${Boolean(this.alphaOpen)}
           ?disabled=${opacity.disabled}
           aria-label=${(opacity.ariaLabel || label + '透明度') + ' ' + (opacity.value == null ? '混合值' : opacity.value + '%')}
           @click=${() => { this.alphaOpen = !this.alphaOpen; }}>${opacity.value == null ? '—' : opacity.value + '%'}</button>` : nothing}
-      </div>${opacity && this.alphaOpen ? html`<gpc-opacity class="opacity" compact .config=${opacity}></gpc-opacity>` : nothing}
+      </div>${opacityConfig && this.alphaOpen ? html`<gpc-opacity class="opacity" .config=${opacityConfig}></gpc-opacity>` : nothing}
         <slot class="extra" name="color-note"></slot></div>
     </div>`);
   }

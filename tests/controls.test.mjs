@@ -1199,7 +1199,7 @@ test('选择控件被拒绝时回弹，禁用态全链路生效，动态插槽�
 
     assert.equal(await page.locator('#dis-fill').getByRole('button', { name: '编辑填充' }).isDisabled(), true);
     assert.equal(await page.locator('#dis-fill-fields').getByRole('button', { name: /纯色不透明度/ }).isDisabled(), true);
-    assert.equal(await page.locator('#dis-items').getByRole('button', { name: '项A 图表原色' }).isDisabled(), true);
+    assert.equal(await page.locator('#dis-items').getByRole('button', { name: /^项A / }).isDisabled(), true);
     assert.equal(await page.locator('#dis-items').getByRole('button', { name: '项A取色' }).isDisabled(), true);
     assert.equal(await page.locator('#dis-list').getByRole('button', { name: '添加颜色' }).isDisabled(), true);
     assert.equal(await page.locator('#dis-scale').getByRole('spinbutton', { name: '最小值' }).isDisabled(), true);
