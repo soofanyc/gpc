@@ -1,8 +1,8 @@
 import { css, html, nothing } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
-import { live } from 'lit/directives/live.js';
 import { PanelControl, chip, register, releasePreview } from '../shared.js';
 import { readColor, withAlpha } from './value.js';
+import { icon } from './palette-icons.js';
 import './basic.js';
 import './gradient-stops.js';
 import { chartGeometry, changeChartGeometry } from './fill-geometry.js';
@@ -41,28 +41,155 @@ export function fillPreview(color) {
 class Fill extends PanelControl {
   static styles = [PanelControl.styles, css`
     :host { grid-column: 1 / -1; }
-    .editor { padding: 9px; background: var(--pc-soft); border: 1px solid var(--pc-line); border-radius: 7px; }
-    .opener { display: flex; align-items: center; gap: 7px; flex: 1; text-align: start; border: 0; background: transparent; padding: 3px 0; }
-    .opener .chip { width: 33px; height: 16px; }
-    .opener.compact { padding:7px 8px 7px 12px; border:1px solid var(--pc-line); border-radius:6px; }
-    .opener.compact strong { margin-inline-end:auto; font-weight:normal; }
-    .opener.compact small { color:var(--pc-muted); }
-    .modes > :first-child { flex: 1; }
-    .modes select { max-width: 45%; }
-    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .compare button { display: grid; gap: 3px; text-align: start; font-size: .9em; }
-    .strip { height: 9px; border-radius: 3px; overflow: hidden; }
-    .strip i { display: block; height: 100%; }
-    .actions { justify-content: end; }
-    .solid-row { display:flex; align-items:center; gap:6px; }
-    .solid-row gpc-color { flex:1; }
-    .solid-row:has(slot[name=value]) gpc-color { flex:none; }
-    ::slotted([slot=value]) { flex:1; min-width:0; }
-    .alpha-disclosure { padding:4px 6px; font-variant-numeric:tabular-nums; }
+    .fill-card {
+      border: 1px solid var(--pc-line);
+      border-radius: 10px;
+      background: var(--pc-bg);
+      overflow: hidden;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .opener {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+      text-align: start;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      padding: 8px 10px;
+    }
+    .opener:hover:enabled { background: color-mix(in srgb, var(--pc-soft) 65%, transparent); }
+    .opener strong { font-size: 13px; font-weight: 600; }
+    .opener.compact strong { margin-inline-end: auto; font-weight: 600; }
+    .opener .chip {
+      width: 32px;
+      height: 18px;
+      border: 0;
+      border-radius: 4px;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+    }
+    .opener .mode-tag { color: var(--pc-muted); font-size: 12px; white-space: nowrap; }
+    .opener .chev {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      stroke: var(--pc-muted);
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 140ms ease;
+    }
+    .opener[aria-expanded='true'] .chev { transform: rotate(180deg); }
+    .opener:not(.compact) .chev { margin-inline-start: auto; }
+    .header-row > .subtle { flex: none; margin-inline-end: 6px; font-size: 12px; }
 
-    .apply { background: var(--pc-accent); color: var(--pc-bg); }
-    .level { border-top: 1px solid var(--pc-line); padding-top: 7px; }
-    .muted { color: var(--pc-muted); font-size: .88em; }
+    .editor {
+      display: grid;
+      gap: 9px;
+      padding: 10px;
+      border-top: 1px solid var(--pc-line);
+      background: var(--pc-bg);
+    }
+    .solid-row { display: flex; align-items: center; gap: 6px; }
+    .solid-row gpc-color { flex: 1; }
+    .solid-row:has(slot[name=value]) gpc-color { flex: none; }
+    ::slotted([slot=value]) { flex: 1; min-width: 0; }
+    .alpha-disclosure { padding: 4px 6px; font-variant-numeric: tabular-nums; }
+
+    .level {
+      display: grid;
+      gap: 6px;
+      padding: 8px 10px;
+      border-top: 1px solid var(--pc-line);
+      background: var(--pc-bg);
+    }
+    .level .heading { font-size: 12px; color: var(--pc-muted); }
+    .level .heading strong { font-weight: 500; }
+    .level .heading > span { display: inline-flex; align-items: center; gap: 6px; }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-top: 1px solid var(--pc-line);
+      background: var(--pc-soft);
+    }
+    .compare-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .split-compare {
+      flex: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 44px;
+      height: 24px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--pc-line);
+    }
+    .split-compare button {
+      position: relative;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .split-compare button i {
+      position: absolute;
+      inset: 0;
+      display: block;
+    }
+    .split-compare button[aria-pressed='true']::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 0 2px var(--pc-accent);
+      pointer-events: none;
+    }
+    .status-note {
+      color: var(--pc-muted);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-inline-start: auto;
+      flex: none;
+    }
+    .actions button {
+      min-height: 26px;
+      padding: 3px 10px;
+      font-size: 12px;
+    }
+    .actions .apply,
+    .actions .apply:hover:enabled {
+      border-color: var(--pc-accent);
+      background: var(--pc-accent);
+      color: var(--pc-bg);
+      font-weight: 500;
+    }
+    .muted { color: var(--pc-muted); font-size: 11px; }
+    @media (pointer: coarse) {
+      .actions button { min-height: 38px; padding: 6px 12px; }
+      .split-compare { width: 52px; height: 32px; }
+    }
   `];
   draft = null;
   expanded = false;
@@ -176,11 +303,25 @@ class Fill extends PanelControl {
     this.showPreview(original ? {} : this.state);
     this.requestUpdate();
   }
-  comparison(color, opacity, original) {
-    return html`<button type="button" aria-pressed=${this.comparing === original} @click=${() => this.compare(original)}>
-      ${original ? '画法原值' : '当前填充'}
-      <span class="strip checker"><i style=${'background:' + fillPreview(color) + ';opacity:' + opacity/100}></i></span>
+  comparisonButton(color, opacity, original) {
+    return html`<button type="button" aria-label=${original ? '画法原值' : '当前填充'}
+      title=${original ? '点击预览画法原值' : '点击切回当前填充'}
+      aria-pressed=${this.comparing === original} @click=${() => this.compare(original)}>
+      <i style=${'background:' + fillPreview(color) + ';opacity:' + opacity/100}></i>
     </button>`;
+  }
+  directionConfig(g, owner) {
+    if (g.type !== 'linear' || g.global) return undefined;
+    const selected = Object.keys(directions).find(k => coords.every((p,i) => (g[p] ?? linearDefaults[p]) === directions[k][i+1]));
+    return {
+      value: selected ?? '',
+      options: Object.entries(directions).map(([key, [label]]) => [key, label]),
+      onChange: key => {
+        if (!directions[key]) return;
+        const [, x, y, x2, y2] = directions[key];
+        this.changeColor({...g, x, y, x2, y2}, false, owner);
+      }
+    };
   }
   chartFields(color) {
     const openingPaint = this.state.paint;
@@ -195,6 +336,7 @@ class Fill extends PanelControl {
     if (typeof color !== 'string') {
       const change = (field,value,preview = false) => this.changeColor(changeChartGeometry(color,field,value),preview,owner);
       return {type:color.type,preview:fillPreview(color),disabled,...chartGeometry(color),
+        direction:this.directionConfig(color, owner),
         onChange:change, onPreviewAngle:value=>change('angle',value,true),
         onCancel:()=>{ if (this.owns(owner)) this.draft ? this.showPreview(this.draft) : releasePreview(this); },
         stops:{value:color.colorStops,minStops:1,format:'hex',disabled,
@@ -214,8 +356,9 @@ class Fill extends PanelControl {
       if (this.config.immediate && preview && hex === parsed.hex) releasePreview(this);
       else this.changeColor(withAlpha({hex,value:hex},parsed.alpha),preview);
     };
-    return {type:'solid',color:{label:'纯色颜色',value:parsed.hex,disabled,onRestore:()=>restore(color),onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
-      opacity:{label:'单色不透明度',value:parsed.alpha,disabled,onChange:n=>this.changeColor(withAlpha(parsed,n),false,owner),
+    return {type:'solid',
+      color:{label:'纯色颜色',value:parsed.hex,previewFill:color,disabled,onRestore:()=>restore(color),onChange:c=>rgb(c,false),onPreview:c=>rgb(c,true)},
+      opacity:{label:'单色不透明度',hideLabel:true,color:parsed.hex,value:parsed.alpha,disabled,onChange:n=>this.changeColor(withAlpha(parsed,n),false,owner),
         onPreview:n=>this.changeColor(withAlpha(parsed,n),true,owner)}};
   }
   paintFields(fields) {
@@ -225,30 +368,24 @@ class Fill extends PanelControl {
     if (fields.type === 'solid') {
       const {color,opacity,collapseOpacity} = fields;
       const colorConfig = disabled && !color.disabled ? {...color, disabled:true} : color;
-      const opacityConfig = disabled && opacity && !opacity.disabled ? {...opacity, disabled:true} : opacity;
-      return html`<div class="column"><div class="solid-row"><gpc-color .config=${colorConfig}></gpc-color>
+      const opacityConfig = opacity ? {
+        ...opacity,
+        ...(disabled && !opacity.disabled ? {disabled:true} : {}),
+        ...(!collapseOpacity && opacity.label === '单色不透明度' ? {hideLabel:true} : {}),
+        color: opacity.color || readColor(color.value, 'css', this)?.hex
+      } : opacity;
+      const hideColorLabel = !collapseOpacity && color.label === '纯色颜色';
+      return html`<div class="column"><div class="solid-row"><gpc-color ?compact=${hideColorLabel} .config=${colorConfig}></gpc-color>
         ${color.swatchOnly ? html`<slot name="value"></slot>` : nothing}
         ${collapseOpacity ? html`<button type="button" class="alpha-disclosure" aria-expanded=${this.alphaOpen}
           ?disabled=${Boolean(disabled || opacity?.disabled)}
           aria-label=${opacity.ariaLabel+' '+collapseOpacity} @click=${()=>{this.alphaOpen=!this.alphaOpen;this.requestUpdate();}}>${collapseOpacity}</button>` : nothing}
-      </div>${!collapseOpacity || this.alphaOpen ? html`<gpc-opacity ?compact=${compact} .config=${opacityConfig}></gpc-opacity>` : nothing}</div>`;
+      </div>${opacity && (!collapseOpacity || this.alphaOpen) ? html`<gpc-opacity ?compact=${compact && !opacityConfig.hideLabel} .config=${opacityConfig}></gpc-opacity>` : nothing}</div>`;
     }
     const geometryConfig = disabled && !fields.disabled ? {...fields, disabled:true} : fields;
     const stopsConfig = disabled && fields.stops && !fields.stops.disabled ? {...fields.stops, disabled:true} : fields.stops;
     return html`<div class="column"><gpc-fill-geometry .config=${geometryConfig}></gpc-fill-geometry>
       ${fields.stops ? html`<gpc-gradient-stops ?compact=${compact} .config=${stopsConfig}></gpc-gradient-stops>` : nothing}</div>`;
-  }
-  direction(g) {
-    if (g.type !== 'linear' || g.global) return nothing;
-    const selected = Object.keys(directions).find(k => coords.every((p,i) => (g[p] ?? linearDefaults[p]) === directions[k][i+1]));
-    return html`<select aria-label="渐变方向" ?disabled=${this.config.disabled} .value=${live(selected ?? '')} @change=${e=>{
-      const [,x,y,x2,y2] = directions[e.target.value];
-      this.changeColor({...g,x,y,x2,y2});
-      this.requestUpdate();
-    }}>
-      ${!selected ? html`<option value="" selected>原方向</option>` : nothing}
-      ${Object.entries(directions).map(([key,[label]])=>html`<option value=${key} ?selected=${key===selected}>${label}</option>`)}
-    </select>`;
   }
   render() {
     if (this.config.fields) return keyed(this.editorKey,this.paintFields(this.config.fields));
@@ -259,40 +396,51 @@ class Fill extends PanelControl {
     const opacity = state.opacity ?? baseOpacity;
     const dirty = !same(state.paint, value.paint) || state.opacity !== value.opacity;
     const invalid = this.invalid;
-    return keyed(this.editorKey, html`<div class="column" role="group" aria-label=${groupLabel} @input=${this.reflectValidity}
+    const showOpacityLevel = this.config.showOverallOpacity !== false && (!compact || this.expanded);
+    const showFooter = !this.config.immediate && (!compact || this.expanded);
+    const previewColor = this.comparing ? baseColor : color;
+    const previewOpacity = this.comparing ? baseOpacity : opacity;
+    const statusText = this.comparing ? '预览原值' : dirty || invalid ? '预览中' : '原值 / 当前';
+    return keyed(this.editorKey, html`<div class="fill-card" role="group" aria-label=${groupLabel} @input=${this.reflectValidity}
       @focusout=${this.reflectValidity} @keyup=${this.reflectValidity}>
-      <div class="row">
+      <div class="header-row">
         <button class=${compact ? 'opener compact' : 'opener'} type="button" aria-label=${'编辑'+label} aria-expanded=${this.expanded} ?disabled=${disabled} @click=${()=>{
           // Collapsing removes the inputs. Keep the focused disclosure button.
           if (compact && this.expanded) this.resetPreview(false);
           this.expanded=!this.expanded;
           this.requestUpdate();
-        }}>${compact ? html`<strong>${label}</strong>${chip(fillPreview(color))}<small>${
-          mode==='solid' ? '纯色' : color.type==='radial' ? '径向渐变' : '线性渐变'}</small>` :
-          html`${chip(fillPreview(color))}<strong>${label}</strong>`} ${this.expanded?'▾':'▸'}</button>
+        }}>${compact ? html`<strong>${label}</strong>${chip(fillPreview(previewColor), previewOpacity / 100)}<span class="mode-tag">${
+          mode==='solid' ? '纯色' : color.type==='radial' ? '径向渐变' : '线性渐变'}</span>` :
+          html`${chip(fillPreview(previewColor), previewOpacity / 100)}<strong>${label}</strong>`}<span class="chev" aria-hidden="true">${icon('down')}</span></button>
         ${compact ? nothing : html`<button class="subtle" type="button" aria-label=${'还原'+label} ?disabled=${disabled || !state.paint}
           @click=${()=>this.edit({paint:undefined})}>↶ 还原</button>`}
       </div>
-      ${this.expanded ? html`<div class="column editor">
-        <div class="row modes"><gpc-fill-mode .config=${{value:mode,disabled,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
-          ${mode==='gradient'?this.direction(color):nothing}</div>
+      ${this.expanded ? html`<div class="editor">
+        <gpc-fill-mode .config=${{value:mode,disabled,onChange:m=>this.switchMode(m)}}></gpc-fill-mode>
         ${this.paintFields(this.chartFields(color))}
-        ${this.config.immediate ? nothing : html`<div class="compare" role="group" aria-label="填充对照">
-          ${this.comparison(baseColor,baseOpacity,true)}${this.comparison(color,opacity,false)}
-        </div>`}</div>` : nothing}
-      ${this.config.showOverallOpacity === false || (compact && !this.expanded) ? nothing : html`<div class="column level"><div class="heading"><strong>整体不透明度</strong>
+      </div>` : nothing}
+      ${showOpacityLevel ? html`<div class="level"><div class="heading"><strong>整体不透明度</strong>
         <span>${state.opacity===undefined?html`<span class="muted">默认</span>`:nothing}
           <button class="subtle" type="button" aria-label="还原整体不透明度" ?disabled=${disabled || state.opacity===undefined}
             @click=${()=>this.edit({opacity:undefined})}>↶ 还原</button></span></div>
         <gpc-opacity .config=${{label:(this.config.groupLabel ?? '') + '整体不透明度',hideLabel:true,value:opacity,disabled,
           onChange:n=>this.edit({opacity:n},false,owner),onPreview:n=>this.edit({opacity:n},true,owner)}}></gpc-opacity>
-      </div>`}
-      ${this.config.immediate || (compact && !this.expanded) ? nothing : html`<div class="row actions"><span class="muted" role="status">${dirty || invalid ? '更改预览中' : ''}</span>
-        <button type="button" ?disabled=${disabled || (!dirty && !this.comparing && !invalid)} @click=${()=>this.resetPreview()}>取消</button>
-        <button class="apply" type="button" ?disabled=${disabled || !dirty || invalid} @click=${()=>{
-          if (this.hasError()) return;
-          this.draft=null; this.comparing=false; releasePreview(this); this.config.onChange?.(state); this.requestUpdate();
-        }}>应用</button></div>`}
+      </div>` : nothing}
+      ${showFooter ? html`<div class="footer">
+        ${this.expanded ? html`<div class="compare-wrap" role="group" aria-label="填充对照">
+          <div class="split-compare checker">
+            ${this.comparisonButton(baseColor, baseOpacity, true)}${this.comparisonButton(color, opacity, false)}
+          </div>
+          <span class="status-note" role="status">${statusText}</span>
+        </div>` : html`<span class="status-note" role="status">${dirty || invalid ? '更改预览中' : ''}</span>`}
+        <div class="actions">
+          <button type="button" ?disabled=${disabled || (!dirty && !this.comparing && !invalid)} @click=${()=>this.resetPreview()}>取消</button>
+          <button class="apply" type="button" ?disabled=${disabled || !dirty || invalid} @click=${()=>{
+            if (this.hasError()) return;
+            this.draft=null; this.comparing=false; releasePreview(this); this.config.onChange?.(state); this.requestUpdate();
+          }}>应用</button>
+        </div>
+      </div>` : nothing}
     </div>`);
   }
 }

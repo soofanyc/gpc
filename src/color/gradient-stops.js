@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js';
 import { PanelControl, register } from '../shared.js';
 import { readColor, withAlpha } from './value.js';
 import { interpolatedColor, ordered, pointerOffset, visibleColor } from './stops.js';
+import { icon } from './palette-icons.js';
 import './basic.js';
 import './color-input.js';
 
@@ -24,22 +25,68 @@ class GradientStops extends PanelControl {
   static styles = [
     PanelControl.styles,
     css`
-      :host([compact]) .column { grid-template-columns:minmax(0,1fr) auto; }
-      :host([compact]) .column > * { grid-column:1/-1; }
-      :host([compact]) .column > .heading { grid-column:1; grid-row:1; }
-      :host([compact]) .stop-tools { grid-column:2; grid-row:1; gap:4px; }
-      :host([compact]) .stop-tools button { width:25px; height:24px; padding:0; }
+      .stops-card {
+        border: 1px solid var(--pc-line);
+        border-radius: 8px;
+        background: var(--pc-soft);
+        overflow: hidden;
+      }
+      .stops-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 5px 8px 2px;
+      }
+      .stops-title {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--pc-muted);
+      }
+      .stop-tools {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .stop-tools button {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--pc-muted);
+      }
+      .stop-tools button:hover:enabled {
+        background: var(--pc-bg);
+        color: inherit;
+      }
+      .stop-tools button.danger:hover:enabled {
+        color: var(--pc-error);
+      }
+      .stop-tools svg {
+        width: 14px;
+        height: 14px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
       .rail {
         position: relative;
-        margin: 2px 13px 6px;
-        height: 37px;
+        margin: 4px 12px 10px;
+        height: 30px;
         touch-action: none;
       }
       .band {
         position: absolute;
-        inset: 3px 0 11px;
-        border-radius: 5px;
+        inset: 2px 0 14px;
+        border-radius: 999px;
         overflow: hidden;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
       }
       .band i {
         display: block;
@@ -47,8 +94,9 @@ class GradientStops extends PanelControl {
       }
       .handle {
         position: absolute;
-        width: 25px;
-        height: 34px;
+        top: 0;
+        width: 24px;
+        height: 30px;
         padding: 0;
         transform: translateX(-50%);
         border: 0;
@@ -64,18 +112,65 @@ class GradientStops extends PanelControl {
         position: absolute;
         bottom: 0;
         left: 5px;
-        width: 15px;
-        height: 16px;
-        border: 2px solid var(--pc-bg);
-        border-radius: 4px;
-        box-shadow: 0 0 0 1px var(--pc-muted);
+        width: 14px;
+        height: 14px;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px #0006, 0 0 0 1px #0004;
       }
       .handle[aria-pressed='true'] span {
-        box-shadow: 0 0 0 2px var(--pc-accent);
+        box-shadow: 0 0 0 2px var(--pc-soft), 0 0 0 3.5px var(--pc-accent), 0 2px 4px #0004;
       }
-      .stop-fields { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:8px; }
-      .position { align-self:start; min-height:30px; white-space:nowrap; }
-      .pos { width:8ch; }
+      .stop-editor {
+        display: grid;
+        gap: 7px;
+        padding: 8px;
+        border-top: 1px solid var(--pc-line);
+        background: var(--pc-bg);
+      }
+      .stop-fields {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+      }
+      .position {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        color: var(--pc-muted);
+        white-space: nowrap;
+      }
+      .pos-pill {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        width: 66px;
+        height: 28px;
+        padding: 0 7px;
+        border: 1px solid var(--pc-line);
+        border-radius: 6px;
+        background: var(--pc-bg);
+        color: inherit;
+      }
+      .pos-pill:focus-within { border-color: var(--pc-accent); }
+      .pos-pill input.pos {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        text-align: right;
+        font: 12px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+      .pos-pill input.pos:focus { outline: none; }
+      .pos-pill span { flex: none; font-size: 11px; color: var(--pc-muted); }
+      @media (pointer: coarse) {
+        .stop-tools button { width: 36px; height: 36px; }
+        .pos-pill { min-height: 40px; }
+        .pos { min-height: 0; font-size: 16px; }
+      }
     `
   ];
   index = 0;
@@ -152,7 +247,7 @@ class GradientStops extends PanelControl {
     super.disconnectedCallback();
   }
   render() {
-    const {onRestoreColor} = this.config;
+    const {onRestoreColor, label} = this.config;
     const stops = this.stops;
     if (!stops.length) return html`<span role="alert">渐变至少需要一个色标。</span>`;
     this.index = Math.min(Math.max(0, this.index), stops.length - 1);
@@ -166,25 +261,23 @@ class GradientStops extends PanelControl {
       this.index = i;
       this.requestUpdate();
     };
-    return html`<div class="column" @keydown=${(e) => {
+    return html`<div class="stops-card" @keydown=${(e) => {
       if (e.key !== 'Escape' || !this.drag) return;
       e.preventDefault();
       e.stopPropagation();
       this.cancelDrag();
     }}>
-      ${this.heading()}
-      <div class="row stop-tools">
-        <button aria-label="添加色标" ?disabled=${disabled} @click=${() => this.add()}>＋</button>
-        <button
-          aria-label="删除选中色标"
-          ?disabled=${disabled || stops.length <= (this.config.minStops ?? 2)}
-          @click=${() => {
-            const next = stops.filter((_, i) => i !== this.index);
-            this.submit(next, next[Math.min(this.index, next.length - 1)]);
-          }}
-        >
-          −
-        </button>
+      <div class="stops-head">
+        <span class="stops-title">${label || '色标'} ${this.index + 1} / ${stops.length}</span>
+        <div class="stop-tools">
+          <button type="button" aria-label="添加色标" title="添加色标" ?disabled=${disabled} @click=${() => this.add()}>${icon('add')}</button>
+          <button type="button" class="danger" aria-label="删除选中色标" title="删除选中色标"
+            ?disabled=${disabled || stops.length <= (this.config.minStops ?? 2)}
+            @click=${() => {
+              const next = stops.filter((_, i) => i !== this.index);
+              this.submit(next, next[Math.min(this.index, next.length - 1)]);
+            }}>${icon('trash')}</button>
+        </div>
       </div>
       <div
         class="rail"
@@ -202,6 +295,7 @@ class GradientStops extends PanelControl {
         ${stops.map(
           (s, i) =>
             html`<button
+              type="button"
               class="handle"
               ?disabled=${disabled}
               aria-label=${`色标 ${i + 1}，${Math.round(s.offset * 100)}%`}
@@ -239,66 +333,67 @@ class GradientStops extends PanelControl {
             </button>`
         )}
       </div>
-      <div class="stop-fields">${keyed(
-        this.index,
-        html`<gpc-color compact
-          .config=${{
-            label: '所选色标',
-            disabled,
-            swatches: this.stops.map(s => s.displayColor || s.color),
-            swatchLabel: '渐变用色',
-            value: hexInput ? parsed.hex : stop.color,
-            previewFill: stop.displayColor,
-            colorContext: this.config.colorContext,
-            format: hexInput ? 'hex' : 'css',
-            hideOpacity: Boolean(this.config.opacityLabel),
-            onRestore: onRestoreColor && (() => onRestoreColor(this.index, stop.color)),
-            onChange: (color) => this.change({ color: stopColor(color) }),
-            onPreview: onPreview ? (color) => this.change({ color: stopColor(color) }, true) : undefined
-          }}
-        ></gpc-color>`
-      )}
-      <label class="row position"
-        >位置
-        <input
-          class="pos"
-          type="number"
-          required
-          aria-label="色标位置"
-          ?disabled=${disabled}
-          min="0"
-          max="100"
-          step="any"
-          .value=${live(String(Number((stop.offset * 100).toFixed(3))))}
-          @input=${() => { this.editingPosition = true; }}
-          @change=${(e) => {
-            if (!this.editingPosition || this.config.disabled) return;
-            this.editingPosition = false;
-            if (e.target.value !== '' && e.target.reportValidity())
-              this.change({ offset: e.target.valueAsNumber / 100 });
-            else this.requestUpdate();
-          }}
-          @keydown=${(e) => {
-            if (e.key === 'Enter') e.target.blur();
-          }}
-        />%</label
-      ></div>
-      ${parsed
-        ? keyed(this.index, html`<gpc-opacity ?compact=${this.compact}
+      <div class="stop-editor">
+        <div class="stop-fields">${keyed(
+          this.index,
+          html`<gpc-color compact
             .config=${{
-              label: this.config.opacityLabel || '色标不透明度',
-              ariaLabel: this.config.opacityLabel && `色标 ${this.index+1} ${this.config.opacityLabel}`,
-              value: parsed.alpha,
+              label: '所选色标',
               disabled,
-              onChange: (n) => this.change({ color: withAlpha({ ...parsed, value: stop.color }, n) }),
-              onPreview: onPreview ? (n) => {
-                if (n === parsed.alpha) onPreview(this.config.value);
-                else this.change({ color: withAlpha({ ...parsed, value: stop.color }, n) }, true);
-              } : undefined,
-              onCancel: onPreview ? () => onPreview(this.config.value) : undefined
+              swatches: this.stops.map(s => s.displayColor || s.color),
+              swatchLabel: '渐变用色',
+              value: hexInput ? parsed.hex : stop.color,
+              previewFill: stop.displayColor || color,
+              colorContext: this.config.colorContext,
+              format: hexInput ? 'hex' : 'css',
+              hideOpacity: Boolean(this.config.opacityLabel),
+              onRestore: onRestoreColor && (() => onRestoreColor(this.index, stop.color)),
+              onChange: (color) => this.change({ color: stopColor(color) }),
+              onPreview: onPreview ? (color) => this.change({ color: stopColor(color) }, true) : undefined
             }}
-          ></gpc-opacity>`)
-        : nothing}
+          ></gpc-color>`
+        )}
+        <label class="position">位置<span class="pos-pill"><input
+            class="pos"
+            type="number"
+            required
+            aria-label="色标位置"
+            ?disabled=${disabled}
+            min="0"
+            max="100"
+            step="any"
+            .value=${live(String(Number((stop.offset * 100).toFixed(3))))}
+            @input=${() => { this.editingPosition = true; }}
+            @change=${(e) => {
+              if (!this.editingPosition || this.config.disabled) return;
+              this.editingPosition = false;
+              if (e.target.value !== '' && e.target.reportValidity())
+                this.change({ offset: e.target.valueAsNumber / 100 });
+              else this.requestUpdate();
+            }}
+            @keydown=${(e) => {
+              if (e.key === 'Enter') e.target.blur();
+            }}
+          /><span>%</span></span></label></div>
+        ${parsed
+          ? keyed(this.index, html`<gpc-opacity
+              .config=${{
+                label: this.config.opacityLabel || '色标不透明度',
+                ariaLabel: this.config.opacityLabel ? `色标 ${this.index+1} ${this.config.opacityLabel}` : '色标不透明度',
+                hideLabel: true,
+                color: parsed.hex,
+                value: parsed.alpha,
+                disabled,
+                onChange: (n) => this.change({ color: withAlpha({ ...parsed, value: stop.color }, n) }),
+                onPreview: onPreview ? (n) => {
+                  if (n === parsed.alpha) onPreview(this.config.value);
+                  else this.change({ color: withAlpha({ ...parsed, value: stop.color }, n) }, true);
+                } : undefined,
+                onCancel: onPreview ? () => onPreview(this.config.value) : undefined
+              }}
+            ></gpc-opacity>`)
+          : nothing}
+      </div>
     </div>`;
   }
 }
