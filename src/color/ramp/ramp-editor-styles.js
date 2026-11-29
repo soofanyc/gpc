@@ -218,7 +218,7 @@ export const rampEditorStyles = [colorEditorShell, css`
     border: 0;
     padding: 0;
     background: transparent;
-    color: var(--gpc-ink, var(--ink, inherit));
+    color: var(--pc-ink, inherit);
     text-align: right;
     font: 12px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
     appearance: textfield;

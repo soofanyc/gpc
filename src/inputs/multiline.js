@@ -14,7 +14,7 @@ class MultilineField extends PanelControl {
     label { font-weight:600; }
     small { color:var(--pc-muted); }
     textarea { display:block; width:100%; min-width:0; resize:vertical; padding:8px 10px;
-      color:inherit; background:var(--pc-bg); border:1px solid var(--pc-line); border-radius:6px;
+      color:inherit; background:var(--pc-bg); border:1px solid var(--pc-line); border-radius:var(--pc-radius);
       font:inherit; line-height:1.5; }
     textarea.code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
     textarea:focus-visible { outline:2px solid var(--pc-accent); outline-offset:1px; }
@@ -22,7 +22,7 @@ class MultilineField extends PanelControl {
     textarea:disabled { opacity:.55; }
     .error { margin:0; }
     .actions { margin-block-start:3px; }
-    button.primary { background:var(--pc-accent); color:var(--pc-bg); border-color:var(--pc-accent); }
+    button.primary { background:var(--pc-action-bg); color:var(--pc-action-ink); border-color:var(--pc-action-border); }
     @media (pointer:coarse) { textarea { font-size:16px; } button { min-height:44px; } }
   `];
   render() {

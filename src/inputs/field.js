@@ -69,7 +69,7 @@ export class InputField extends PanelControl {
         min-width: 0;
         min-height: 30px;
         border: 1px solid var(--pc-line);
-        border-radius: 7px;
+        border-radius: var(--pc-radius);
         background: var(--pc-bg);
         color: inherit;
         padding: 4px 8px;

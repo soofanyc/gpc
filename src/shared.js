@@ -22,16 +22,24 @@ export class PanelControl extends LitElement {
     :host {
       display: block;
       min-width: 0;
-      color: var(--gpc-ink, var(--ink, light-dark(#203532, #e3eeeb)));
+      --pc-ink: var(--gpc-ink, var(--text-body, var(--ink, light-dark(#203532, #e3eeeb))));
+      color: var(--pc-ink);
       font: inherit;
-      --pc-bg: var(--gpc-surface, var(--surface, light-dark(#fff, #1a282d)));
-      --pc-soft: var(--gpc-subtle, var(--subtle, light-dark(#eff5f1, #27363a)));
-      --pc-line: var(--gpc-border, var(--line, light-dark(#cfddd6, #425452)));
-      --pc-muted: var(--gpc-muted, var(--muted, light-dark(#536860, #b1c2bc)));
-      --pc-accent: var(--gpc-accent, var(--accent, light-dark(#186b57, #8ce0c2)));
-      --pc-tint: var(--gpc-tint, var(--tint, light-dark(#e1f1e8, #263e38)));
-      --pc-error: light-dark(#a92b30, #ffaaa6);
-      --pc-scroll-size: var(--gpc-scrollbar-size, var(--scrollbar-size, 5px));
+      --pc-bg: var(--gpc-surface, var(--bg-card, var(--surface, light-dark(#fff, #1a282d))));
+      --pc-popup: var(--gpc-popup, var(--bg-popup, var(--pc-bg)));
+      --pc-soft: var(--gpc-subtle, var(--bg-subtle, var(--subtle, light-dark(#eff5f1, #27363a))));
+      --pc-line: var(--gpc-border, var(--border-default, var(--line, light-dark(#cfddd6, #425452))));
+      --pc-muted: var(--gpc-muted, var(--text-muted, var(--muted, light-dark(#536860, #b1c2bc))));
+      --pc-accent: var(--gpc-accent, var(--color-primary, var(--accent, light-dark(#186b57, #8ce0c2))));
+      --pc-tint: var(--gpc-tint, var(--color-primary-weak, var(--tint, light-dark(#e1f1e8, #263e38))));
+      --pc-action-bg: var(--gpc-action-bg, var(--bg-action, var(--pc-accent)));
+      --pc-action-border: var(--gpc-action-border, var(--border-action, var(--pc-action-bg)));
+      --pc-action-ink: var(--gpc-action-ink, var(--text-on-action, var(--color-primary-contrast, var(--pc-bg))));
+      --pc-error: var(--gpc-error, var(--color-error, light-dark(#a92b30, #ffaaa6)));
+      --pc-warning: var(--gpc-warning, var(--color-warning, var(--warning, light-dark(#b45309, #f59e0b))));
+      --pc-shadow-floating: var(--gpc-shadow-floating, var(--shadow-floating, 0 10px 28px rgba(0, 0, 0, 0.16)));
+      --pc-radius: var(--gpc-radius, var(--radius-xs, 6px));
+      --pc-scroll-size: var(--gpc-scrollbar-size, var(--scrollbar-size, 4px));
       --pc-scroll-track: var(--gpc-scrollbar-track, var(--scrollbar-track, transparent));
       --pc-scroll-thumb: var(--gpc-scrollbar-thumb, var(--scrollbar-thumb, color-mix(in srgb, var(--pc-muted) 36%, transparent)));
       --pc-scroll-thumb-hover: var(--gpc-scrollbar-thumb-hover, var(--scrollbar-thumb-hover, color-mix(in srgb, var(--pc-muted) 58%, transparent)));
@@ -84,7 +92,7 @@ export class PanelControl extends LitElement {
     input:not([type='range']),
     select {
       border: 1px solid var(--pc-line);
-      border-radius: 6px;
+      border-radius: var(--pc-radius);
       background: var(--pc-bg);
       padding: 5px 8px;
     }
@@ -179,6 +187,13 @@ export class PanelControl extends LitElement {
         SFMono-Regular,
         Consolas,
         monospace;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+      }
     }
     @media (pointer: coarse) {
       button,

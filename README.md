@@ -63,5 +63,6 @@ import { PanelField } from '@glacier/config-panel-controls/react';
 ## 目录结构与测试
 
 - `src/color/` 按 `shared/`、`basic/`、`fill/`、`palette/`、`ramp/` 分层管理颜色类基础与组合控件，目录说明见 [src/color/README.md](src/color/README.md)。
-- `src/shared.js` 提供字段基类、主题变量映射与统一滚动条样式；`adapters/react.js` 提供 React 包装；`examples/` 存放集中展示页与分领域实例。新领域在 `src/` 下另设目录，经 `src/index.js` 公开。
+- `src/shared.js` 提供字段基类、主题变量映射与统一滚动条样式；默认按 `--gpc-*` → `@glacier/ui-theme` 根语义变量（`--text-body`、`--bg-card`、`--bg-popup`、`--bg-subtle`、`--border-default`、`--text-muted`、`--color-primary`、`--color-primary-weak`、`--color-primary-contrast`、`--bg-action`、`--border-action`、`--text-on-action`、`--color-error`、`--color-warning`、`--shadow-floating`、`--radius-xs`、`--scrollbar-*`）→ 兼容短名 → `light-dark(...)` 依次回退，宿主引入 `@glacier/ui-theme` 后无需额外胶水 CSS 即可自动跟随 6 套主题，同时保留 `--gpc-*` 最高覆写优先级。
+- `adapters/react.js` 提供 React 包装；`examples/` 存放集中展示页与分领域实例。新领域在 `src/` 下另设目录，经 `src/index.js` 公开。
 - 运行 `npm test` 使用本机 Chrome 执行全量回归（含颜色集中展示页验收）。解包安装后可用 `node node_modules/@glacier/config-panel-controls/scripts/serve.mjs` 直接启动包内实例，`PORT` 可指定端口。

@@ -249,7 +249,7 @@ class InfoHint extends PanelControl {
         color: inherit;
       }
       .trigger.warn {
-        color: var(--gpc-warning, var(--warning, light-dark(#b45309, #f59e0b)));
+        color: var(--pc-warning);
       }
       .trigger.warn:hover:enabled,
       .trigger.warn[aria-expanded='true'] {
@@ -272,9 +272,9 @@ class InfoHint extends PanelControl {
         width: min(288px, calc(100vw - 16px));
         border: 1px solid var(--pc-line);
         border-radius: 10px;
-        background: var(--pc-bg);
+        background: var(--pc-popup);
         color: inherit;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+        box-shadow: var(--pc-shadow-floating);
         font-size: 12px;
         line-height: 1.5;
         text-align: start;
@@ -309,7 +309,7 @@ class InfoHint extends PanelControl {
         stroke-linecap: round;
       }
       .pop-title.warn svg {
-        stroke: var(--gpc-warning, var(--warning, light-dark(#b45309, #f59e0b)));
+        stroke: var(--pc-warning);
       }
       .close {
         flex: none;

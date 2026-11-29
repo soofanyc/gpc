@@ -46,12 +46,12 @@ class SwitchField extends InputField {
         transition: transform 0.18s, background-color 0.18s;
       }
       input:checked {
-        background: var(--pc-accent);
-        border-color: var(--pc-accent);
+        background: var(--pc-action-bg);
+        border-color: var(--pc-action-border);
       }
       input:checked::after {
         transform: translateX(14px);
-        background: var(--pc-bg);
+        background: var(--pc-action-ink);
       }
       @media (pointer: coarse) {
         .switch,
@@ -144,7 +144,7 @@ class SelectField extends InputField {
         align-items: center;
         gap: 6px;
         border: 1px solid var(--pc-line);
-        border-radius: 7px;
+        border-radius: var(--pc-radius);
         background: var(--pc-bg);
         color: inherit;
         text-align: left;
@@ -246,9 +246,9 @@ class SelectField extends InputField {
         overflow: auto;
         border: 1px solid var(--pc-line);
         border-radius: 10px;
-        background: var(--pc-bg);
+        background: var(--pc-popup);
         color: inherit;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+        box-shadow: var(--pc-shadow-floating);
       }
       .popover:not(:popover-open) {
         display: none;
@@ -265,7 +265,7 @@ class SelectField extends InputField {
         min-height: 28px;
         padding: 5px 8px;
         border: 0;
-        border-radius: 6px;
+        border-radius: var(--pc-radius);
         background: transparent;
         color: inherit;
         text-align: left;
@@ -663,7 +663,7 @@ class SegmentsField extends InputField {
         min-height: 30px;
         padding: 2px;
         border: 1px solid var(--pc-line);
-        border-radius: 7px;
+        border-radius: var(--pc-radius);
         background: var(--pc-soft);
       }
       .segments label {

@@ -13,7 +13,7 @@ class NumberField extends DraftField {
         min-width: 0;
         min-height: 30px;
         border: 1px solid var(--pc-line);
-        border-radius: 7px;
+        border-radius: var(--pc-radius);
         background: var(--pc-bg);
         overflow: hidden;
         transition: border-color 0.15s, box-shadow 0.15s;
