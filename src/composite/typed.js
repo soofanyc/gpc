@@ -158,6 +158,8 @@ class TypedValue extends PanelControl {
       placeholder: c.placeholder,
       disabled: c.disabled,
       onReset: c.onReset,
+      resetAriaLabel: c.resetAriaLabel,
+      info: c.info,
       showDraft: true,
       draftHint: '回车或移出输入框应用，Esc 放弃。',
       onFeedback: c.onFeedback,

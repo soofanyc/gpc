@@ -1,5 +1,7 @@
 import './composite/pair.js';
 export { strokeLineTypes } from './composite/stroke.js';
+export { typographyFontWeights, typographyFontStyles } from './composite/typography.js';
+export { boxHorizontalOptions, boxVerticalOptions } from './composite/box-position.js';
 import './composite/insets.js';
 import './gallery/thumbnail-gallery.js';
 import './gallery/image-picker.js';

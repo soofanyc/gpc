@@ -9,6 +9,16 @@
 | `gpc-position` | 两个数字框或两组分段单选 | 绘图区圆心、舞台坐标和图例水平／垂直位置 |
 | `gpc-insets` | 四个数字框与四条可拖动的边 | 调整矩形四边的像素留白 |
 | `gpc-stroke` | 线宽、线型、颜色和可展开的颜色透明度 | HTML/CSS Canvas 的边框、ECharts 地图的区域边界 |
+| `gpc-typography` | 字体、字号、颜色、字重和字形（按传入项动态裁剪） | ECharts 默认文字、主副标题、图例、轴标签及 HTML/CSS 文字排版 |
+| `gpc-box-position` | 水平／垂直快捷锚点分段与可折叠四边精确边距 | ECharts 标题、图例、色阶及定位盒的锚点与边距 |
+
+## 文字排版
+
+给 `gpc-typography.config` 按需传入 `fontFamily`、`fontSize`、`color`、`fontWeight`、`fontStyle` 中任意子集。未传的项不渲染，每项独立承接基础控件的 `value`、`onChange`、`onPreview`、`onReset`、`resetAriaLabel` 与 `info`（遵循全局方案 A）。默认字重与字形表由 `typographyFontWeights`、`typographyFontStyles` 导出，宿主也可覆写 `options`。切换编辑对象时更换 `target`，丢弃未提交的草稿。
+
+## 盒定位
+
+给 `gpc-box-position.config` 传入 `horizontal`、`vertical` 快捷锚点配置，以及可选的 `edges: { left, top, right, bottom }` 四边 `gpc-typed-value` 配置。传 `compact: true` 时仅展示快捷锚点。任一边存在 `onReset` 时，折叠行摘要右侧自动显示 `5px` 主题色圆点提示。
 
 ## 描边设置
 

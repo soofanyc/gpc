@@ -40,7 +40,7 @@ export const fontFamilyPresets = [
 
 function primaryName(stack, groups) {
   const raw = String(stack ?? '').trim();
-  if (!raw) return '默认字体';
+  if (!raw) return '系统默认';
   for (const g of groups) {
     const hit = g.items.find((i) => i.value === raw);
     if (hit) return hit.label;
@@ -281,6 +281,11 @@ class FontFamilyField extends InputField {
     if (previous.scope !== next.scope || next.disabled) {
       this.closePopover(true, previous);
     }
+  }
+
+  /** Close the font picker and release any hover preview before switching targets or resetting. */
+  cancelDraft(owner = this.config) {
+    this.closePopover(true, owner);
   }
 
   disconnectedCallback() {
