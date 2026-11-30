@@ -41,6 +41,23 @@ function cornersSummary(corners) {
   return text.length > 20 ? '四角独立' : text;
 }
 
+function containsAcrossShadow(ancestor, node) {
+  for (let cur = node; cur; ) {
+    if (cur === ancestor) return true;
+    cur = cur.parentNode ?? cur.host ?? null;
+  }
+  return false;
+}
+
+function findInputDeep(node) {
+  if (!node) return null;
+  if (node.matches?.('input')) return node;
+  const direct = node.renderRoot?.querySelector('input') ?? node.querySelector?.('input');
+  if (direct) return direct;
+  const nested = node.renderRoot?.querySelector('gpc-text, gpc-number');
+  return nested ? findInputDeep(nested) : null;
+}
+
 function cornersDiffer(corners) {
   if (!corners?.length) return false;
   const first = String(corners[0].value ?? '').trim();
@@ -354,7 +371,7 @@ class CornersControl extends PanelControl {
     let active = document.activeElement;
     while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
     if (!active || active === document.body) return;
-    const inShadowPopover = pop.contains(active) || [...pop.querySelectorAll('gpc-number, gpc-typed-value')].some((el) => el.shadowRoot?.contains(active));
+    const inShadowPopover = containsAcrossShadow(pop, active);
     const inSlottedCorner = [...this.querySelectorAll(':scope > [slot]:not([slot="all"])')].some(
       (el) => el === active || el.contains(active)
     );
@@ -366,6 +383,7 @@ class CornersControl extends PanelControl {
     if (!pop) return false;
     for (const child of pop.querySelectorAll('gpc-number, gpc-typed-value')) {
       if (child.error || child.nuError) return true;
+      if (child.renderRoot?.querySelector('gpc-text, gpc-number')?.error) return true;
     }
     if (this.config.corners?.some((c) => Boolean(c.error))) return true;
     for (const slotted of this.querySelectorAll(':scope > [slot]:not([slot="all"])')) {
@@ -423,9 +441,7 @@ class CornersControl extends PanelControl {
         return;
       }
       const mainTarget = this.renderRoot.querySelector('.main [data-corner], .main [data-property]');
-      const mainInput = mainTarget?.matches('input')
-        ? mainTarget
-        : mainTarget?.renderRoot?.querySelector('input') ?? mainTarget?.querySelector('input');
+      const mainInput = findInputDeep(mainTarget);
       if (mainInput && !mainInput.disabled) {
         mainInput.focus();
         return;
@@ -446,7 +462,7 @@ class CornersControl extends PanelControl {
     const target = [...(pop?.querySelectorAll('[data-corner], [data-property]') ?? [])].find(
       (el) => el.dataset.corner === keyOrProperty || el.dataset.property === keyOrProperty
     );
-    const input = target?.matches('input') ? target : target?.renderRoot?.querySelector('input') ?? target?.querySelector('input');
+    const input = findInputDeep(target);
     if (input && !input.disabled) input.focus();
   }
 

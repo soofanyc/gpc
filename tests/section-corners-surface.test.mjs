@@ -468,6 +468,35 @@ test('gpc-corners 与 gpc-typed-value 边界回归：top-left 聚焦、点外部
         corners: []
       };
 
+      // 3b. gpc-corners plain-text gpc-typed-value -> gpc-text (nested Shadow DOM)
+      const cornersText = document.createElement('gpc-corners');
+      cornersText.id = 'corners-text';
+      const ctState = (window.__ctState = { tl: '8px' });
+      function syncTextCorners() {
+        cornersText.config = {
+          target: 'edge-3b',
+          label: '文本圆角',
+          linked: false,
+          all: { label: '文本圆角', value: '8px' },
+          corners: [
+            {
+              key: 'top-left',
+              label: '左上',
+              value: ctState.tl,
+              validate: (v) => (!v || /^\d+px$/.test(v) ? '' : '请输入像素值'),
+              onChange: (v) => {
+                ctState.tl = v;
+                syncTextCorners();
+              }
+            },
+            { key: 'top-right', label: '右上', value: '8px' },
+            { key: 'bottom-left', label: '左下', value: '8px' },
+            { key: 'bottom-right', label: '右下', value: '8px' }
+          ]
+        };
+      }
+      syncTextCorners();
+
       // 4. gpc-typed-value with > 3 units (<select>), convertUnit returning NaN, and unlabeled caption omission
       const multi = document.createElement('gpc-typed-value');
       multi.id = 'nu-multi';
@@ -490,7 +519,8 @@ test('gpc-corners 与 gpc-typed-value 边界回归：top-left 聚焦、点外部
       const outside = document.createElement('button');
       outside.id = 'outside-btn';
       outside.textContent = '外部区域';
-      host.append(corners, cornersUnits, cornersNative, multi, outside);
+      outside.style.cssText = 'position:fixed;top:16px;right:16px;';
+      host.append(corners, cornersUnits, cornersNative, cornersText, multi, outside);
     });
 
     // 1a. No false active dot when linked + all.onReset + equal corners; format:'number' keeps gpc-number even for undefined
@@ -540,6 +570,21 @@ test('gpc-corners 与 gpc-typed-value 边界回归：top-left 聚焦、点外部
     const cn = page.locator('#corners-native');
     assert.equal(await cn.locator('input.corner-input').getAttribute('aria-describedby'), 'error-all');
     assert.equal(await cn.locator('#error-all').count(), 1);
+
+    // 3b. Plain-text gpc-typed-value -> gpc-text (2-level Shadow DOM): focusCorner, invalid error keeps popover open, valid draft commits on outside click
+    const ct = page.locator('#corners-text');
+    await ct.evaluate((el) => el.focusCorner('top-left'));
+    const ctPop = ct.locator('.corners-popover');
+    await ctPop.waitFor({ state: 'visible' });
+    const ctTl = ctPop.getByRole('textbox', { name: '左上', exact: true });
+    await ctTl.fill('bad');
+    await page.locator('#outside-btn').click();
+    assert.equal(await ctPop.isVisible(), true);
+    assert.match(await ctPop.getByRole('alert').innerText(), /像素值/);
+    await ctTl.fill('14px');
+    await page.locator('#outside-btn').click();
+    await ctPop.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.__ctState.tl), '14px');
 
     // 4. >3 units <select>: empty caption omitted; draft + select emits ONE onChange; invalid draft shows error; NaN convertUnit falls back
     const multi = page.locator('#nu-multi');
