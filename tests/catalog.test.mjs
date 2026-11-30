@@ -1,7 +1,28 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
+
+const srcDir = fileURLToPath(new URL('../src/', import.meta.url));
+
+function collectRegisteredControls(dir) {
+  const tags = new Set();
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      for (const tag of collectRegisteredControls(full)) tags.add(tag);
+    } else if (entry.name.endsWith('.js')) {
+      const code = fs.readFileSync(full, 'utf8');
+      for (const match of code.matchAll(/(?:register|customElements\.define)\(\s*['"](gpc-[a-z0-9-]+)['"]/g)) {
+        tags.add(match[1]);
+      }
+    }
+  }
+  return [...tags].sort();
+}
 
 const EXPECTED_CONTROLS = [
   'gpc-number', 'gpc-slider', 'gpc-text', 'gpc-switch', 'gpc-select', 'gpc-segments', 'gpc-font-family', 'gpc-search', 'gpc-multiline',
@@ -45,10 +66,35 @@ test('全量原子组件总览页挂载全部 48 个 gpc-* 控件，支持暖灰
       }));
     }, EXPECTED_CONTROLS);
 
-    assert.equal(EXPECTED_CONTROLS.length, 48);
+    const registered = collectRegisteredControls(srcDir);
+    assert.deepEqual(
+      [...EXPECTED_CONTROLS].sort(),
+      registered,
+      'EXPECTED_CONTROLS must match every register("gpc-*") control under src/'
+    );
     for (const item of mounted) {
       assert.equal(item.cardCount, 1, `missing card for ${item.tag}`);
       assert.ok(item.elCount >= 1, `missing element for ${item.tag}`);
+    }
+
+    // Verify topbar total pill, subnav badges, and group heading counts match actual mounted cards
+    const countAudit = await page.evaluate(() => {
+      const totalText = document.getElementById('total-count')?.textContent?.trim() || '';
+      const totalCards = document.querySelectorAll('article.card[data-control]').length;
+      const groups = [...document.querySelectorAll('section.group')].map((sec) => {
+        const id = sec.id;
+        const actual = sec.querySelectorAll('article.card[data-control]').length;
+        const headingCount = Number(sec.querySelector('.group-count')?.textContent?.trim());
+        const navCount = Number(document.querySelector(`nav.subnav a[href="#${id}"] span`)?.textContent?.trim());
+        return { id, actual, headingCount, navCount };
+      });
+      return { totalText, totalCards, groupCount: groups.length, groups };
+    });
+    assert.equal(countAudit.totalCards, registered.length);
+    assert.equal(countAudit.totalText, `${countAudit.totalCards} 个组件 · ${countAudit.groupCount} 组`);
+    for (const g of countAudit.groups) {
+      assert.equal(g.headingCount, g.actual, `group heading count mismatch for #${g.id}`);
+      assert.equal(g.navCount, g.actual, `subnav count mismatch for #${g.id}`);
     }
 
     // Default theme is 暖灰 (wireframe-mono)
@@ -77,7 +123,7 @@ test('全量原子组件总览页挂载全部 48 个 gpc-* 控件，支持暖灰
     await searchInput.fill('gpc-corners');
     assert.equal(await page.locator('article.card[data-control]:not([hidden])').count(), 1);
     await searchInput.fill('');
-    assert.equal(await page.locator('article.card[data-control]:not([hidden])').count(), 48);
+    assert.equal(await page.locator('article.card[data-control]:not([hidden])').count(), registered.length);
 
     // Disabled toggle propagates across cards
     await page.getByRole('button', { name: '禁用态' }).click();

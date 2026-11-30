@@ -316,7 +316,7 @@ nodes.bgSettings = el('gpc-background-image-settings', addCard('grid-gallery', {
 }
 
 // ============================================================
-// Sync all 47 controls
+// Sync all controls
 // ============================================================
 function syncAll(events = {}) {
   const d = state.disabled;
