@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 const EXPECTED_CONTROLS = [
-  'gpc-number', 'gpc-text', 'gpc-switch', 'gpc-select', 'gpc-segments', 'gpc-font-family', 'gpc-search', 'gpc-multiline',
+  'gpc-number', 'gpc-slider', 'gpc-text', 'gpc-switch', 'gpc-select', 'gpc-segments', 'gpc-font-family', 'gpc-search', 'gpc-multiline',
   'gpc-section', 'gpc-field-label', 'gpc-feedback', 'gpc-info-hint', 'gpc-reset', 'gpc-tag', 'gpc-count', 'gpc-locate', 'gpc-remove', 'gpc-filter-chip',
   'gpc-stroke', 'gpc-corners', 'gpc-typography', 'gpc-box-position', 'gpc-range', 'gpc-typed-value', 'gpc-position', 'gpc-insets',
   'gpc-color', 'gpc-opacity', 'gpc-fill-mode', 'gpc-item-colors', 'gpc-color-list', 'gpc-scale-strip',
@@ -28,7 +28,7 @@ after(async () => {
   server?.close();
 });
 
-test('全量原子组件总览页挂载全部 47 个 gpc-* 控件，支持暖灰 / 暮色切换、检索与禁用态', async () => {
+test('全量原子组件总览页挂载全部 48 个 gpc-* 控件，支持暖灰 / 暮色切换、检索与禁用态', async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
@@ -45,7 +45,7 @@ test('全量原子组件总览页挂载全部 47 个 gpc-* 控件，支持暖灰
       }));
     }, EXPECTED_CONTROLS);
 
-    assert.equal(EXPECTED_CONTROLS.length, 47);
+    assert.equal(EXPECTED_CONTROLS.length, 48);
     for (const item of mounted) {
       assert.equal(item.cardCount, 1, `missing card for ${item.tag}`);
       assert.ok(item.elCount >= 1, `missing element for ${item.tag}`);
@@ -77,7 +77,7 @@ test('全量原子组件总览页挂载全部 47 个 gpc-* 控件，支持暖灰
     await searchInput.fill('gpc-corners');
     assert.equal(await page.locator('article.card[data-control]:not([hidden])').count(), 1);
     await searchInput.fill('');
-    assert.equal(await page.locator('article.card[data-control]:not([hidden])').count(), 47);
+    assert.equal(await page.locator('article.card[data-control]:not([hidden])').count(), 48);
 
     // Disabled toggle propagates across cards
     await page.getByRole('button', { name: '禁用态' }).click();

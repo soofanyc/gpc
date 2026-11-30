@@ -8,6 +8,7 @@ import './gallery/thumbnail-gallery.js';
 import './gallery/image-picker.js';
 import './gallery/background-settings.js';
 import './inputs/number.js';
+import './inputs/slider.js';
 import './inputs/text.js';
 import './inputs/search.js';
 import './inputs/multiline.js';

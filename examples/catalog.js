@@ -37,6 +37,8 @@ function createState() {
     // inputs
     num: 16,
     numOverridden: true,
+    slider: 8,
+    sliderOverridden: true,
     text: '320',
     switchVal: true,
     selectVal: 'hidden',
@@ -182,9 +184,10 @@ function addCard(gridId, { tag, title, desc, span = 1 }) {
 }
 
 // ============================================================
-// 1. 基础输入与选择 (8)
+// 1. 基础输入与选择 (9)
 // ============================================================
 nodes.number = el('gpc-number', addCard('grid-inputs', { tag: 'gpc-number', title: '数字输入', desc: '步进、单位、前缀与草稿校验' }).body);
+nodes.slider = el('gpc-slider', addCard('grid-inputs', { tag: 'gpc-slider', title: '范围滑杆', desc: '线性进度轨道 + 精确数字胶囊，支持实时预览与复位' }).body);
 nodes.text = el('gpc-text', addCard('grid-inputs', { tag: 'gpc-text', title: '单行文本', desc: '行内前缀 + 自动隐藏单位（输入 auto 可观察）' }).body);
 nodes.switch = el('gpc-switch', addCard('grid-inputs', { tag: 'gpc-switch', title: '布尔开关', desc: '语义操作底色，适配暖灰与暮色' }).body);
 nodes.select = el('gpc-select', addCard('grid-inputs', { tag: 'gpc-select', title: '枚举下拉', desc: '轻底色胶囊 + 原生 Popover 选项单' }).body);
@@ -351,6 +354,33 @@ function syncAll(events = {}) {
     }
   };
   cards.get('gpc-number').status(...(events['gpc-number'] || ['当前值', `${state.num}px`]));
+
+  nodes.slider.config = {
+    label: '背景模糊',
+    value: state.slider,
+    min: 0,
+    max: 24,
+    step: 1,
+    unit: 'px',
+    defaultValue: 0,
+    disabled: d,
+    onReset: state.sliderOverridden
+      ? () => {
+          state.slider = 0;
+          state.sliderOverridden = false;
+          syncAll({ 'gpc-slider': ['onReset', '0px'] });
+        }
+      : undefined,
+    onPreview: (v) => {
+      cards.get('gpc-slider').status('onPreview', `${v}px`);
+    },
+    onChange: (v) => {
+      state.slider = v;
+      state.sliderOverridden = v !== 0;
+      syncAll({ 'gpc-slider': ['onChange', `${v}px`] });
+    }
+  };
+  cards.get('gpc-slider').status(...(events['gpc-slider'] || ['当前值', `${state.slider}px`]));
 
   nodes.text.config = {
     label: '宽度',

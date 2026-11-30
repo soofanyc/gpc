@@ -5,6 +5,7 @@
 | 控件 | 传入和返回的值 | 输入行为 |
 | --- | --- | --- |
 | `gpc-number` 数字 | 有限数值，清空为 `undefined` | 手输默认接受小数。`increment` 单独设置加减按钮的增量。整数字段可设 `step: 1`。可用 `onPreview(value)` 临时显示有效输入，回车或失焦提交，Esc 恢复原值。范围、步长及 `validate(value)` 校验通过后才写回 |
+| `gpc-slider` 范围滑杆 | `min`–`max` 范围内的有限数值 | 线性进度轨道加右侧紧凑数字胶囊，支持 `min`、`max`、`step`、`unit`、`defaultValue`、`compact` 与 `onReset()`。拖动或输入有效值调用 `onPreview(value)`，释放、回车或失焦调用 `onChange(value)`，按 `Esc` 或失焦遇到超界值调用 `onCancel(message?)` 撤回预览 |
 | `gpc-switch` 开关 | 布尔值 | 点击或按空格立即写回。宿主按该值决定关联字段的可用状态 |
 | `gpc-text` 单行文本 | 字符串，含空字符串 | 若传入 `onPreview(text)`，输入时可预览。回车或失焦提交，Esc 用已保存的文字恢复预览 |
 | `gpc-select` 枚举下拉 | 字符串选项值 | 全局标准单选下拉（不得散落手写原生 `<select>`）。触发器严格单行省略（`30px`）+ 单一 SVG 箭头；点击与键盘通过原生 Popover API 弹出样式一致的选项列表，支持主/副文案分栏、`lineSample: true` 线型小样与完整读屏/无障碍语义 |

@@ -1,8 +1,8 @@
 # @glacier/config-panel-controls (`gpc-*`)
 
-共享配置面板的浏览器原子与复合控件库（共 **47 个 `gpc-*` 自定义元素**），基于 Lit Web Components（Shadow DOM），原生 DOM、Alpine 和 React 宿主均可直接使用。
+共享配置面板的浏览器原子与复合控件库（共 **48 个 `gpc-*` 自定义元素**），基于 Lit Web Components（Shadow DOM），原生 DOM、Alpine 和 React 宿主均可直接使用。
 
-- **在线组件总览（GitHub Pages）**：https://soofanyc.github.io/gpc/ （一页查看全部 47 个组件，支持 **暖灰（默认）** / **暮色** 切换、搜索过滤与禁用态验收）
+- **在线组件总览（GitHub Pages）**：https://soofanyc.github.io/gpc/ （一页查看全部 48 个组件，支持 **暖灰（默认）** / **暮色** 切换、搜索过滤与禁用态验收）
 
 ---
 
@@ -21,18 +21,18 @@ npm test                 # 使用本机 Chrome 运行全部 45 项自动化回�
 
 | 页面 | 地址 | 说明 |
 | --- | --- | --- |
-| **全量原子组件总览** | `http://127.0.0.1:43230/examples/catalog.html` | 全部 47 个组件一页集中展示（暖灰 / 暮色切换、检索、禁用态） |
+| **全量原子组件总览** | `http://127.0.0.1:43230/examples/catalog.html` | 全部 48 个组件一页集中展示（暖灰 / 暮色切换、检索、禁用态） |
 | 颜色与填充集中验收 | `http://127.0.0.1:43230/examples/color-showcase.html` | 17 个颜色类控件 + `gpc-stroke` 深度交互与回调验收 |
 | 基础输入 / 字段操作 / 组合配置 | `/examples/inputs.html` · `/examples/inspector.html` · `/examples/composite.html` | 分领域单控与组合交互场景 |
 | 图片画廊 / 留白 / 搜索多行 / JSON | `/examples/image-gallery.html` · `/examples/insets.html` · `/examples/text-entry.html` · `/examples/json-editor.html` | 专项交互场景 |
 
 ---
 
-## 组件目录（47 个 `gpc-*`）
+## 组件目录（48 个 `gpc-*`）
 
 | 分类 | 数量 | 元素名（省略 `gpc-` 前缀） | 源码目录 | 接口文档 |
 | --- | --- | --- | --- | --- |
-| 基础输入与选择 | 8 | `number`、`text`、`switch`、`select`、`segments`、`font-family`、`search`、`multiline` | `src/inputs/` | [基础输入](docs/input-controls.md) · [搜索与多行](docs/text-entry.md) |
+| 基础输入与选择 | 9 | `number`、`slider`、`text`、`switch`、`select`、`segments`、`font-family`、`search`、`multiline` | `src/inputs/` | [基础输入](docs/input-controls.md) · [搜索与多行](docs/text-entry.md) |
 | 字段说明与操作 | 10 | `section`、`field-label`、`feedback`、`info-hint`、`reset`、`tag`、`count`、`locate`、`remove`、`filter-chip` | `src/inspector/` | [字段操作](docs/inspector.md) |
 | 组合配置 | 8 | `stroke`、`corners`、`typography`、`box-position`、`range`、`typed-value`、`position`、`insets` | `src/composite/` | [组合配置](docs/composite-inputs.md) |
 | 颜色与填充 | 17 | 基础：`color`、`opacity`、`fill-mode`、`item-colors`、`color-list`、`scale-strip`<br>填充：`fill`、`fill-geometry`、`gradient-stops`、`fill-layers`<br>调色板：`color-palette-picker`、`color-palette-editor`<br>色带与色阶：`color-ramp-picker`、`color-ramp-editor`、`color-scale`、`scale-ramp`、`scale-bands` | [src/color/](src/color/README.md) | [颜色与填充](docs/controls.md) |
@@ -86,7 +86,7 @@ import { PanelField } from '@glacier/config-panel-controls/react';
 
 ## 目录结构
 
-- `src/`：全部 47 个控件源码（`shared.js`、`inputs/`、`inspector/`、`composite/`、`color/`、`gallery/`、`json-editor/`）。
+- `src/`：全部 48 个控件源码（`shared.js`、`inputs/`、`inspector/`、`composite/`、`color/`、`gallery/`、`json-editor/`）。
 - `examples/`：全量组件总览（`catalog.*`）与分领域交互示例。
 - `scripts/`：构建脚本（`build.mjs`）、离线单页构建脚本（`build-offline-catalog.mjs`）与本地静态服务（`serve.mjs`）。
 - `adapters/`：React 适配层。
