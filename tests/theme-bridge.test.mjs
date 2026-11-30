@@ -64,6 +64,7 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，�
       await customElements.whenDefined('gpc-multiline');
       await customElements.whenDefined('gpc-info-hint');
       await customElements.whenDefined('gpc-number');
+      await customElements.whenDefined('gpc-slider');
 
       const host = document.getElementById('host');
       const sw = document.createElement('gpc-switch');
@@ -86,7 +87,11 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，�
       num.id = 'num';
       num.config = { label: '字号', value: 14, onChange: () => {} };
 
-      host.append(sw, sel, multi, hint, num);
+      const slider = document.createElement('gpc-slider');
+      slider.id = 'slider';
+      slider.config = { label: '背景模糊', value: 8, min: 0, max: 24, unit: 'px', onChange: () => {} };
+
+      host.append(sw, sel, multi, hint, num, slider);
 
       const ov = document.getElementById('override');
       const ovSw = document.createElement('gpc-switch');
@@ -142,6 +147,9 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，�
           const numBox = document.querySelector('#num').shadowRoot.querySelector('.box');
           const numInput = document.querySelector('#num').shadowRoot.querySelector('input');
           const numLabel = document.querySelector('#num').shadowRoot.querySelector('gpc-field-label');
+          const sliderRoot = document.querySelector('#slider').shadowRoot;
+          const sliderPill = sliderRoot.querySelector('.unit-pill');
+          const sliderLabel = sliderRoot.querySelector('gpc-field-label');
           const swHostCs = getComputedStyle(swHost);
           const numBgRest = getComputedStyle(numBox).backgroundColor;
           const numBorderRest = getComputedStyle(numBox).borderTopColor;
@@ -168,7 +176,9 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，�
             numBgFocus,
             numBorderFocus,
             numCaptionColor: getComputedStyle(numLabel).color,
-            numRadius: getComputedStyle(numBox).borderRadius
+            numRadius: getComputedStyle(numBox).borderRadius,
+            sliderPillBg: getComputedStyle(sliderPill).backgroundColor,
+            sliderCaptionColor: getComputedStyle(sliderLabel).color
           };
         },
         [themeId, appearance]
@@ -191,6 +201,8 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，�
       assert.equal(actual.numBorderFocus, actual.expected.primary, `${themeId}: gpc-number focused accent border`);
       assert.equal(actual.numCaptionColor, actual.expected.muted, `${themeId}: gpc-number muted caption`);
       assert.equal(actual.numRadius, '6px', `${themeId}: default --pc-radius`);
+      assert.equal(actual.sliderPillBg, actual.expected.subtle, `${themeId}: gpc-slider unit-pill subtle surface`);
+      assert.equal(actual.sliderCaptionColor, actual.expected.muted, `${themeId}: gpc-slider muted caption`);
     }
 
     // Verify --radius-xs root token is actually bridged (not merely hitting the literal 6px fallback),

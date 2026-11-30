@@ -197,11 +197,12 @@ class SliderField extends InputField {
   }
 
   parseAndCheck(input) {
-    const { min, max } = this.bounds();
+    const { min, max, step } = this.bounds();
     if (input.value === '' || !input.validity.valid) {
       return { ok: false, message: rangeErrorMessage(min, max, this.config.unit) };
     }
-    const num = input.valueAsNumber;
+    const raw = input.valueAsNumber;
+    const num = input.type === 'range' ? roundStep(raw, step) : raw;
     if (!Number.isFinite(num) || num < min || num > max) {
       return { ok: false, message: rangeErrorMessage(min, max, this.config.unit) };
     }
@@ -322,7 +323,10 @@ class SliderField extends InputField {
             ?disabled=${disabled}
             .value=${live(String(displayed))}
             aria-invalid=${Boolean(this.error)}
-            aria-describedby=${!this.config.onFeedback && this.error ? 'error' : hint ? 'hint' : nothing}
+            aria-describedby=${[hint && 'hint', this.error && !this.config.onFeedback && 'error']
+              .filter(Boolean)
+              .join(' ') || nothing}
+            aria-description=${this.error && this.config.onFeedback ? this.error : nothing}
             @input=${(e) => {
               this.text = e.target.value;
               const checked = this.parseAndCheck(e.target);
@@ -344,7 +348,7 @@ class SliderField extends InputField {
               if (this.text !== null) this.commit(e.target);
             }}
             @keydown=${(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === 'Enter' && !e.isComposing) {
                 e.preventDefault();
                 this.commit(e.target);
                 if (!this.error) e.target.blur();
