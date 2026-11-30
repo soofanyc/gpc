@@ -1,6 +1,6 @@
 # config-panel-controls
 
-配置面板共享的浏览器控件库（共 45 个 `gpc-*` 自定义元素）。原生 DOM、Alpine 和 React 可在侧栏中共用同一套控件。控件管理输入、预览和校验；宿主决定字段映射与数据保存。全库统一采用无硬边轻底色胶囊表面语言（`--pc-field-bg` / `--pc-soft` → 悬停微加深 → 聚焦切 `--pc-bg` + 主题描边）与**全局唯一回退与轻提示模式**（未改不显回退，已改在标签左侧显示 `5px` 主题点并在悬停时原位切换为 `14px` 矢量复位箭头，字段提示与来源统一收进 `gpc-info-hint` 轻浮层）。保存 ECharts 通用外观时，宿主必须使用[唯一保存入口](../ui-component/AGENTS.md#echarts-通用外观的唯一保存入口)。
+配置面板共享的浏览器控件库（共 47 个 `gpc-*` 自定义元素）。原生 DOM、Alpine 和 React 可在侧栏中共用同一套控件。控件管理输入、预览和校验；宿主决定字段映射与数据保存。全库统一采用无硬边轻底色胶囊表面语言（`--pc-field-bg` / `--pc-soft` → 悬停微加深 → 聚焦切 `--pc-bg` + 主题描边）与**全局唯一回退与轻提示模式**（未改不显回退，已改在标签左侧显示 `5px` 主题点并在悬停时原位切换为 `14px` 矢量复位箭头，字段提示与来源统一收进 `gpc-info-hint` 轻浮层）。保存 ECharts 通用外观时，宿主必须使用[唯一保存入口](../ui-component/AGENTS.md#echarts-通用外观的唯一保存入口)。
 
 ## 组件速查
 
@@ -24,6 +24,7 @@ npm ci
 npm start
 ```
 
+- **全量原子组件一页总览（暖灰 / 暮色）**：打开 [全部 47 个 `gpc-*` 组件总览](http://127.0.0.1:43230/examples/catalog.html)，在一页内切换 AI Agent 默认主题 **暖灰（`wireframe-mono`）** 与 **暮色（`frost-dusk`）**，检索、交互验收并统一检验禁用态。
 - **颜色系列集中验收**：打开 [颜色与填充 · 集中展示与验收](http://127.0.0.1:43230/examples/color-showcase.html)，在一页内集中查看 17 个颜色类控件与 `gpc-stroke` 的浅色/深色主题、禁用态与实时回调。
 - **单控场景实例**：打开 [颜色与填充单控实例](http://127.0.0.1:43230/)，按左侧菜单逐项体验按项配色、色带选择（悬停行内复制/编辑/删除与撤销删除）、色带编辑、调色板选择/编辑、分档色阶与填充图层。设计背景见 [颜色与填充设计](docs-design/color-fill.md) 与 [色阶对照](docs-design/color-scales.md)。
 - **其他领域实例**：[图片与缩略图](http://127.0.0.1:43230/examples/image-gallery.html)、[标签与操作](http://127.0.0.1:43230/examples/inspector.html)、[数值与选择](http://127.0.0.1:43230/examples/inputs.html)、[组合配置](http://127.0.0.1:43230/examples/composite.html)、[四周留白](http://127.0.0.1:43230/examples/insets.html)、[搜索与多行](http://127.0.0.1:43230/examples/text-entry.html)、[原生 JSON](http://127.0.0.1:43230/examples/json-editor.html)。

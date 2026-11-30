@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="wireframe-mono" data-appearance="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>gpc-* 全部原子组件一页总览 · 暖灰 / 暮色</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/examples/catalog.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "@glacier/content-view/code-editor": "/dist/code-editor-demo.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </span>
+        <div>
+          <small>@glacier/config-panel-controls · AI Agent 暖灰 / 暮色</small>
+          <h1>配置面板原子组件总览</h1>
+        </div>
+        <span class="count-pill" id="total-count">47 个组件 · 6 组</span>
+      </div>
+
+      <div class="topbar-tools">
+        <div class="filter-box">
+          <gpc-search id="catalog-search" compact></gpc-search>
+        </div>
+        <div class="theme-switch" role="group" aria-label="AI Agent 主题切换">
+          <button type="button" data-theme-id="wireframe-mono" aria-pressed="true">
+            <i class="theme-dot warm" aria-hidden="true"></i>暖灰（默认）
+          </button>
+          <button type="button" data-theme-id="frost-dusk" aria-pressed="false">
+            <i class="theme-dot dusk" aria-hidden="true"></i>暮色
+          </button>
+        </div>
+        <button type="button" class="tool-btn" id="toggle-disabled" aria-pressed="false">禁用态</button>
+        <button type="button" class="tool-btn" id="reset-all">重置示例</button>
+      </div>
+    </header>
+
+    <nav class="subnav" aria-label="组件分组导航">
+      <a href="#inputs">基础输入与选择 <span>8</span></a>
+      <a href="#inspector">字段说明与操作 <span>10</span></a>
+      <a href="#composite">组合配置 <span>8</span></a>
+      <a href="#color">颜色与填充 <span>17</span></a>
+      <a href="#gallery">图片与缩略图 <span>3</span></a>
+      <a href="#json">原生 JSON <span>1</span></a>
+    </nav>
+
+    <main class="canvas">
+      <div class="empty-state" id="empty-state" hidden>未匹配到对应组件，请清空搜索关键词。</div>
+
+      <section class="group" id="inputs">
+        <div class="group-head">
+          <h2>基础输入与选择 <span class="group-count">8</span></h2>
+          <p><code>src/inputs/</code> · 轻底色无边胶囊输入、前缀/自动单位、浮起卡片分段器与下拉弹层</p>
+        </div>
+        <div class="grid" id="grid-inputs"></div>
+      </section>
+
+      <section class="group" id="inspector">
+        <div class="group-head">
+          <h2>字段说明与操作 <span class="group-count">10</span></h2>
+          <p><code>src/inspector/</code> · 轻量折叠分组、全局方案 A 复位、轻提示弹层与状态标识</p>
+        </div>
+        <div class="grid" id="grid-inspector"></div>
+      </section>
+
+      <section class="group" id="composite">
+        <div class="group-head">
+          <h2>组合配置 <span class="group-count">8</span></h2>
+          <p><code>src/composite/</code> · 紧凑描边、四角圆角、文字排版、九宫格定位、四周留白与双轴范围</p>
+        </div>
+        <div class="grid wide-grid" id="grid-composite"></div>
+      </section>
+
+      <section class="group" id="color">
+        <div class="group-head">
+          <h2>颜色与填充 <span class="group-count">17</span></h2>
+          <p><code>src/color/</code> · 基础单色/透明度（6）、填充与图层（4）、分类调色板（2）、色带与色阶（5）</p>
+        </div>
+        <div class="grid wide-grid" id="grid-color"></div>
+      </section>
+
+      <section class="group" id="gallery">
+        <div class="group-head">
+          <h2>图片与缩略图 <span class="group-count">3</span></h2>
+          <p><code>src/gallery/</code> · 缩略图画廊、背景图片选择与缩放/定位/平铺设置</p>
+        </div>
+        <div class="grid wide-grid" id="grid-gallery"></div>
+      </section>
+
+      <section class="group" id="json">
+        <div class="group-head">
+          <h2>原生 JSON 编辑器 <span class="group-count">1</span></h2>
+          <p><code>@glacier/config-panel-controls/json-editor</code> · 基于共享代码编辑器的只读/可编辑 JSON 面板</p>
+        </div>
+        <div class="grid wide-grid" id="grid-json"></div>
+      </section>
+    </main>
+
+    <script type="module" src="/examples/catalog.js"></script>
+  </body>
+</html>
