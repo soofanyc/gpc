@@ -68,25 +68,89 @@ export class InputField extends PanelControl {
         width: 100%;
         min-width: 0;
         min-height: 30px;
-        border: 1px solid var(--pc-line);
+        border: 1px solid var(--pc-field-border);
         border-radius: var(--pc-radius);
-        background: var(--pc-bg);
+        background: var(--pc-field-bg);
         color: inherit;
         padding: 4px 8px;
         font: inherit;
-        transition: border-color 0.15s, box-shadow 0.15s;
+        font-variant-numeric: tabular-nums;
+        transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
       }
       .control:hover:enabled,
       ::slotted(input:hover:enabled),
       ::slotted(select:hover:enabled) {
-        border-color: color-mix(in srgb, var(--pc-line) 65%, currentColor);
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
       }
+      .control:focus,
       .control:focus-visible,
+      ::slotted(input:focus),
       ::slotted(input:focus-visible),
+      ::slotted(select:focus),
       ::slotted(select:focus-visible) {
         outline: 0;
+        background: var(--pc-bg);
         border-color: var(--pc-accent);
         box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
+      }
+      .control[aria-invalid='true'],
+      ::slotted(input[aria-invalid='true']) {
+        background: var(--pc-bg);
+        border-color: var(--pc-error);
+      }
+      .pill-box {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        min-height: 30px;
+        padding: 0 8px;
+        border: 1px solid var(--pc-field-border);
+        border-radius: var(--pc-radius);
+        background: var(--pc-field-bg);
+        transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+      }
+      .pill-box:hover:not(:has(input:disabled)) {
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
+      }
+      .pill-box:focus-within {
+        background: var(--pc-bg);
+        border-color: var(--pc-accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
+      }
+      .pill-box.invalid {
+        background: var(--pc-bg);
+        border-color: var(--pc-error);
+      }
+      .pill-box input,
+      .pill-box ::slotted(input) {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        min-height: 28px;
+        padding: 3px 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        outline: 0;
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+      }
+      .pill-box input:focus,
+      .pill-box ::slotted(input:focus) {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+      }
+      .prefix {
+        flex: none;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--pc-muted);
+        user-select: none;
+        line-height: 1;
       }
       :host([compact]) .caption {
         display: none;
@@ -154,4 +218,17 @@ export function optionsOf(options = {}) {
   return Array.isArray(options)
     ? options
     : Object.entries(options).map(([value, label]) => ({ value, label }));
+}
+
+const KEYWORD_UNITLESS = /^(?:auto|none|inherit|initial|unset|normal|fit-content|max-content|min-content)$/i;
+const HAS_UNIT_SUFFIX = /(?:px|%|em|rem|vw|vh|vmin|vmax|ch|ex|fr|deg|rad|turn|ms|s)$/i;
+
+/** Hide trailing unit hint when the current text is empty, a keyword like auto, or already carries a unit. */
+export function shouldShowUnit(raw, unit) {
+  if (!unit) return false;
+  const text = String(raw ?? '').trim();
+  if (!text) return false;
+  if (KEYWORD_UNITLESS.test(text)) return false;
+  if (HAS_UNIT_SUFFIX.test(text)) return false;
+  return true;
 }

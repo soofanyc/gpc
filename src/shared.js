@@ -29,6 +29,11 @@ export class PanelControl extends LitElement {
       --pc-popup: var(--gpc-popup, var(--bg-popup, var(--pc-bg)));
       --pc-soft: var(--gpc-subtle, var(--bg-subtle, var(--subtle, light-dark(#eff5f1, #27363a))));
       --pc-line: var(--gpc-border, var(--border-default, var(--line, light-dark(#cfddd6, #425452))));
+      --pc-divider: var(--gpc-divider, color-mix(in srgb, var(--pc-line) 72%, transparent));
+      --pc-field-bg: var(--gpc-field-bg, var(--pc-soft));
+      --pc-field-hover: var(--gpc-field-hover, color-mix(in srgb, var(--pc-soft) 86%, var(--pc-ink) 5%));
+      --pc-field-border: var(--gpc-field-border, transparent);
+      --pc-field-hover-border: var(--gpc-field-hover-border, color-mix(in srgb, var(--pc-line) 65%, transparent));
       --pc-muted: var(--gpc-muted, var(--text-muted, var(--muted, light-dark(#536860, #b1c2bc))));
       --pc-accent: var(--gpc-accent, var(--color-primary, var(--accent, light-dark(#186b57, #8ce0c2))));
       --pc-tint: var(--gpc-tint, var(--color-primary-weak, var(--tint, light-dark(#e1f1e8, #263e38))));
@@ -88,13 +93,29 @@ export class PanelControl extends LitElement {
     select {
       cursor: pointer;
     }
-    button,
-    input:not([type='range']),
-    select {
+    button {
       border: 1px solid var(--pc-line);
       border-radius: var(--pc-radius);
       background: var(--pc-bg);
       padding: 5px 8px;
+    }
+    input:not([type='range']),
+    select {
+      border: 1px solid var(--pc-field-border);
+      border-radius: var(--pc-radius);
+      background: var(--pc-field-bg);
+      padding: 5px 8px;
+      transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    }
+    input:not([type='range']):hover:enabled,
+    select:hover:enabled {
+      background: var(--pc-field-hover);
+      border-color: var(--pc-field-hover-border);
+    }
+    input:not([type='range']):focus,
+    select:focus {
+      background: var(--pc-bg);
+      border-color: var(--pc-accent);
     }
     button:hover:enabled {
       background-color: var(--pc-soft);
@@ -247,4 +268,84 @@ export function moveItem(items, from, to) {
   if (from >= 0 && to >= 0 && from < result.length && to < result.length)
     result.splice(to, 0, result.splice(from, 1)[0]);
   return result;
+}
+
+/** Shared surface and layout rules for floating [popover] panels across gpc-* controls. */
+export const popoverSurfaceStyles = css`
+  .gpc-popover {
+    margin: 0;
+    padding: 10px;
+    position: fixed;
+    inset: auto;
+    border: 1px solid var(--pc-line);
+    border-radius: 10px;
+    background: var(--pc-popup);
+    color: var(--pc-ink);
+    box-shadow: var(--pc-shadow-floating);
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: start;
+  }
+  .gpc-popover:not(:popover-open) {
+    display: none;
+  }
+  .gpc-popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--pc-divider);
+  }
+  .gpc-popover-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--pc-ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gpc-popover-close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    min-height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--pc-muted);
+  }
+  .gpc-popover-close:hover:enabled {
+    background: var(--pc-soft);
+    color: var(--pc-ink);
+  }
+  .gpc-popover-close svg {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+`;
+
+/** Position a fixed [popover] near its anchor without overflowing the viewport. */
+export function positionFloatingPopover(anchor, popover, { align = 'end', gap = 6, margin = 8 } = {}) {
+  if (!anchor || !popover) return;
+  const r = anchor.getBoundingClientRect();
+  const pw = popover.offsetWidth || 240;
+  const ph = popover.offsetHeight || 120;
+  const rawLeft = align === 'start' ? r.left : align === 'center' ? r.left + r.width / 2 - pw / 2 : r.right - pw;
+  const left = Math.max(margin, Math.min(rawLeft, window.innerWidth - pw - margin));
+  const below = r.bottom + gap;
+  const above = r.top - ph - gap;
+  const top = below + ph <= window.innerHeight - margin || above < margin ? below : above;
+  popover.style.left = Math.round(left) + 'px';
+  popover.style.top = Math.round(Math.max(margin, Math.min(top, window.innerHeight - ph - margin))) + 'px';
 }

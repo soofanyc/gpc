@@ -8,7 +8,8 @@
 | `gpc-typed-value` | 文本框加快捷值，或分段单选加数字框 | CSS 宽度、ECharts 柱宽、布尔值或数值类型的平滑度 |
 | `gpc-position` | 两个数字框或两组分段单选 | 绘图区圆心、舞台坐标和图例水平／垂直位置 |
 | `gpc-insets` | 四个数字框与四条可拖动的边 | 调整矩形四边的像素留白 |
-| `gpc-stroke` | 线宽、线型、颜色和可展开的颜色透明度 | HTML/CSS Canvas 的边框、ECharts 地图的区域边界 |
+| `gpc-stroke` | 2 行紧凑描边：颜色与可展开透明度 + 线宽/线型及分边线宽弹层 | HTML/CSS Canvas 的边框、ECharts 地图的区域边界 |
+| `gpc-corners` | 1 行统一圆角输入 + 行尾 2×2 四角弹层（支持数值、CSS 文本或原生输入插槽） | HTML/CSS Canvas 圆角、ECharts 容器/卡片/提示框圆角 |
 | `gpc-typography` | 字体、字号、颜色、字重和字形（按传入项动态裁剪） | ECharts 默认文字、主副标题、图例、轴标签及 HTML/CSS 文字排版 |
 | `gpc-box-position` | 3×3 九宫格快捷锚点与可折叠四边精确边距 | ECharts 标题、图例、色阶及定位盒的二维锚点与边距 |
 
@@ -33,7 +34,11 @@ stroke.config = {
 };
 ```
 
-需要行内百分比时，另传 `opacity` 的 `gpc-opacity` 配置。控件会自动把透明度合成到颜色色块的 `previewFill` 上，并以等高描边胶囊显示百分比；点开胶囊展开无标签棋盘格透明轨道。`color.disabled` 和 `opacity.disabled` 分别控制颜色和透明度。宿主把透明度写回该颜色。CSS 宿主通过 `width.edges` 提供一边或四边的文本输入配置，保留原单位和表达式。`line.options` 可以增加双线等 CSS 线型。源码定位、属性详情和原始 CSS 输入通过插槽接入。[描边验收示例](http://127.0.0.1:43230/examples/color-showcase.html#stroke)
+需要行内百分比时，另传 `opacity` 的 `gpc-opacity` 配置。控件会自动把透明度合成到颜色色块的 `previewFill` 上，并以等高轻底色胶囊显示百分比；点开胶囊展开无标签棋盘格透明轨道。`color.disabled` 和 `opacity.disabled` 分别控制颜色和透明度。宿主把透明度写回该颜色。CSS 宿主通过 `width.edges` 提供一边或四边的文本输入配置：单边直接行内编辑；多边时行内显示分边摘要，点击行尾入口在 2×2 弹层中编辑各边，`focusWidth(property)` 会自动展开弹层并聚焦对应边。`line.options` 可以增加双线等 CSS 线型。源码定位、属性详情和原始 CSS 输入（`slot="color-value"` 将无缝嵌入颜色胶囊内）通过插槽接入。[描边验收示例](http://127.0.0.1:43230/examples/color-showcase.html#stroke)
+
+## 四角圆角
+
+给 `gpc-corners.config` 传入 `all`（统一圆角字段配置）与 `corners`（4 个角配置：`top-left`、`top-right`、`bottom-left`、`bottom-right`），可选 `linked`、`onToggleLinked(nextLinked)`、`unit` 与 `target`。默认占 1 行，点击行尾四角按钮弹出 2×2 浮层编辑各角；传 `linked: false` 时行内展示四角摘要。宿主也可以用 `slot="all"` 与 `slot="top-left"` 等具名插槽传入原生 `<input>`，调用 `focusCorner(keyOrProperty)` 可自动展开弹层并聚焦对应角。
 
 ## 四周留白
 

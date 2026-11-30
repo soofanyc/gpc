@@ -33,8 +33,8 @@ class FillLayers extends PanelControl {
         align-items: center;
         gap: 4px;
         padding: 3px;
-        border: 1px solid var(--pc-line);
-        border-radius: 6px;
+        border: 1px solid var(--pc-divider);
+        border-radius: var(--pc-radius);
       }
       .layer.selected {
         border-color: var(--pc-accent);
@@ -68,8 +68,8 @@ class FillLayers extends PanelControl {
       .actions {
         flex-wrap: wrap;
       }
-      :host([compact]) .list { gap: 3px; }
-      :host([compact]) .layer { gap: 2px; min-height: 37px; padding: 1px 3px; border-color: transparent; }
+      :host([compact]) .list { gap: 2px; }
+      :host([compact]) .layer { gap: 2px; min-height: 32px; padding: 1px 3px; border-color: transparent; }
       :host([compact]) .layer.selected { border-color: var(--pc-accent); }
       :host([compact]) .layer:not(.selected):hover { background: var(--pc-soft); }
       :host([compact]) .item { padding: 4px; gap: 7px; }

@@ -315,11 +315,14 @@ class ColorInput extends PanelControl {
   render() {
     const { value = '', label = '颜色', previewFill, disabled, swatchOnly } = this.config;
     const visible = this.draft ? this.paint(this.draft.parsed) : previewFill || value;
+    const hasSlottedValue = Boolean(this.querySelector(':scope > [slot="value"]'));
+    const pureSwatch = Boolean(swatchOnly && !hasSlottedValue);
     return html`<div class="column">
       ${swatchOnly || this.hasAttribute('compact') ? nothing : this.heading()}
-      <div class="field"><button type="button" ?disabled=${disabled} aria-label=${label + '取色'} aria-haspopup="dialog"
+      <div class=${'field' + (pureSwatch ? ' swatch-only' : '')}><button type="button" ?disabled=${disabled} aria-label=${label + '取色'} aria-haspopup="dialog"
         aria-expanded=${Boolean(this.draft)} @click=${this.open}>${chip(visible)}</button>
-        ${swatchOnly ? nothing : previewFill && !value ? html`<button type="button" ?disabled=${disabled} @click=${this.open}>改为单色</button>` :
+        <slot name="value" @slotchange=${() => this.requestUpdate()}></slot>
+        ${hasSlottedValue || swatchOnly ? nothing : previewFill && !value ? html`<button type="button" ?disabled=${disabled} @click=${this.open}>改为单色</button>` :
           html`<input class="mono" spellcheck="false" aria-label=${label} placeholder=${this.config.placeholder ?? ''}
             aria-invalid=${Boolean(this.error)} ?disabled=${disabled} .value=${live(this.fieldText ?? this.draft?.parsed.value ?? value)}
             @input=${e => { this.fieldText = e.target.value; this.error = ''; this.requestUpdate(); }}
@@ -333,6 +336,7 @@ class ColorInput extends PanelControl {
                 this.requestUpdate();
               }
             }} />`}
+        <slot name="end"></slot>
       </div>${this.error ? html`<small class="error" role="alert">${this.error}</small>` : nothing}</div>
       <div class="picker" popover="auto" role="dialog" aria-label=${label + '取色器'}
         @keydown=${e => {

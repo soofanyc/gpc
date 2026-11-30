@@ -66,19 +66,20 @@ class FontFamilyField extends InputField {
         display: flex;
         align-items: center;
         gap: 7px;
-        border: 1px solid var(--pc-line);
-        border-radius: 7px;
-        background: var(--pc-bg);
+        border: 1px solid var(--pc-field-border);
+        border-radius: var(--pc-radius);
+        background: var(--pc-field-bg);
         text-align: left;
-        transition: border-color 0.15s, box-shadow 0.15s;
+        transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
       }
       .trigger:hover:enabled {
-        background: var(--pc-bg);
-        border-color: color-mix(in srgb, var(--pc-line) 65%, currentColor);
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
       }
       .trigger[aria-expanded='true'],
       .trigger:focus-visible {
         outline: 0;
+        background: var(--pc-bg);
         border-color: var(--pc-accent);
         box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
       }
@@ -86,7 +87,7 @@ class FontFamilyField extends InputField {
         width: 18px;
         height: 18px;
         border-radius: 4px;
-        background: var(--pc-soft);
+        background: var(--pc-bg);
         color: var(--pc-muted);
         font-size: 11px;
         display: grid;
@@ -115,9 +116,9 @@ class FontFamilyField extends InputField {
         max-width: calc(100vw - 16px);
         border: 1px solid var(--pc-line);
         border-radius: 10px;
-        background: var(--pc-bg);
+        background: var(--pc-popup);
         color: inherit;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+        box-shadow: var(--pc-shadow-floating);
         overflow: hidden;
       }
       .popover:not(:popover-open) {

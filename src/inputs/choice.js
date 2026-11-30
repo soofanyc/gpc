@@ -143,19 +143,21 @@ class SelectField extends InputField {
         display: flex;
         align-items: center;
         gap: 6px;
-        border: 1px solid var(--pc-line);
+        border: 1px solid var(--pc-field-border);
         border-radius: var(--pc-radius);
-        background: var(--pc-bg);
+        background: var(--pc-field-bg);
         color: inherit;
         text-align: left;
         user-select: none;
-        transition: border-color 0.15s, box-shadow 0.15s;
+        transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
       }
       .select:hover:not([data-disabled]) .trigger {
-        border-color: color-mix(in srgb, var(--pc-line) 65%, currentColor);
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
       }
       .select[data-open] .trigger,
       .select:focus-within .trigger {
+        background: var(--pc-bg);
         border-color: var(--pc-accent);
         box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
       }
@@ -662,9 +664,12 @@ class SegmentsField extends InputField {
         gap: 2px;
         min-height: 30px;
         padding: 2px;
-        border: 1px solid var(--pc-line);
+        border: 0;
         border-radius: var(--pc-radius);
         background: var(--pc-soft);
+      }
+      :host([compact]) .segments {
+        min-height: 26px;
       }
       .segments label {
         display: grid;
@@ -686,16 +691,30 @@ class SegmentsField extends InputField {
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 5px;
-        padding: 2px 6px;
+        gap: 4px;
+        border-radius: calc(var(--pc-radius) - 1px);
+        padding: 2px 7px;
         color: var(--pc-muted);
-        transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+        font-size: 12px;
+        transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+      }
+      .segments label:hover input:enabled:not(:checked) + span {
+        color: var(--pc-ink);
       }
       .segments input:checked + span {
-        color: var(--pc-accent);
+        color: var(--pc-ink);
         background: var(--pc-bg);
         font-weight: 600;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 1px 2px color-mix(in srgb, currentColor 10%, transparent),
+          0 0 0 0.5px color-mix(in srgb, var(--pc-line) 70%, transparent);
+      }
+      .segments .seg-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        font-size: 12px;
+        line-height: 1;
       }
       .segments input:focus-visible + span {
         outline: 2px solid var(--pc-accent);
@@ -718,18 +737,19 @@ class SegmentsField extends InputField {
       <div class="segments" role="radiogroup" aria-label=${label ?? ''} aria-disabled=${Boolean(disabled)}>
         ${optionsOf(options).map(
           (o) =>
-            html`<label
+            html`<label title=${o.title ?? nothing}
               ><input
                 type="radio"
                 name="choice"
                 value=${o.value}
+                aria-label=${o.ariaLabel ?? (o.icon && !o.label ? o.title ?? o.value : nothing)}
                 ?disabled=${disabled || o.disabled}
                 .checked=${live(o.value === value)}
                 @change=${(e) => {
                   if (e.target.checked) onChange?.(o.value);
                   this.requestUpdate();
                 }}
-              /><span>${o.label}</span></label
+              /><span>${o.icon ? html`<i class="seg-icon" aria-hidden="true">${o.icon}</i>` : nothing}${o.label ?? ''}</span></label
             >`
         )}
       </div>

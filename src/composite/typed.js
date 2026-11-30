@@ -1,5 +1,6 @@
 import { css, html, nothing } from 'lit';
 import { PanelControl, register } from '../shared.js';
+import { shouldShowUnit } from '../inputs/field.js';
 import '../inputs/text.js';
 import '../inputs/number.js';
 import '../inputs/choice.js';
@@ -9,6 +10,53 @@ class TypedValue extends PanelControl {
   static styles = [
     PanelControl.styles,
     css`
+      .slot-box {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        min-height: 30px;
+        padding: 0 8px;
+        border: 1px solid var(--pc-field-border);
+        border-radius: var(--pc-radius);
+        background: var(--pc-field-bg);
+        transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+      }
+      .slot-box:hover:not([data-disabled]) {
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
+      }
+      .slot-box:focus-within {
+        background: var(--pc-bg);
+        border-color: var(--pc-accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
+      }
+      .slot-box.invalid {
+        background: var(--pc-bg);
+        border-color: var(--pc-error);
+      }
+      .slot-box ::slotted(input) {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        min-height: 28px;
+        padding: 3px 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        outline: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .slot-prefix,
+      .slot-unit {
+        flex: none;
+        font-size: 11px;
+        color: var(--pc-muted);
+        user-select: none;
+      }
+      .slot-prefix {
+        font-weight: 500;
+      }
       .picks {
         display: flex;
         align-items: center;
@@ -23,6 +71,13 @@ class TypedValue extends PanelControl {
       }
       .picks button {
         padding: 3px 7px;
+        border-color: transparent;
+        background: var(--pc-soft);
+        font-size: 12px;
+      }
+      .picks button:hover:enabled {
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
       }
       .type {
         margin: 5px 0 0;
@@ -154,6 +209,8 @@ class TypedValue extends PanelControl {
       scope: c.scope,
       label: c.label,
       caption: c.caption,
+      prefix: c.prefix,
+      unit: c.unit,
       value: c.value == null ? '' : String(c.value),
       placeholder: c.placeholder,
       disabled: c.disabled,
@@ -174,7 +231,15 @@ class TypedValue extends PanelControl {
     const type =
       c.value == null ? '' : { number: '数值', string: '字符串', boolean: '布尔值' }[typeof c.value];
     const input = this.querySelector('input');
-    return html`${this.nativeSlot()}${input ? nothing : html`<gpc-text .config=${text}></gpc-text>`} ${c.presets?.length
+    const wrapSlot = Boolean(input && (c.prefix || c.unit));
+    const showSlotUnit = wrapSlot && shouldShowUnit(input.value || c.value, c.unit);
+    return html`${wrapSlot
+        ? html`<div class=${'slot-box' + (c.invalid ? ' invalid' : '')} ?data-disabled=${Boolean(c.disabled)}>
+            ${c.prefix ? html`<span class="slot-prefix" aria-hidden="true">${c.prefix}</span>` : nothing}
+            ${this.nativeSlot()}
+            ${showSlotUnit ? html`<span class="slot-unit">${c.unit}</span>` : nothing}
+          </div>`
+        : this.nativeSlot()}${input ? nothing : html`<gpc-text .config=${text}></gpc-text>`} ${c.presets?.length
         ? html`<div class="picks">
             <span>填入</span>${c.presets.map(
               (p) =>

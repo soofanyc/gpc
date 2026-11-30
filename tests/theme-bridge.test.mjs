@@ -116,6 +116,7 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 六套活跃主题根变量，�
             body: resolveColor('--text-body'),
             muted: resolveColor('--text-muted'),
             card: resolveColor('--bg-card'),
+            subtle: resolveColor('--bg-subtle'),
             popup: resolveColor('--bg-popup'),
             border: resolveColor('--border-default'),
             primary: resolveColor('--color-primary'),
@@ -137,8 +138,15 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 六套活跃主题根变量，�
           const multiErr = multiRoot.querySelector('.error');
           const hintBtn = document.querySelector('#hint').shadowRoot.querySelector('button.trigger');
           const numBox = document.querySelector('#num').shadowRoot.querySelector('.box');
+          const numInput = document.querySelector('#num').shadowRoot.querySelector('input');
           const numLabel = document.querySelector('#num').shadowRoot.querySelector('gpc-field-label');
           const swHostCs = getComputedStyle(swHost);
+          const numBgRest = getComputedStyle(numBox).backgroundColor;
+          const numBorderRest = getComputedStyle(numBox).borderTopColor;
+          numInput.focus();
+          const numBgFocus = getComputedStyle(numBox).backgroundColor;
+          const numBorderFocus = getComputedStyle(numBox).borderTopColor;
+          numInput.blur();
 
           return {
             expected,
@@ -153,8 +161,10 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 六套活跃主题根变量，�
             multiBtnColor: getComputedStyle(multiBtn).color,
             multiErrColor: getComputedStyle(multiErr).color,
             hintWarnColor: getComputedStyle(hintBtn).color,
-            numBg: getComputedStyle(numBox).backgroundColor,
-            numBorder: getComputedStyle(numBox).borderTopColor,
+            numBgRest,
+            numBorderRest,
+            numBgFocus,
+            numBorderFocus,
             numCaptionColor: getComputedStyle(numLabel).color,
             numRadius: getComputedStyle(numBox).borderRadius
           };
@@ -173,8 +183,10 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 六套活跃主题根变量，�
       assert.equal(actual.multiBtnColor, actual.expected.actionInk, `${themeId}: gpc-multiline primary ink`);
       assert.equal(actual.multiErrColor, actual.expected.error, `${themeId}: gpc-multiline error color`);
       assert.equal(actual.hintWarnColor, actual.expected.warning, `${themeId}: gpc-info-hint warn color`);
-      assert.equal(actual.numBg, actual.expected.card, `${themeId}: gpc-number surface`);
-      assert.equal(actual.numBorder, actual.expected.border, `${themeId}: gpc-number border`);
+      assert.equal(actual.numBgRest, actual.expected.subtle, `${themeId}: gpc-number frameless subtle surface`);
+      assert.equal(actual.numBorderRest, 'rgba(0, 0, 0, 0)', `${themeId}: gpc-number transparent rest border`);
+      assert.equal(actual.numBgFocus, actual.expected.card, `${themeId}: gpc-number focused card surface`);
+      assert.equal(actual.numBorderFocus, actual.expected.primary, `${themeId}: gpc-number focused accent border`);
       assert.equal(actual.numCaptionColor, actual.expected.muted, `${themeId}: gpc-number muted caption`);
       assert.equal(actual.numRadius, '6px', `${themeId}: default --pc-radius`);
     }

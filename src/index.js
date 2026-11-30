@@ -1,5 +1,6 @@
 import './composite/pair.js';
 export { strokeLineTypes } from './composite/stroke.js';
+import './composite/corners.js';
 export { typographyFontWeights, typographyFontStyles } from './composite/typography.js';
 export { boxHorizontalOptions, boxVerticalOptions, boxAnchorPositions } from './composite/box-position.js';
 import './composite/insets.js';

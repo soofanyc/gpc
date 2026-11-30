@@ -1,6 +1,6 @@
 # config-panel-controls
 
-配置面板共享的浏览器控件库（共 43 个 `gpc-*` 自定义元素）。原生 DOM、Alpine 和 React 可在侧栏中共用同一套控件。控件管理输入、预览和校验；宿主决定字段映射与数据保存。全库统一执行**全局唯一回退与轻提示模式**（未改不显回退，已改在标签左侧显示 `5px` 主题点并在悬停时原位切换为 `14px` 矢量复位箭头，字段提示与来源统一收进 `gpc-info-hint` 轻浮层）。保存 ECharts 通用外观时，宿主必须使用[唯一保存入口](../ui-component/AGENTS.md#echarts-通用外观的唯一保存入口)。
+配置面板共享的浏览器控件库（共 45 个 `gpc-*` 自定义元素）。原生 DOM、Alpine 和 React 可在侧栏中共用同一套控件。控件管理输入、预览和校验；宿主决定字段映射与数据保存。全库统一采用无硬边轻底色胶囊表面语言（`--pc-field-bg` / `--pc-soft` → 悬停微加深 → 聚焦切 `--pc-bg` + 主题描边）与**全局唯一回退与轻提示模式**（未改不显回退，已改在标签左侧显示 `5px` 主题点并在悬停时原位切换为 `14px` 矢量复位箭头，字段提示与来源统一收进 `gpc-info-hint` 轻浮层）。保存 ECharts 通用外观时，宿主必须使用[唯一保存入口](../ui-component/AGENTS.md#echarts-通用外观的唯一保存入口)。
 
 ## 组件速查
 
@@ -10,9 +10,9 @@
 | --- | --- | --- | --- | --- |
 | 颜色与填充（17） | 基础：`color`、`opacity`、`fill-mode`、`item-colors`、`color-list`、`scale-strip`<br>填充：`fill`、`fill-geometry`、`gradient-stops`、`fill-layers`<br>调色板：`color-palette-picker`、`color-palette-editor`<br>色带与色阶：`color-ramp-picker`、`color-ramp-editor`、`color-scale`、`scale-ramp`、`scale-bands` | [src/color/](src/color/README.md) | [颜色与填充](docs/controls.md) | [集中展示与验收](http://127.0.0.1:43230/examples/color-showcase.html) · [单控场景](http://127.0.0.1:43230/examples/index.html) |
 | 基础输入（8） | `number`、`text`、`switch`、`select`、`segments`、`font-family`、`search`、`multiline` | `src/inputs/` | [基础输入](docs/input-controls.md) · [搜索与多行](docs/text-entry.md) | [数值与选择](http://127.0.0.1:43230/examples/inputs.html) · [文本输入](http://127.0.0.1:43230/examples/text-entry.html) |
-| 组合配置（5） | `range`、`typed-value`、`position`、`insets`、`stroke` | `src/composite/` | [组合配置](docs/composite-inputs.md) | [组合配置](http://127.0.0.1:43230/examples/composite.html) · [留白](http://127.0.0.1:43230/examples/insets.html) |
+| 组合配置（8） | `range`、`typed-value`、`position`、`insets`、`stroke`、`corners`、`typography`、`box-position` | `src/composite/` | [组合配置](docs/composite-inputs.md) | [组合配置](http://127.0.0.1:43230/examples/composite.html) · [留白](http://127.0.0.1:43230/examples/insets.html) |
 | 图片与缩略图（3） | `thumbnail-gallery`、`image-picker`、`background-image-settings` | `src/gallery/` | [图片与画廊](docs/image-gallery.md) | [背景图片与缩略图](http://127.0.0.1:43230/examples/image-gallery.html) |
-| 字段说明与操作（9） | `field-label`、`feedback`、`info-hint`、`tag`、`count`、`reset`、`locate`、`remove`、`filter-chip` | `src/inspector/` | [字段操作](docs/inspector.md) | [标签与操作](http://127.0.0.1:43230/examples/inspector.html) |
+| 字段说明与操作（10） | `field-label`、`feedback`、`info-hint`、`section`、`tag`、`count`、`reset`、`locate`、`remove`、`filter-chip` | `src/inspector/` | [字段操作](docs/inspector.md) | [标签与操作](http://127.0.0.1:43230/examples/inspector.html) |
 | 原生 JSON（1） | `json-editor`（独立子入口 `@glacier/config-panel-controls/json-editor`） | `src/json-editor/` | [JSON 编辑器](docs/json-editor.md) | [JSON 编辑](http://127.0.0.1:43230/examples/json-editor.html) |
 
 ## 运行展示与实例

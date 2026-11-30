@@ -42,8 +42,8 @@ class Fill extends PanelControl {
   static styles = [PanelControl.styles, css`
     :host { grid-column: 1 / -1; }
     .fill-card {
-      border: 1px solid var(--pc-line);
-      border-radius: 10px;
+      border: 1px solid var(--pc-divider);
+      border-radius: 8px;
       background: var(--pc-bg);
       overflow: hidden;
     }
@@ -108,22 +108,26 @@ class Fill extends PanelControl {
 
     .editor {
       display: grid;
-      gap: 9px;
-      padding: 10px;
-      border-top: 1px solid var(--pc-line);
+      gap: 8px;
+      padding: 9px;
+      border-top: 1px solid var(--pc-divider);
       background: var(--pc-bg);
     }
     .solid-row { display: flex; align-items: center; gap: 6px; }
     .solid-row gpc-color { flex: 1; }
     .solid-row:has(slot[name=value]) gpc-color { flex: none; }
     ::slotted([slot=value]) { flex: 1; min-width: 0; }
-    .alpha-disclosure { padding: 4px 6px; font-variant-numeric: tabular-nums; }
+    .alpha-disclosure {
+      padding: 4px 7px; min-height: 30px; border-color: var(--pc-field-border); background: var(--pc-field-bg);
+      font-variant-numeric: tabular-nums;
+    }
+    .alpha-disclosure:hover:enabled { background: var(--pc-field-hover); border-color: var(--pc-field-hover-border); }
 
     .level {
       display: grid;
       gap: 6px;
-      padding: 8px 10px;
-      border-top: 1px solid var(--pc-line);
+      padding: 8px 9px;
+      border-top: 1px solid var(--pc-divider);
       background: var(--pc-bg);
     }
     .level .heading { font-size: 12px; color: var(--pc-muted); }

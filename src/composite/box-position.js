@@ -55,8 +55,8 @@ class BoxPosition extends PanelControl {
         grid-template-rows: repeat(3, 18px);
         gap: 3px;
         padding: 4px;
-        border: 1px solid var(--pc-line);
-        border-radius: 7px;
+        border: 1px solid var(--pc-divider);
+        border-radius: var(--pc-radius);
         background: var(--pc-soft);
         flex: none;
       }

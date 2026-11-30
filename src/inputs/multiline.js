@@ -14,11 +14,12 @@ class MultilineField extends PanelControl {
     label { font-weight:600; }
     small { color:var(--pc-muted); }
     textarea { display:block; width:100%; min-width:0; resize:vertical; padding:8px 10px;
-      color:inherit; background:var(--pc-bg); border:1px solid var(--pc-line); border-radius:var(--pc-radius);
-      font:inherit; line-height:1.5; }
+      color:inherit; background:var(--pc-field-bg); border:1px solid var(--pc-field-border); border-radius:var(--pc-radius);
+      font:inherit; line-height:1.5; transition:background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease; }
+    textarea:hover:enabled { background:var(--pc-field-hover); border-color:var(--pc-field-hover-border); }
     textarea.code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
-    textarea:focus-visible { outline:2px solid var(--pc-accent); outline-offset:1px; }
-    textarea[aria-invalid=true] { border-color:var(--pc-error); }
+    textarea:focus, textarea:focus-visible { outline:0; background:var(--pc-bg); border-color:var(--pc-accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent); }
+    textarea[aria-invalid=true] { background:var(--pc-bg); border-color:var(--pc-error); }
     textarea:disabled { opacity:.55; }
     .error { margin:0; }
     .actions { margin-block-start:3px; }

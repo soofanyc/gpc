@@ -12,21 +12,27 @@ class NumberField extends DraftField {
         align-items: center;
         min-width: 0;
         min-height: 30px;
-        border: 1px solid var(--pc-line);
+        border: 1px solid var(--pc-field-border);
         border-radius: var(--pc-radius);
-        background: var(--pc-bg);
+        background: var(--pc-field-bg);
         overflow: hidden;
-        transition: border-color 0.15s, box-shadow 0.15s;
+        transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
       }
       .box:hover:not(:has(input:disabled)) {
-        border-color: color-mix(in srgb, var(--pc-line) 65%, currentColor);
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
       }
       .box:focus-within {
+        background: var(--pc-bg);
         border-color: var(--pc-accent);
         box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
       }
       .box.invalid {
+        background: var(--pc-bg);
         border-color: var(--pc-error);
+      }
+      .box .prefix {
+        padding-inline-start: 8px;
       }
       .box input {
         flex: 1 1 0;
@@ -39,6 +45,16 @@ class NumberField extends DraftField {
         appearance: textfield;
         text-align: center;
         font-variant-numeric: tabular-nums;
+      }
+      .box input:hover:enabled,
+      .box input:focus {
+        background: transparent;
+        border: 0;
+      }
+      .box.no-steps input,
+      .box.has-prefix input {
+        text-align: start;
+        padding-inline: 6px;
       }
       .box input::-webkit-inner-spin-button,
       .box input::-webkit-outer-spin-button {
@@ -53,17 +69,17 @@ class NumberField extends DraftField {
         border-radius: 0;
         background: transparent;
         color: var(--pc-muted);
-        transition: background-color 0.12s, color 0.12s;
+        transition: background-color 120ms ease, color 120ms ease;
       }
       .box button:hover:enabled {
-        background: var(--pc-soft);
+        background: color-mix(in srgb, var(--pc-ink) 7%, transparent);
         color: inherit;
       }
       .box button:focus-visible {
         outline-offset: -2px;
       }
       .unit {
-        padding-inline-end: 4px;
+        padding-inline-end: 6px;
         user-select: none;
       }
       @media (pointer: coarse) {
@@ -110,27 +126,50 @@ class NumberField extends DraftField {
     this.apply(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, next)));
   }
   render() {
-    const { label = '', value, min, max, step, unit, hint, disabled, onReset } = this.config;
+    const {
+      label = '',
+      value,
+      min,
+      max,
+      step,
+      unit,
+      prefix,
+      placeholder = '自动',
+      stepButtons = true,
+      hint,
+      disabled,
+      onReset
+    } = this.config;
     const displayed = this.draft ?? (Number.isFinite(value) ? String(value) : '');
     const current = this.draft != null && this.draft !== '' ? Number(this.draft) : value;
+    const showUnit = Boolean(unit && displayed !== '');
+    const boxClass = [
+      'box',
+      this.error ? 'invalid' : '',
+      !stepButtons ? 'no-steps' : '',
+      prefix ? 'has-prefix' : ''
+    ].filter(Boolean).join(' ');
     return html`<div class="field">
       ${this.caption('数字输入', onReset && (() => this.apply(undefined, true)))}
-      <div class=${'box' + (this.error ? ' invalid' : '')}>
-        <button
-          type="button"
-          aria-label=${'减小' + label}
-          ?disabled=${disabled || (min != null && Number.isFinite(current) && current <= min)}
-          @mousedown=${(e) => e.preventDefault()}
-          @click=${() => this.stepBy(-1)}
-        >
-          −
-        </button>
+      <div class=${boxClass}>
+        ${stepButtons
+          ? html`<button
+              type="button"
+              aria-label=${'减小' + label}
+              ?disabled=${disabled || (min != null && Number.isFinite(current) && current <= min)}
+              @mousedown=${(e) => e.preventDefault()}
+              @click=${() => this.stepBy(-1)}
+            >
+              −
+            </button>`
+          : nothing}
+        ${prefix ? html`<span class="prefix" aria-hidden="true">${prefix}</span>` : nothing}
         <input
           id="input"
           type="number"
           inputmode="decimal"
           aria-label=${label}
-          placeholder="自动"
+          placeholder=${placeholder}
           min=${min ?? nothing}
           max=${max ?? nothing}
           step=${step ?? 'any'}
@@ -142,7 +181,7 @@ class NumberField extends DraftField {
           aria-description=${this.error && this.config.onFeedback ? this.error : nothing}
           .value=${live(displayed)}
           @input=${(e) => {
-            const needUpdate = (this.draft === null && this.config.showDraft) || min != null || max != null;
+            const needUpdate = (this.draft === null && this.config.showDraft) || min != null || max != null || Boolean(unit);
             this.draft = e.target.value;
             this.clearError();
             if (needUpdate) this.requestUpdate();
@@ -164,16 +203,18 @@ class NumberField extends DraftField {
             if (e.key === 'Enter' && this.commit(e.target)) e.target.blur();
           }}
         />
-        ${unit ? html`<span class="unit">${unit}</span>` : nothing}
-        <button
-          type="button"
-          aria-label=${'增大' + label}
-          ?disabled=${disabled || (max != null && Number.isFinite(current) && current >= max)}
-          @mousedown=${(e) => e.preventDefault()}
-          @click=${() => this.stepBy(1)}
-        >
-          ＋
-        </button>
+        ${showUnit ? html`<span class="unit">${unit}</span>` : nothing}
+        ${stepButtons
+          ? html`<button
+              type="button"
+              aria-label=${'增大' + label}
+              ?disabled=${disabled || (max != null && Number.isFinite(current) && current >= max)}
+              @mousedown=${(e) => e.preventDefault()}
+              @click=${() => this.stepBy(1)}
+            >
+              ＋
+            </button>`
+          : nothing}
       </div>
       ${hint ? html`<span class="hint" id="hint">${hint}</span>` : nothing} ${this.feedback()}
     </div>`;

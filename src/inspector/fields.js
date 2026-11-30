@@ -33,15 +33,29 @@ class FieldLabel extends PanelControl {
       .value {
         display: flex;
         align-items: center;
-        gap: 3px;
+        gap: 4px;
         min-width: 0;
-        border: 1px solid var(--pc-line);
-        border-radius: 6px;
-        background: var(--pc-bg);
+        border: 1px solid var(--pc-field-border);
+        border-radius: var(--pc-radius);
+        background: var(--pc-field-bg);
+        transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+      }
+      .value:hover:not(:has([disabled])) {
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
       }
       .value:focus-within {
-        outline: 2px solid var(--pc-accent);
-        outline-offset: 1px;
+        background: var(--pc-bg);
+        border-color: var(--pc-accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
+      }
+      .prefix {
+        flex: none;
+        padding-inline-start: 7px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--pc-muted);
+        user-select: none;
       }
       ::slotted([aria-invalid='true']) {
         outline: 1px solid var(--pc-error);
@@ -56,6 +70,7 @@ class FieldLabel extends PanelControl {
         border-radius: inherit;
         padding: 4px 6px;
         font: inherit;
+        font-variant-numeric: tabular-nums;
       }
       .unit {
         padding-inline-end: 7px;
@@ -103,7 +118,7 @@ class FieldLabel extends PanelControl {
     }
   }
   render() {
-    const { label = '', unit, source, htmlFor } = this.config;
+    const { label = '', unit, prefix, source, htmlFor } = this.config;
     const input = this.querySelector(':scope > [slot=control]');
     this.toggleAttribute('has-control', Boolean(input));
     if (input && !input.id) input.id = 'gpc-input-' + ++nextInputId;
@@ -115,7 +130,7 @@ class FieldLabel extends PanelControl {
         ><slot name="caption"></slot>${source ? html`<small>${source}</small>` : nothing}</span
       >
       <span class=${input ? 'value' : unit ? '' : 'empty-control'}
-        ><slot name="control" @slotchange=${() => this.requestUpdate()}></slot> ${unit
+        >${input && prefix ? html`<span class="prefix" aria-hidden="true">${prefix}</span>` : nothing}<slot name="control" @slotchange=${() => this.requestUpdate()}></slot> ${unit
           ? html`<span class="unit">${unit}</span>`
           : nothing}</span
       >

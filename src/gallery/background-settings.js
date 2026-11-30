@@ -76,10 +76,10 @@ class BackgroundSettings extends PanelControl {
       .anchors {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        padding: 3px;
-        gap: 2px;
-        border: 1px solid var(--pc-line);
-        border-radius: 5px;
+        padding: 4px;
+        gap: 3px;
+        border: 1px solid var(--pc-divider);
+        border-radius: var(--pc-radius);
         background: var(--pc-soft);
       }
       .anchors button {

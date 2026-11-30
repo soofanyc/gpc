@@ -2,17 +2,35 @@ import { css } from 'lit';
 
 export const colorInputStyles = css`
   :host > .column { gap:4px; }
-  .field { display:flex; align-items:center; min-width:0; min-height:30px; gap:5px; padding:3px 6px 3px 4px; border:1px solid var(--pc-line); border-radius:7px; background:var(--pc-bg); transition:border-color 0.15s, box-shadow 0.15s; }
-  .field:hover:not(:has(input:disabled)) { border-color:color-mix(in srgb, var(--pc-line) 65%, currentColor); }
-  .field:focus-within { border-color:var(--pc-accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent); }
-  .field input { width:100%; border:0; padding:2px 3px; background:transparent; }
-  .field button { display:grid; place-items:center; padding:0; border:0; background:none; }
+  .field {
+    display:flex; align-items:center; min-width:0; min-height:30px; gap:6px;
+    padding:3px 7px 3px 5px; border:1px solid var(--pc-field-border); border-radius:var(--pc-radius);
+    background:var(--pc-field-bg);
+    transition:background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  }
+  .field.swatch-only { padding:3px; justify-content:center; }
+  .field:hover:not(:has(input:disabled)) { background:var(--pc-field-hover); border-color:var(--pc-field-hover-border); }
+  .field:focus-within { background:var(--pc-bg); border-color:var(--pc-accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent); }
+  .field input,
+  .field ::slotted([slot='value']) {
+    flex:1 1 0; width:0; min-width:0; border:0; padding:2px 2px; background:transparent; box-shadow:none; outline:0;
+    font-variant-numeric:tabular-nums;
+  }
+  .field input:hover:enabled,
+  .field input:focus { background:transparent; border:0; }
+  .field ::slotted([slot='end']) { flex:none; }
+  .field button { display:grid; place-items:center; padding:0; border:0; background:none; flex:none; }
+  .field button:hover:enabled { background:transparent; }
+  .field .chip {
+    width:18px; height:18px; border:0; border-radius:4px;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
+  }
   :host([palette-swatch]) .field { padding:0; border:0; background:transparent; }
   :host([palette-swatch]) .field button { width:100%; min-height:22px; border-radius:4px; transition:transform 120ms ease; }
   :host([palette-swatch]) .field button:hover:enabled { transform:scale(1.05); }
   :host([palette-swatch]) .field .chip { width:100%; height:22px; border:0; border-radius:4px;
     box-shadow:inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent); }
-  .picker-actions { display:flex; justify-content:flex-end; gap:6px; padding-top:8px; border-top:1px solid var(--pc-line); }
+  .picker-actions { display:flex; justify-content:flex-end; gap:6px; padding-top:8px; border-top:1px solid var(--pc-divider); }
   .picker-actions button { min-height:28px; padding:3px 10px; font-size:12px; }
   .picker-actions .primary, .picker-actions .primary:hover:enabled {
     border-color:var(--pc-accent); background:var(--pc-accent); color:var(--pc-bg); font-weight:500;
@@ -20,8 +38,8 @@ export const colorInputStyles = css`
   @media(pointer:coarse) { :host([palette-swatch]) .field button { min-height:36px; } }
   .picker {
     position:fixed; inset:auto; margin:0; width:min(264px, calc(100vw - 12px)); max-height:calc(100dvh - 12px);
-    overflow:auto; padding:10px; color:inherit; background:linear-gradient(var(--pc-bg), var(--pc-bg)), Canvas;
-    border:1px solid var(--pc-line); border-radius:10px; box-shadow:0 10px 28px #101c2330;
+    overflow:auto; padding:10px; color:inherit; background:var(--pc-popup);
+    border:1px solid var(--pc-line); border-radius:10px; box-shadow:var(--pc-shadow-floating);
   }
   .picker .column { gap:8px; }
   .picker h3 { margin:0; font-size:12px; font-weight:600; color:inherit; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -61,10 +79,10 @@ export const colorInputStyles = css`
   .percent input { width:100%; min-height:28px; padding:3px 20px 3px 7px; appearance:textfield; font-variant-numeric:tabular-nums; }
   .percent span { position:absolute; right:7px; top:50%; transform:translateY(-50%); font-size:12px; color:var(--pc-muted); pointer-events:none; }
   .percent input::-webkit-inner-spin-button { appearance:none; }
-  .palette { display:grid; gap:6px; border-top:1px solid var(--pc-line); padding-top:8px; }
+  .palette { display:grid; gap:6px; border-top:1px solid var(--pc-divider); padding-top:8px; }
   .source-tabs {
     display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:2px; padding:2px;
-    border:1px solid var(--pc-line); border-radius:6px; background:var(--pc-soft);
+    border:0; border-radius:var(--pc-radius); background:var(--pc-soft);
   }
   .source-tab {
     border:0; border-radius:4px; padding:3px 4px; font-size:12px; line-height:1.2;

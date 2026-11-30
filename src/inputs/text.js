@@ -1,6 +1,6 @@
 import { html, nothing } from 'lit';
 import { register } from '../shared.js';
-import { DraftField } from './field.js';
+import { DraftField, shouldShowUnit } from './field.js';
 
 class TextField extends DraftField {
   composing = false;
@@ -30,7 +30,9 @@ class TextField extends DraftField {
   }
   preview(input) {
     if (this.config.disabled || this.draft === input.value) return;
-    if (this.draft === null && this.config.draftHint) this.requestUpdate();
+    const prevShowUnit = shouldShowUnit(this.draft ?? this.config.value, this.config.unit);
+    const nextShowUnit = shouldShowUnit(input.value, this.config.unit);
+    if ((this.draft === null && this.config.draftHint) || prevShowUnit !== nextShowUnit) this.requestUpdate();
     this.draft = input.value;
     this.clearError();
     this.config.onPreview?.(this.draft);
@@ -52,7 +54,10 @@ class TextField extends DraftField {
     return true;
   }
   render() {
-    const { label, disabled, placeholder = '', onReset } = this.config;
+    const { label, disabled, placeholder = '', onReset, prefix, unit } = this.config;
+    const currentValue = this.draft ?? this.config.value ?? '';
+    const showUnit = shouldShowUnit(currentValue, unit);
+    const wrapped = Boolean(prefix || unit);
     return html`<div class="field">
       ${this.caption(
         '单行文本',
@@ -68,6 +73,7 @@ class TextField extends DraftField {
           })
       )}
       <div
+        class=${wrapped ? 'pill-box' + (this.error ? ' invalid' : '') : ''}
         @compositionstart=${() => { this.composing = true; }}
         @compositionend=${(e) => {
           if (!this.composing) return;
@@ -90,10 +96,11 @@ class TextField extends DraftField {
           }
         }}
       >
+        ${prefix ? html`<span class="prefix" aria-hidden="true">${prefix}</span>` : nothing}
         <slot @slotchange=${() => this.requestUpdate()}></slot>${this.querySelector('input')
           ? nothing
           : html`<input
-              class="control"
+              class=${wrapped ? '' : 'control'}
               id="input"
               aria-label=${label ?? ''}
               aria-invalid=${Boolean(this.error)}
@@ -103,6 +110,7 @@ class TextField extends DraftField {
               placeholder=${placeholder}
               ?disabled=${disabled}
             />`}
+        ${showUnit ? html`<span class="unit">${unit}</span>` : nothing}
       </div>
       ${this.feedback()}
       ${!this.error && this.config.draftHint && this.draft !== null

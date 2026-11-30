@@ -26,7 +26,7 @@ class GradientStops extends PanelControl {
     PanelControl.styles,
     css`
       .stops-card {
-        border: 1px solid var(--pc-line);
+        border: 1px solid var(--pc-divider);
         border-radius: 8px;
         background: var(--pc-soft);
         overflow: hidden;
@@ -125,7 +125,7 @@ class GradientStops extends PanelControl {
         display: grid;
         gap: 7px;
         padding: 8px;
-        border-top: 1px solid var(--pc-line);
+        border-top: 1px solid var(--pc-divider);
         background: var(--pc-bg);
       }
       .stop-fields {
@@ -147,14 +147,20 @@ class GradientStops extends PanelControl {
         align-items: center;
         gap: 2px;
         width: 66px;
-        height: 28px;
+        height: 30px;
         padding: 0 7px;
-        border: 1px solid var(--pc-line);
-        border-radius: 6px;
-        background: var(--pc-bg);
+        border: 1px solid var(--pc-field-border);
+        border-radius: var(--pc-radius);
+        background: var(--pc-field-bg);
         color: inherit;
+        transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
       }
-      .pos-pill:focus-within { border-color: var(--pc-accent); }
+      .pos-pill:hover { background: var(--pc-field-hover); border-color: var(--pc-field-hover-border); }
+      .pos-pill:focus-within {
+        background: var(--pc-bg);
+        border-color: var(--pc-accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--pc-accent) 18%, transparent);
+      }
       .pos-pill input.pos {
         width: 100%;
         min-width: 0;
@@ -164,7 +170,8 @@ class GradientStops extends PanelControl {
         text-align: right;
         font: 12px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
       }
-      .pos-pill input.pos:focus { outline: none; }
+      .pos-pill input.pos:hover:enabled,
+      .pos-pill input.pos:focus { outline: none; background: transparent; border: 0; }
       .pos-pill span { flex: none; font-size: 11px; color: var(--pc-muted); }
       @media (pointer: coarse) {
         .stop-tools button { width: 36px; height: 36px; }
