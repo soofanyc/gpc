@@ -33,5 +33,3 @@ document.querySelector('aside').append(field);
 ```
 
 在 React 中，可以用原有 `PanelField` 传递 `control="gpc-filter-chip"` 和 `config`。Alpine 与原生 DOM 可直接给元素的 `config` 属性赋值。元素的文本、回调和禁用状态由宿主传入，样式使用同一套主题变量。[颜色控件与主题](controls.md) · [实例接线](../examples/inspector.js)
-
-43218 的环图由图族校验内外半径。统计图点「苹果销量」时按系列 ID 打开映射，点垃圾桶只移出当前图的系列。数据弹窗使用原表格编辑器的按列筛选；关掉一个条件时该列之外的条件继续生效。[统计图工作台](http://127.0.0.1:43218/#config) · [占比工作台](http://127.0.0.1:43218/composition/#config)

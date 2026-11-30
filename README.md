@@ -1,69 +1,95 @@
-# config-panel-controls
+# @glacier/config-panel-controls (`gpc-*`)
 
-配置面板共享的浏览器控件库（共 47 个 `gpc-*` 自定义元素）。原生 DOM、Alpine 和 React 可在侧栏中共用同一套控件。控件管理输入、预览和校验；宿主决定字段映射与数据保存。全库统一采用无硬边轻底色胶囊表面语言（`--pc-field-bg` / `--pc-soft` → 悬停微加深 → 聚焦切 `--pc-bg` + 主题描边）与**全局唯一回退与轻提示模式**（未改不显回退，已改在标签左侧显示 `5px` 主题点并在悬停时原位切换为 `14px` 矢量复位箭头，字段提示与来源统一收进 `gpc-info-hint` 轻浮层）。保存 ECharts 通用外观时，宿主必须使用[唯一保存入口](../ui-component/AGENTS.md#echarts-通用外观的唯一保存入口)。
+共享配置面板的浏览器原子与复合控件库（共 **47 个 `gpc-*` 自定义元素**），基于 Lit Web Components（Shadow DOM），原生 DOM、Alpine 和 React 宿主均可直接使用。
 
-## 组件速查
+- **在线组件总览（GitHub Pages）**：https://soofanyc.github.io/gpc/ （一页查看全部 47 个组件，支持 **暖灰（默认）** / **暮色** 切换、搜索过滤与禁用态验收）
 
-按领域查找所需控件、源码目录、接口文档和运行实例（启动 `npm start` 后监听 `http://127.0.0.1:43230/`）。
+---
 
-| 分类 | 元素名（省略 `gpc-` 前缀） | 源码目录 | 接口说明 | 展示与实例 |
-| --- | --- | --- | --- | --- |
-| 颜色与填充（17） | 基础：`color`、`opacity`、`fill-mode`、`item-colors`、`color-list`、`scale-strip`<br>填充：`fill`、`fill-geometry`、`gradient-stops`、`fill-layers`<br>调色板：`color-palette-picker`、`color-palette-editor`<br>色带与色阶：`color-ramp-picker`、`color-ramp-editor`、`color-scale`、`scale-ramp`、`scale-bands` | [src/color/](src/color/README.md) | [颜色与填充](docs/controls.md) | [集中展示与验收](http://127.0.0.1:43230/examples/color-showcase.html) · [单控场景](http://127.0.0.1:43230/examples/index.html) |
-| 基础输入（8） | `number`、`text`、`switch`、`select`、`segments`、`font-family`、`search`、`multiline` | `src/inputs/` | [基础输入](docs/input-controls.md) · [搜索与多行](docs/text-entry.md) | [数值与选择](http://127.0.0.1:43230/examples/inputs.html) · [文本输入](http://127.0.0.1:43230/examples/text-entry.html) |
-| 组合配置（8） | `range`、`typed-value`、`position`、`insets`、`stroke`、`corners`、`typography`、`box-position` | `src/composite/` | [组合配置](docs/composite-inputs.md) | [组合配置](http://127.0.0.1:43230/examples/composite.html) · [留白](http://127.0.0.1:43230/examples/insets.html) |
-| 图片与缩略图（3） | `thumbnail-gallery`、`image-picker`、`background-image-settings` | `src/gallery/` | [图片与画廊](docs/image-gallery.md) | [背景图片与缩略图](http://127.0.0.1:43230/examples/image-gallery.html) |
-| 字段说明与操作（10） | `field-label`、`feedback`、`info-hint`、`section`、`tag`、`count`、`reset`、`locate`、`remove`、`filter-chip` | `src/inspector/` | [字段操作](docs/inspector.md) | [标签与操作](http://127.0.0.1:43230/examples/inspector.html) |
-| 原生 JSON（1） | `json-editor`（独立子入口 `@glacier/config-panel-controls/json-editor`） | `src/json-editor/` | [JSON 编辑器](docs/json-editor.md) | [JSON 编辑](http://127.0.0.1:43230/examples/json-editor.html) |
+## 快速开始
 
-## 运行展示与实例
-
-需要 Node.js 22 或以上。在仓库根运行以下命令：
+需要 Node.js 22 或以上（仓库 `vendor/` 已内置内部依赖包，clone 后可直接运行）：
 
 ```sh
 npm ci
-npm start
+npm start                # 本地启动实例服务：http://127.0.0.1:43230/examples/catalog.html
+npm run build:offline    # 生成单文件离线预览：dist/gpc-controls-catalog-offline.html
+npm test                 # 使用本机 Chrome 运行全部 45 项自动化回归（含 8 套主题桥接校验）
 ```
 
-- **全量原子组件一页总览（暖灰 / 暮色）**：打开 [全部 47 个 `gpc-*` 组件总览](http://127.0.0.1:43230/examples/catalog.html)，在一页内切换 AI Agent 默认主题 **暖灰（`wireframe-mono`）** 与 **暮色（`frost-dusk`）**，检索、交互验收并统一检验禁用态。
-- **颜色系列集中验收**：打开 [颜色与填充 · 集中展示与验收](http://127.0.0.1:43230/examples/color-showcase.html)，在一页内集中查看 17 个颜色类控件与 `gpc-stroke` 的浅色/深色主题、禁用态与实时回调。
-- **单控场景实例**：打开 [颜色与填充单控实例](http://127.0.0.1:43230/)，按左侧菜单逐项体验按项配色、色带选择（悬停行内复制/编辑/删除与撤销删除）、色带编辑、调色板选择/编辑、分档色阶与填充图层。设计背景见 [颜色与填充设计](docs-design/color-fill.md) 与 [色阶对照](docs-design/color-scales.md)。
-- **其他领域实例**：[图片与缩略图](http://127.0.0.1:43230/examples/image-gallery.html)、[标签与操作](http://127.0.0.1:43230/examples/inspector.html)、[数值与选择](http://127.0.0.1:43230/examples/inputs.html)、[组合配置](http://127.0.0.1:43230/examples/composite.html)、[四周留白](http://127.0.0.1:43230/examples/insets.html)、[搜索与多行](http://127.0.0.1:43230/examples/text-entry.html)、[原生 JSON](http://127.0.0.1:43230/examples/json-editor.html)。
+### 主要示例入口（`npm start` 后访问）
+
+| 页面 | 地址 | 说明 |
+| --- | --- | --- |
+| **全量原子组件总览** | `http://127.0.0.1:43230/examples/catalog.html` | 全部 47 个组件一页集中展示（暖灰 / 暮色切换、检索、禁用态） |
+| 颜色与填充集中验收 | `http://127.0.0.1:43230/examples/color-showcase.html` | 17 个颜色类控件 + `gpc-stroke` 深度交互与回调验收 |
+| 基础输入 / 字段操作 / 组合配置 | `/examples/inputs.html` · `/examples/inspector.html` · `/examples/composite.html` | 分领域单控与组合交互场景 |
+| 图片画廊 / 留白 / 搜索多行 / JSON | `/examples/image-gallery.html` · `/examples/insets.html` · `/examples/text-entry.html` · `/examples/json-editor.html` | 专项交互场景 |
+
+---
+
+## 组件目录（47 个 `gpc-*`）
+
+| 分类 | 数量 | 元素名（省略 `gpc-` 前缀） | 源码目录 | 接口文档 |
+| --- | --- | --- | --- | --- |
+| 基础输入与选择 | 8 | `number`、`text`、`switch`、`select`、`segments`、`font-family`、`search`、`multiline` | `src/inputs/` | [基础输入](docs/input-controls.md) · [搜索与多行](docs/text-entry.md) |
+| 字段说明与操作 | 10 | `section`、`field-label`、`feedback`、`info-hint`、`reset`、`tag`、`count`、`locate`、`remove`、`filter-chip` | `src/inspector/` | [字段操作](docs/inspector.md) |
+| 组合配置 | 8 | `stroke`、`corners`、`typography`、`box-position`、`range`、`typed-value`、`position`、`insets` | `src/composite/` | [组合配置](docs/composite-inputs.md) |
+| 颜色与填充 | 17 | 基础：`color`、`opacity`、`fill-mode`、`item-colors`、`color-list`、`scale-strip`<br>填充：`fill`、`fill-geometry`、`gradient-stops`、`fill-layers`<br>调色板：`color-palette-picker`、`color-palette-editor`<br>色带与色阶：`color-ramp-picker`、`color-ramp-editor`、`color-scale`、`scale-ramp`、`scale-bands` | [src/color/](src/color/README.md) | [颜色与填充](docs/controls.md) |
+| 图片与缩略图 | 3 | `thumbnail-gallery`、`image-picker`、`background-image-settings` | `src/gallery/` | [图片与画廊](docs/image-gallery.md) |
+| 原生 JSON | 1 | `json-editor`（独立子入口 `@glacier/config-panel-controls/json-editor`） | `src/json-editor/` | [JSON 编辑器](docs/json-editor.md) |
+
+---
+
+## UI 视觉优化指南
+
+面向参与样式打磨的 UI 同学，核心样式集中于以下位置：
+
+1. **全局视觉底座与弹层基元**：[src/shared.js](src/shared.js)
+   - 定义全部 `--pc-*` 内部变量，按 `--gpc-*` → `@glacier/ui-theme` 根语义变量（`--bg-card`、`--bg-subtle`、`--bg-popup`、`--border-default`、`--color-primary`、`--color-primary-weak`、`--bg-action`、`--text-on-action`、`--text-body`、`--text-muted`、`--shadow-floating`、`--radius-xs`、`--scrollbar-*`）自动桥接，无需宿主写胶水 CSS。
+   - 统一采用**无硬边轻底色胶囊**（`--pc-field-bg` / `--pc-soft` → 悬停微加深 → 聚焦切 `--pc-bg` + 主题描边与聚焦环）与 `popoverSurfaceStyles` 弹层样式。
+2. **主题校验基准**：优先保证 **暖灰（`wireframe-mono`，浅色默认）** 与 **暮色（`frost-dusk`，暖炭黑深色）** 视觉精致，并保持全部 **8 套活跃主题**（另含霜白、晨露、墨金、樱粉、冰川蓝、星云蓝）在 `npm test` 下全通。
+3. **不可破坏的交互与可访问性约束**：
+   - 不在组件内硬编码浅/深色固定色值，全部走 `--pc-*` 语义变量。
+   - 字号下限 `≥ 11px`；保留 `:focus-visible` 焦点环、`@media (pointer: coarse)` 触控高度与 `prefers-reduced-motion`。
+   - 单项回退统一使用 `gpc-reset`（未改不显示；已改静态显示 `5px` 主题点，悬停/聚焦原位变为 `14px` 矢量复位箭头）；字段说明统一收进 `gpc-info-hint` 轻浮层。
+   - 保持既有 DOM 角色、具名插槽与公共方法（如 `gpc-stroke.focusWidth()`、`gpc-corners.focusCorner()`、`gpc-color` 的 `slot="value"`）兼容。
+
+---
 
 ## 在宿主中使用
 
-运行 `npm pack`，将生成的 tgz 放入宿主 `vendor/`，用 `npm install ./vendor/<包文件名>` 安装并一并提交包和宿主 lockfile。原生 DOM 入口直接注册自定义元素；React 入口（`@glacier/config-panel-controls/react`）使用宿主已有的 React 16.8+。
+运行 `npm pack`，将生成的 `.tgz` 放入宿主 `vendor/` 目录并安装。原生 DOM 入口直接注册自定义元素；React 入口（`@glacier/config-panel-controls/react`）提供 `PanelField` 包装。
 
 ```js
 import '@glacier/config-panel-controls';
 
 const field = document.createElement('gpc-color');
 document.querySelector('aside').append(field);
-function show(value) {
-  field.config = { label: '背景色', format: 'css', value, onChange(next) {
-    document.querySelector('.card').style.backgroundColor = next;
-    show(next);
-  }};
-}
-show('var(--accent)');
+field.config = {
+  label: '背景色',
+  format: 'css',
+  value: '#b45f43',
+  onChange(next) {
+    console.log(next);
+  }
+};
 ```
 
 ```jsx
 import { PanelField } from '@glacier/config-panel-controls/react';
 
-<PanelField control="gpc-color" config={{
-  label: '轨道交通', value: sectorColor, onChange: setSectorColor, onReset: restoreCategoryColor
-}} />
+<PanelField control="gpc-color" config={{ label: '主题色', value: '#b45f43', onChange: setColor }} />;
 ```
 
-| 宿主 | 共用控件接法 | 值保存位置 |
-| --- | --- | --- |
-| HTML/CSS Canvas | 背景与文字的纯色/渐变用 `gpc-fill`，多层背景用 `gpc-fill-layers`，边框用 `gpc-stroke` | Canvas 将图层顺序、色标和方向合成 CSS 声明 |
-| ECharts Canvas | 折线色用 `gpc-color`，热力图色阶用 `gpc-color-scale`，地图边界用 `gpc-stroke` | 原图编辑器写入选中图表的原生 Option 字段 |
-| Component 配置面板 | 43218 统计图与占比图外观面板复用 `gpc-color`、`gpc-fill`、`gpc-color-palette-picker`、`gpc-color-ramp-picker` | 控件通过回调交付值，宿主提交至 `PATCH /api/chart-appearance`。[开发基线](../echarts-canvas/docs/通用外观模块开发基线.md) |
+---
 
-## 目录结构与测试
+## 目录结构
 
-- `src/color/` 按 `shared/`、`basic/`、`fill/`、`palette/`、`ramp/` 分层管理颜色类基础与组合控件，目录说明见 [src/color/README.md](src/color/README.md)。
-- `src/shared.js` 提供字段基类、主题变量映射与统一滚动条样式；默认按 `--gpc-*` → `@glacier/ui-theme` 根语义变量（`--text-body`、`--bg-card`、`--bg-popup`、`--bg-subtle`、`--border-default`、`--text-muted`、`--color-primary`、`--color-primary-weak`、`--color-primary-contrast`、`--bg-action`、`--border-action`、`--text-on-action`、`--color-error`、`--color-warning`、`--shadow-floating`、`--radius-xs`、`--scrollbar-*`）→ 兼容短名 → `light-dark(...)` 依次回退，宿主引入 `@glacier/ui-theme` 后无需额外胶水 CSS 即可自动跟随 6 套主题，同时保留 `--gpc-*` 最高覆写优先级。
-- `adapters/react.js` 提供 React 包装；`examples/` 存放集中展示页与分领域实例。新领域在 `src/` 下另设目录，经 `src/index.js` 公开。
-- 运行 `npm test` 使用本机 Chrome 执行全量回归（含颜色集中展示页验收）。解包安装后可用 `node node_modules/@glacier/config-panel-controls/scripts/serve.mjs` 直接启动包内实例，`PORT` 可指定端口。
+- `src/`：全部 47 个控件源码（`shared.js`、`inputs/`、`inspector/`、`composite/`、`color/`、`gallery/`、`json-editor/`）。
+- `examples/`：全量组件总览（`catalog.*`）与分领域交互示例。
+- `scripts/`：构建脚本（`build.mjs`）、离线单页构建脚本（`build-offline-catalog.mjs`）与本地静态服务（`serve.mjs`）。
+- `adapters/`：React 适配层。
+- `docs/` 与 `docs-design/`：接口说明与设计参考。
+- `tests/`：基于本机 Chrome 的 Playwright 自动化测试。
+- `vendor/`：离线内置依赖包（`@glacier/ui-theme`、`@glacier/content-view`）。

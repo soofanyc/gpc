@@ -1,5 +1,7 @@
+.DS_Store
 node_modules/
 dist/
+_site/
 .local/
 *.tgz
 !vendor/glacier-content-view-0.1.1.tgz
