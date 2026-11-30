@@ -51,47 +51,35 @@ class BoxPosition extends PanelControl {
       }
       .matrix {
         display: grid;
-        grid-template-columns: repeat(3, 18px);
-        grid-template-rows: repeat(3, 18px);
+        grid-template-columns: repeat(3, 16px);
+        grid-template-rows: repeat(3, 16px);
         gap: 3px;
         padding: 4px;
         border: 1px solid var(--pc-divider);
         border-radius: var(--pc-radius);
-        background: var(--pc-soft);
+        background: var(--pc-bg);
         flex: none;
       }
       .matrix button {
-        display: grid;
-        place-items: center;
-        width: 18px;
-        height: 18px;
+        display: block;
+        width: 16px;
+        height: 16px;
+        min-height: 16px;
         padding: 0;
         border: 0;
-        border-radius: 4px;
-        background: transparent;
-        transition: background-color 120ms ease;
-      }
-      .matrix button::after {
-        content: '';
-        width: 4px;
-        height: 4px;
-        border-radius: 999px;
-        background: var(--pc-muted);
-        transition: background-color 120ms ease, transform 100ms ease;
+        border-radius: 3px;
+        background: color-mix(in srgb, var(--pc-ink) 11%, var(--pc-bg));
+        transition: background-color 120ms ease, box-shadow 120ms ease, transform 100ms ease;
       }
       .matrix button:hover:enabled {
-        background: var(--pc-tint);
-      }
-      .matrix button:hover:enabled::after {
-        background: var(--pc-accent);
-        transform: scale(1.2);
+        background: color-mix(in srgb, var(--pc-ink) 20%, var(--pc-bg));
       }
       .matrix button[aria-pressed='true'] {
         background: var(--pc-accent);
+        box-shadow: 0 1px 3px color-mix(in srgb, var(--pc-accent) 40%, transparent);
       }
-      .matrix button[aria-pressed='true']::after {
-        background: var(--pc-action-ink);
-        transform: scale(1.15);
+      .matrix button[aria-pressed='true']:hover:enabled {
+        background: var(--pc-accent);
       }
       .meta {
         display: grid;
@@ -126,14 +114,14 @@ class BoxPosition extends PanelControl {
         white-space: nowrap;
       }
       details.edges {
-        border-top: 1px solid var(--pc-line);
+        border-top: 1px solid var(--pc-divider);
         padding-top: 6px;
         min-width: 0;
       }
       details.edges > summary {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         font-size: 12px;
         color: var(--pc-muted);
         cursor: pointer;
@@ -143,17 +131,18 @@ class BoxPosition extends PanelControl {
       details.edges > summary::-webkit-details-marker {
         display: none;
       }
-      details.edges > summary::before {
-        content: '';
-        width: 0;
-        height: 0;
-        border-style: solid;
-        border-width: 4px 0 4px 5px;
-        border-color: transparent transparent transparent currentColor;
-        transition: transform 140ms ease;
-        flex-shrink: 0;
+      details.edges > summary .chev {
+        width: 12px;
+        height: 12px;
+        flex: none;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: transform 120ms ease;
       }
-      details.edges[open] > summary::before {
+      details.edges[open] > summary .chev {
         transform: rotate(90deg);
       }
       details.edges > summary:hover {
@@ -297,6 +286,9 @@ class BoxPosition extends PanelControl {
         ${edgeEntries.length
           ? html`<details class="edges" ?open=${Boolean(edgesOpen)}>
               <summary>
+                <svg class="chev" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M6 4.5 10 8l-4 3.5" />
+                </svg>
                 <span>${edgesLabel}</span>
                 ${hasEdgeOverride ? html`<span class="edge-dot" aria-hidden="true"></span>` : nothing}
               </summary>

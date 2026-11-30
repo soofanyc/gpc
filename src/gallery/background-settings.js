@@ -75,35 +75,35 @@ class BackgroundSettings extends PanelControl {
       }
       .anchors {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, 16px);
+        grid-template-rows: repeat(3, 16px);
         padding: 4px;
         gap: 3px;
         border: 1px solid var(--pc-divider);
         border-radius: var(--pc-radius);
-        background: var(--pc-soft);
+        background: var(--pc-bg);
+        flex: none;
       }
       .anchors button {
-        display: grid;
-        place-items: center;
+        display: block;
         padding: 0;
         width: 16px;
         height: 16px;
+        min-height: 16px;
         border: none;
         border-radius: 3px;
-        background: none;
+        background: color-mix(in srgb, var(--pc-ink) 11%, var(--pc-bg));
+        transition: background-color 120ms ease, box-shadow 120ms ease;
       }
-      .anchors button::after {
-        content: '';
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: var(--pc-muted);
+      .anchors button:hover:enabled {
+        background: color-mix(in srgb, var(--pc-ink) 20%, var(--pc-bg));
       }
       .anchors button[aria-pressed='true'] {
         background: var(--pc-accent);
+        box-shadow: 0 1px 3px color-mix(in srgb, var(--pc-accent) 40%, transparent);
       }
-      .anchors button[aria-pressed='true']::after {
-        background: var(--pc-bg);
+      .anchors button[aria-pressed='true']:hover:enabled {
+        background: var(--pc-accent);
       }
       .axes {
         display: grid;
