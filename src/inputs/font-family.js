@@ -178,7 +178,7 @@ class FontFamilyField extends InputField {
       }
       .group {
         padding: 6px 8px 2px;
-        font-size: 10.5px;
+        font-size: 11px;
         font-weight: 600;
         color: var(--pc-muted);
       }
@@ -217,7 +217,7 @@ class FontFamilyField extends InputField {
         font-weight: 600;
       }
       .item-stack {
-        font: 10.5px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+        font: 11px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
         color: var(--pc-muted);
         overflow: hidden;
         text-overflow: ellipsis;

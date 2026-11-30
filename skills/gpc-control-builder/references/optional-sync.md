@@ -1,6 +1,6 @@
 # 可选下游同步（不在主干）
 
-仅在用户明确要求时执行对应分支；执行前确认主干步骤（`npm test`、`npm run build:offline` 及 `repos/config-panel-controls` 独立提交）均已完成。
+仅在用户明确要求时执行对应分支；推送或发包前确认主干步骤（`npm test`、`npm run build:offline` 及 `repos/config-panel-controls` 独立提交）均已完成。
 
 ## A. 推送 GitHub（触发 GitHub Pages 目录页更新）
 
@@ -8,16 +8,24 @@
 2. 推送主干：`git -C repos/config-panel-controls push origin main`。
 3. `.github/workflows/pages.yml` 会自动执行 `npm run build:offline` 并更新在线目录页。
 
-## B. 同步 `aiagent88` UI 协作 Project Workspace
+## B. 与 `aiagent88` UI 协作 Project Workspace 双向同步
 
-适用于需要让 UI 同学在 `aiagent88` 项目空间基于最新代码继续调优时：
+项目空间：「配置面板组件优化」（`me` / `zhangye` 共享），沙箱预览端口 `43230`。从 `.token.env` 读取 `aiagent88` Token 时严禁打印凭据。
 
-1. **先防覆盖**：从 `.token.env` 读取 `aiagent88` Token（不打印凭据），在目标项目 Workspace 沙箱内执行 `git status --short` 和 `git diff --stat base`。若存在 UI 同学尚未导出的改动，**立即暂停并汇报**，由用户决定先导出补丁还是覆盖。
+### B1. 回收 UI 协作补丁（`aiagent88` → 本地）
+
+1. 通过 `ai-agent workspace files download` 下载沙箱导出的 `gpc-ui-changes.patch`（或由用户提供本地路径）。
+2. 在 `repos/config-panel-controls` 先执行 `git apply --check gpc-ui-changes.patch` 校验无冲突，再执行 `git apply gpc-ui-changes.patch`。
+3. 按 [开发与验收规范](../../../docs/development-standard.md) 第 4 节执行 `npm test`、`npm run build:offline` 与暖灰/暮色双主题目视验收，确认无违背硬约束后按需升版并独立提交。
+
+### B2. 同步最新主干给 UI（本地 → `aiagent88`）
+
+1. **先防覆盖**：在目标项目 Workspace 沙箱内执行 `git status --short` 和 `git diff --stat base`。若存在 UI 同学尚未回收的改动，**立即暂停并汇报**，由用户决定先执行 B1 回收补丁还是覆盖。
 2. **同步源码与重置基线**：
-   - 在本地打包干净源码：`git -C repos/config-panel-controls archive --format=zip -o <tmp.zip> HEAD`；
+   - 本地打包干净源码：`git -C repos/config-panel-controls archive --format=zip -o <tmp.zip> HEAD`；
    - 通过 `ai-agent workspace files upload` / `extract` 覆盖到项目共享目录并删除临时压缩包；
-   - 在沙箱内执行 `git add -A && git commit -m "sync <short-sha>" && git tag -f base`，然后执行 `npm ci && npm run build`。
-3. **复验预览服务**：确认 `scripts/serve.mjs`（默认 `43230` 端口）运行且已通过 `publishUrl` 暴露，从外部 `curl` 核对 `/examples/catalog.html` 与 `/dist/index.js` 返回 HTTP `200`。
+   - 在沙箱内执行 `git add -A && git commit -m "sync <short-sha>" && git tag -f base`，再执行 `npm ci && npm run build`。
+3. **复验预览服务**：确认 `scripts/serve.mjs`（`43230` 端口）运行且已通过 `publishUrl` 暴露，从外部 `curl` 核对 `/examples/catalog.html` 与 `/dist/index.js` 返回 HTTP `200`。
 
 ## C. 发包同步给宿主仓库（如 `repos/canvas` / `repos/echarts-canvas`）
 

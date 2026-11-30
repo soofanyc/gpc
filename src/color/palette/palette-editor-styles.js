@@ -19,7 +19,7 @@ export const paletteEditorStyles = css`
     border:0; border-radius:5px; background:transparent; cursor:grab; touch-action:none; }
   .cell, .cell i { display:block; height:100%; border-radius:inherit; }
   .cell i { box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 14%,transparent); }
-  .slot em { position:absolute; right:2px; bottom:2px; padding:0 3px; border-radius:3px; font:500 10px/1.3 ui-monospace,monospace;
+  .slot em { position:absolute; right:2px; bottom:2px; padding:0 3px; border-radius:3px; font:500 11px/1.3 ui-monospace,monospace;
     font-style:normal; background:color-mix(in srgb,var(--pc-bg) 84%,transparent); color:inherit; pointer-events:none; }
   .slot[aria-pressed=true] .cell { box-shadow:0 0 0 2px var(--pc-soft), 0 0 0 3.5px var(--pc-accent); transform:translateY(-1px); }
   .track-grid[data-dragging] .slot { cursor:grabbing; }

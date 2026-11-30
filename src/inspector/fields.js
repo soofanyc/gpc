@@ -157,10 +157,10 @@ class Feedback extends PanelControl {
       }
       i {
         flex: none;
-        font: 600 10px/12px sans-serif;
+        font: 600 11px/12px sans-serif;
         text-align: center;
-        width: 13px;
-        height: 13px;
+        width: 14px;
+        height: 14px;
         border: 1px solid currentColor;
         border-radius: 50%;
       }

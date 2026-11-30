@@ -69,7 +69,7 @@ class ItemColors extends PanelControl {
         flex: none;
         padding: 2px 6px;
         border-radius: 999px;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 500;
         line-height: 1.2;
         background: color-mix(in srgb, var(--pc-accent) 14%, transparent);

@@ -74,7 +74,7 @@ export const rampEditorStyles = [colorEditorShell, css`
     z-index: 2;
     top: calc(100% + 3px);
     transform: translateX(-50%);
-    font: 500 10px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+    font: 500 11px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
     font-variant-numeric: tabular-nums;
     color: var(--pc-muted);
     white-space: nowrap;

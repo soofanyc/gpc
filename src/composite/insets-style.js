@@ -32,7 +32,7 @@ export const insetStyles = css`
     border: 1px solid var(--pc-accent); border-radius: 5px; background: var(--pc-tint); line-height: 1.25;
   }
   .core strong { font-size: 13px; }
-  .core small { white-space: nowrap; color: var(--pc-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .core small { white-space: nowrap; color: var(--pc-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
   .grip, .grip:hover:enabled {
     position: absolute; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px;
     background: transparent; touch-action: none; -webkit-touch-callout: none; user-select: none;

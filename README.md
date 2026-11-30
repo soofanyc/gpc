@@ -3,6 +3,7 @@
 共享配置面板的浏览器原子与复合控件库（共 **48 个 `gpc-*` 自定义元素**），基于 Lit Web Components（Shadow DOM），原生 DOM、Alpine 和 React 宿主均可直接使用。
 
 - **在线组件总览（GitHub Pages）**：https://soofanyc.github.io/gpc/ （一页查看全部 48 个组件，支持 **暖灰（默认）** / **暮色** 切换、搜索过滤与禁用态验收）
+- **扩展与验收规范**：[开发与验收规范](docs/development-standard.md)（任务分流门禁、硬约束、审查检查表与 `aiagent88` UI 协作收口）
 
 ---
 
@@ -14,7 +15,7 @@
 npm ci
 npm start                # 本地启动实例服务：http://127.0.0.1:43230/examples/catalog.html
 npm run build:offline    # 生成单文件离线预览：dist/gpc-controls-catalog-offline.html
-npm test                 # 使用本机 Chrome 运行全部 45 项自动化回归（含 8 套主题桥接校验）
+npm test                 # 使用本机 Chrome 运行全部自动化回归（含守卫、目录页与 8 套主题桥接校验）
 ```
 
 ### 主要示例入口（`npm start` 后访问）

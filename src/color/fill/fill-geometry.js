@@ -43,7 +43,7 @@ class FillGeometry extends PanelControl {
     .direction span { position:absolute; left:50%; top:50%; width:24px; height:2px; background:white; box-shadow:0 0 2px #0009; transform-origin:left center; }
     .direction span::before,.direction span::after { content:''; position:absolute; top:50%; left:0; width:5px; height:5px; border-radius:50%; transform:translate(-50%,-50%); background:white; box-shadow:0 0 0 1px #0008; }
     .direction span::after { left:100%; width:8px; height:8px; }
-    .angle-tag { position:absolute; right:6px; bottom:5px; padding:1px 5px; border-radius:4px; font:500 10px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;
+    .angle-tag { position:absolute; right:6px; bottom:5px; padding:1px 5px; border-radius:4px; font:500 11px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;
       background:color-mix(in srgb,var(--pc-bg) 86%,transparent); box-shadow:0 0 0 1px color-mix(in srgb,currentColor 14%,transparent); pointer-events:none; }
     .radial-mark { position:absolute; width:26px; height:26px; border:1.5px dashed #ffffffdd; border-radius:50%;
       box-shadow:0 0 2px #0006; transform:translate(-50%,-50%); pointer-events:none; }
