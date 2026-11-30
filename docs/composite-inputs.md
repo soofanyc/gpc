@@ -5,7 +5,7 @@
 | 元素 | 组合的基础控件 | 实际用途 |
 | --- | --- | --- |
 | `gpc-range` | 两个数字框，或两个带解析规则的文本框，共用一处错误提示 | 环图的内外半径、坐标轴上下限、缩放起止和 CSS 宽度约束 |
-| `gpc-typed-value` | 文本框加快捷值，或分段单选加数字框 | CSS 宽度、ECharts 柱宽、布尔值或数值类型的平滑度 |
+| `gpc-typed-value` | 数字 + 可切换单位（`px`/`%`）、文本框加快捷值，或分段单选加数字框 | CSS 宽度、ECharts 柱宽与间距、布尔值或数值类型的平滑度 |
 | `gpc-position` | 两个数字框或两组分段单选 | 绘图区圆心、舞台坐标和图例水平／垂直位置 |
 | `gpc-insets` | 四个数字框与四条可拖动的边 | 调整矩形四边的像素留白 |
 | `gpc-stroke` | 2 行紧凑描边：颜色与可展开透明度 + 线宽/线型及分边线宽弹层 | HTML/CSS Canvas 的边框、ECharts 地图的区域边界 |
@@ -38,7 +38,7 @@ stroke.config = {
 
 ## 四角圆角
 
-给 `gpc-corners.config` 传入 `all`（统一圆角字段配置）与 `corners`（4 个角配置：`top-left`、`top-right`、`bottom-left`、`bottom-right`），可选 `linked`、`onToggleLinked(nextLinked)`、`unit` 与 `target`。默认占 1 行，点击行尾四角按钮弹出 2×2 浮层编辑各角；传 `linked: false` 时行内展示四角摘要。宿主也可以用 `slot="all"` 与 `slot="top-left"` 等具名插槽传入原生 `<input>`，调用 `focusCorner(keyOrProperty)` 可自动展开弹层并聚焦对应角。
+给 `gpc-corners.config` 传入 `all`（统一圆角字段配置）与 `corners`（4 个角配置：`top-left`、`top-right`、`bottom-left`、`bottom-right`），可选 `linked`、`onToggleLinked(nextLinked)`、`unit`、`presets`（`{ label, active, disabled, onSelect }`，`presetsPlacement: 'popover' | 'inline'`）与 `target`。默认占 1 行，点击行尾四角按钮弹出 2×2 浮层编辑各角；传 `linked: false` 时行内展示四角摘要（空值项可选用 `fallback` 展示生效回退值）。每个角字段支持纯数值（`format: 'number'`）、数字加可切换单位（`format: 'number-unit'` / `units`）、CSS 文本或具名插槽（`slot="all"`、`slot="top-left"` 等）。调用 `focusCorner(keyOrProperty)` 在联动模式下直接聚焦统一输入框，独立模式或指定单角时自动展开弹层并聚焦对应角。
 
 ## 四周留白
 
@@ -95,3 +95,5 @@ width.config = {
 Canvas 的字号和宽度由宿主实时预览。把文本 `input` 放入默认插槽，传入字符串 `value`、`presets` 和可选的 `placeholder`、`disabled`、`invalid`。输入框保留自己的标签、ID 和提示。聚焦调用 `onStart()`，输入或点快捷值调用 `onPreview(raw)`。回车或失焦调用 `onFinish(true)`，Esc 调用 `onFinish(false)`。宽度设置 `keepFocusOnError: true`，输入无效时可按回车继续修改。宿主回传草稿或还原后的值，负责 CSS 校验、历史和文件保存。例如宽度 `60%` 在 400px 的父容器里可生效为 240px。
 
 平滑度传 `format: 'boolean-number'` 和 `number: { label:'系数', min:0, max:1, increment:0.05, defaultValue:0.35 }`。关闭写入 `false`，开启写入 `true`，指定系数写入数值。加减按钮每次调整 0.05，也可以直接输入 0.37。输入数值 0 和选择关闭会得到两种不同的类型。
+
+数字加单位切换传 `format: 'number-unit'`（或直接传 `units`）。每个单位可写字符串（如 `'px'`、`'%'`）或对象 `{ value, label, suffix, asNumber, min, max, step, placeholder }`：设置 `asNumber: true` 时该单位提交 JS 数值（适配 ECharts `barWidth: 28` vs `'55%'`），否则提交带后缀字符串（适配 CSS `'24px'` vs `'50%'`）。点击单位按钮会在当前数值上切换单位并按新单位的 `min`/`max` 截断（或调用可选 `convertUnit(num, from, to)`）；当前为空值时仅切换目标单位并聚焦输入框。输入框支持直接键入带单位文本（如 `55%` 自动切到 `%`）、上下方向键微调（按住 Shift ×10）、Esc 撤回草稿与方案 A `onReset`。

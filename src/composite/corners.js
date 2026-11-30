@@ -22,7 +22,7 @@ const DEFAULT_CORNERS = [
 
 function cornersSummary(corners) {
   const parts = corners.map((c) => {
-    const raw = String(c.value ?? '').trim();
+    const raw = String(c.value ?? '').trim() || String(c.fallback ?? '').trim();
     if (!raw) return '—';
     return raw.replace(/px$/i, '');
   });
@@ -222,6 +222,37 @@ class CornersControl extends PanelControl {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
       }
+      .corners-presets {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .corners-popover .corners-presets {
+        margin-bottom: 8px;
+      }
+      .corners-presets button {
+        min-height: 24px;
+        padding: 2px 8px;
+        border: 1px solid transparent;
+        border-radius: calc(var(--pc-radius) - 1px);
+        background: var(--pc-soft);
+        color: var(--pc-muted);
+        font-size: 11px;
+        line-height: 1.2;
+        transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+      }
+      .corners-presets button:hover:enabled {
+        background: var(--pc-field-hover);
+        border-color: var(--pc-field-hover-border);
+        color: var(--pc-ink);
+      }
+      .corners-presets button[aria-pressed='true'] {
+        background: var(--pc-tint);
+        border-color: color-mix(in srgb, var(--pc-accent) 45%, transparent);
+        color: var(--pc-accent);
+        font-weight: 500;
+      }
       .corner-cell {
         display: grid;
         gap: 3px;
@@ -251,6 +282,9 @@ class CornersControl extends PanelControl {
           height: 40px;
           min-height: 40px;
         }
+        .corners-presets button {
+          min-height: 36px;
+        }
       }
     `
   ];
@@ -270,6 +304,7 @@ class CornersControl extends PanelControl {
       if (!this.open || e.key !== 'Escape' || e.isComposing) return;
       e.preventDefault();
       e.stopPropagation();
+      this.cancelDraft();
       this.closePopover(true);
     };
     this.onReposition = () => {
@@ -332,11 +367,31 @@ class CornersControl extends PanelControl {
     else this.openPopover();
   }
 
-  /** Open the 2x2 corners popover and focus a specific corner by key or CSS property. */
+  /** Focus the unified field, or open the 2x2 corners popover and focus a specific corner. */
   async focusCorner(keyOrProperty) {
+    const { linked, all } = this.config;
+    const isAll = keyOrProperty === 'all' || (all?.property && keyOrProperty === all.property);
+    if (isAll && linked !== false) {
+      await this.updateComplete;
+      const slottedAll = this.querySelector(':scope > [slot="all"]');
+      if (slottedAll && !slottedAll.disabled) {
+        slottedAll.focus();
+        return;
+      }
+      const mainTarget = this.renderRoot.querySelector('.main [data-corner], .main [data-property]');
+      const mainInput = mainTarget?.matches('input')
+        ? mainTarget
+        : mainTarget?.renderRoot?.querySelector('input') ?? mainTarget?.querySelector('input');
+      if (mainInput && !mainInput.disabled) {
+        mainInput.focus();
+        return;
+      }
+    }
     await this.openPopover();
     await this.updateComplete;
-    const slotted = this.querySelector(`[slot="${keyOrProperty}"]`);
+    const slotted =
+      this.querySelector(`:scope > [slot="${keyOrProperty}"]`) ??
+      this.querySelector(`:scope > [data-property="${keyOrProperty}"]`);
     if (slotted && !slotted.disabled) {
       slotted.focus();
       return;
@@ -354,12 +409,13 @@ class CornersControl extends PanelControl {
     const glyph = CORNER_PATHS[cornerKey] ?? CORNER_PATHS['top-left'];
     if (hasSlot) {
       return html`<div class=${'slot-pill' + (field?.error ? ' invalid' : '')} ?data-disabled=${disabled}>
-        <svg class="corner-glyph" viewBox="0 0 16 16" aria-hidden="true">${glyph}</svg>
+        ${slotName === 'all' ? html`<svg class="corner-glyph" viewBox="0 0 16 16" aria-hidden="true">${glyph}</svg>` : nothing}
         <slot name=${slotName} @slotchange=${() => this.requestUpdate()}></slot>
       </div>`;
     }
     if (!field) return nothing;
-    const useNumber = field.format === 'number' || typeof field.value === 'number';
+    const isNumberUnit = field.format === 'number-unit' || Boolean(field.units?.length);
+    const useNumber = !isNumberUnit && (field.format === 'number' || typeof field.value === 'number');
     if (useNumber) {
       const { onReset: _r, ...rest } = field;
       return html`<gpc-number
@@ -377,7 +433,7 @@ class CornersControl extends PanelControl {
       ></gpc-number>`;
     }
     const { onReset: _r, ...rest } = field;
-    const nativeInput = Boolean(field.onStart || field.onFinish || field.property);
+    const nativeInput = !isNumberUnit && Boolean(field.onStart || field.onFinish || field.property);
     if (nativeInput) {
       return html`<gpc-typed-value compact data-corner=${cornerKey ?? 'all'} .config=${{ ...rest, disabled }}>
         <input
@@ -394,17 +450,45 @@ class CornersControl extends PanelControl {
     return html`<gpc-typed-value
       compact
       data-corner=${cornerKey ?? 'all'}
+      data-property=${field.property ?? nothing}
       .config=${{
         label: field.label || this.config.label || '圆角',
-        unit: field.unit ?? this.config.unit,
+        unit: isNumberUnit ? undefined : field.unit ?? this.config.unit,
+        min: isNumberUnit ? field.min ?? 0 : field.min,
         disabled,
         ...rest
       }}
     ></gpc-typed-value>`;
   }
 
+  renderPresets(presets, disabled) {
+    if (!presets?.length) return nothing;
+    return html`<div class="corners-presets" role="group" aria-label="圆角预设">
+      ${presets.map(
+        (preset) => html`<button
+          type="button"
+          aria-pressed=${String(Boolean(preset.active))}
+          ?disabled=${Boolean(disabled || preset.disabled)}
+          @click=${() => preset.onSelect?.()}
+        >
+          ${preset.label}
+        </button>`
+      )}
+    </div>`;
+  }
+
   render() {
-    const { target, label = '圆角', disabled, linked, onToggleLinked, all, corners } = this.config;
+    const {
+      target,
+      label = '圆角',
+      disabled,
+      linked,
+      onToggleLinked,
+      all,
+      corners,
+      presets,
+      presetsPlacement = 'popover'
+    } = this.config;
     const cornerList = corners?.length ? corners : DEFAULT_CORNERS.map((d) => ({ ...d, disabled: true }));
     const hasCorners = Boolean(corners?.length || cornerList.some((c) => this.querySelector(`:scope > [slot="${c.key}"]`)));
     const isUnlinked = linked === false;
@@ -460,6 +544,7 @@ class CornersControl extends PanelControl {
             : nothing}
           <slot name="tools"></slot>
         </div>
+        ${presetsPlacement === 'inline' ? this.renderPresets(presets, disabled) : nothing}
         ${all?.error && !isUnlinked
           ? html`<gpc-feedback id="error-all" .config=${{ kind: 'error', text: all.error }}></gpc-feedback>`
           : nothing}
@@ -474,7 +559,11 @@ class CornersControl extends PanelControl {
                         class="link-btn"
                         aria-pressed=${String(linked !== false)}
                         ?disabled=${disabled}
-                        @click=${() => onToggleLinked(linked === false)}
+                        @click=${() => {
+                          const nextLinked = linked === false;
+                          onToggleLinked(nextLinked);
+                          if (nextLinked) this.closePopover(false);
+                        }}
                       >
                         ${linked === false ? '四角独立' : '四角联动'}
                       </button>`
@@ -489,6 +578,7 @@ class CornersControl extends PanelControl {
                   </button>
                 </span>
               </div>
+              ${presetsPlacement !== 'inline' ? this.renderPresets(presets, disabled) : nothing}
               <div class="corners-grid">
                 ${cornerList.map(
                   (corner) => html`<div class="corner-cell">
@@ -507,6 +597,7 @@ class CornersControl extends PanelControl {
                         ${CORNER_PATHS[corner.key] ?? CORNER_PATHS['top-left']}
                       </svg>
                       <span>${corner.label}</span>
+                      <slot name=${corner.key + '-tools'}></slot>
                     </div>
                     ${this.renderFieldControl(corner, corner.key, corner.key)}
                     ${corner.error

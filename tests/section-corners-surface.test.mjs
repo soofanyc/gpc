@@ -188,6 +188,192 @@ test('gpc-corners 单行圆角、2×2 四角弹层、联动切换与 focusCorner
     await pop.waitFor({ state: 'visible' });
     const focusedLabel = await corners.evaluate((el) => el.shadowRoot.activeElement?.shadowRoot?.activeElement?.getAttribute('aria-label'));
     assert.equal(focusedLabel, '右下');
+
+    // Toggling back to linked closes popover and focusCorner('all') focuses unified input without reopening
+    await pop.getByRole('button', { name: '四角独立' }).click();
+    await pop.waitFor({ state: 'hidden' });
+    await corners.evaluate((el) => el.focusCorner('all'));
+    assert.equal(await pop.isVisible(), false);
+    const allFocused = await corners.evaluate((el) => el.shadowRoot.activeElement?.shadowRoot?.activeElement?.getAttribute('aria-label'));
+    assert.equal(allFocused, '圆角');
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('gpc-typed-value 数字加单位切换（px/%）与 gpc-corners 预设及单位组合', async () => {
+  const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(`${url}/examples/composite.html`, { waitUntil: 'networkidle' });
+    await page.evaluate(async () => {
+      await customElements.whenDefined('gpc-typed-value');
+      await customElements.whenDefined('gpc-corners');
+
+      const host = document.createElement('div');
+      host.id = 'nu-host';
+      host.style.cssText = 'display:grid;gap:14px;width:300px;';
+      document.body.prepend(host);
+
+      const nu = document.createElement('gpc-typed-value');
+      nu.id = 'nu-bar-width';
+      const nuState = (window.__nuState = { scope: 'bar-1', value: 160, events: [] });
+      function syncNu() {
+        nu.config = {
+          scope: nuState.scope,
+          label: '柱宽',
+          format: 'number-unit',
+          units: [
+            { value: 'px', label: 'px', asNumber: true, min: 0 },
+            { value: '%', label: '%', min: 0, max: 100 }
+          ],
+          value: nuState.value,
+          showType: true,
+          onChange: (v) => {
+            nuState.value = v;
+            nuState.events.push(['change', v]);
+            syncNu();
+          },
+          onReset:
+            nuState.value !== undefined
+              ? () => {
+                  nuState.value = undefined;
+                  nuState.events.push(['reset', undefined]);
+                  syncNu();
+                }
+              : undefined
+        };
+      }
+      syncNu();
+
+      const corners = document.createElement('gpc-corners');
+      corners.id = 'corners-presets';
+      const cState = (window.__cPresetState = {
+        linked: true,
+        all: '8px',
+        corners: { 'top-left': '8px', 'top-right': '8px', 'bottom-left': '8px', 'bottom-right': '8px' }
+      });
+      const cornerUnits = ['px', '%'];
+      function syncCorners() {
+        corners.config = {
+          target: 'card-1',
+          label: '卡片圆角',
+          linked: cState.linked,
+          onToggleLinked: (next) => {
+            cState.linked = next;
+            syncCorners();
+          },
+          presets: [
+            {
+              label: '顶圆角',
+              active: !cState.linked && cState.corners['top-left'] === '6px' && cState.corners['bottom-left'] === '0px',
+              onSelect: () => {
+                cState.linked = false;
+                cState.corners = { 'top-left': '6px', 'top-right': '6px', 'bottom-left': '0px', 'bottom-right': '0px' };
+                syncCorners();
+              }
+            },
+            {
+              label: '全圆',
+              active: cState.linked && cState.all === '50%',
+              onSelect: () => {
+                cState.linked = true;
+                cState.all = '50%';
+                for (const k of Object.keys(cState.corners)) cState.corners[k] = '50%';
+                syncCorners();
+              }
+            }
+          ],
+          all: {
+            label: '卡片圆角',
+            format: 'number-unit',
+            units: cornerUnits,
+            value: cState.all,
+            onChange: (v) => {
+              cState.all = v ?? '0px';
+              for (const k of Object.keys(cState.corners)) cState.corners[k] = cState.all;
+              syncCorners();
+            }
+          },
+          corners: [
+            ['top-left', '左上'],
+            ['top-right', '右上'],
+            ['bottom-left', '左下'],
+            ['bottom-right', '右下']
+          ].map(([key, label]) => ({
+            key,
+            label,
+            format: 'number-unit',
+            units: cornerUnits,
+            value: cState.corners[key],
+            onChange: (v) => {
+              cState.corners[key] = v ?? '0px';
+              cState.linked = false;
+              syncCorners();
+            }
+          }))
+        };
+      }
+      syncCorners();
+
+      host.append(nu, corners);
+    });
+
+    const nu = page.locator('#nu-bar-width');
+    const nuInput = nu.getByRole('spinbutton', { name: '柱宽', exact: true });
+    assert.equal(await nuInput.inputValue(), '160');
+    assert.equal(await nu.getByRole('button', { name: '柱宽单位 px', exact: true }).getAttribute('aria-pressed'), 'true');
+
+    // Switching 160px -> % clamps to max 100 and emits string '100%'
+    await nu.getByRole('button', { name: '柱宽单位 %', exact: true }).click();
+    assert.equal(await page.evaluate(() => window.__nuState.value), '100%');
+    assert.equal(await nuInput.inputValue(), '100');
+
+    // Typing '28px' directly switches unit back to px and emits JS number 28
+    await nuInput.fill('28px');
+    await nuInput.press('Enter');
+    assert.strictEqual(await page.evaluate(() => window.__nuState.value), 28);
+    assert.equal(await nu.getByRole('button', { name: '柱宽单位 px', exact: true }).getAttribute('aria-pressed'), 'true');
+
+    // ArrowUp + Shift steps by 10 -> 38
+    await nuInput.focus();
+    await nuInput.press('Shift+ArrowUp');
+    assert.strictEqual(await page.evaluate(() => window.__nuState.value), 38);
+
+    // Out-of-range value shows error and Escape cancels draft
+    await nuInput.fill('-5');
+    await nuInput.press('Enter');
+    assert.match(await nu.getByRole('alert').innerText(), /不能小于/);
+    await nuInput.press('Escape');
+    assert.equal(await nuInput.inputValue(), '38');
+
+    // Plan A reset clears to undefined, then switching unit while empty keeps empty & prepares '%'
+    await nu.getByRole('button', { name: '柱宽，自动（默认）', exact: true }).click();
+    assert.strictEqual(await page.evaluate(() => window.__nuState.value), undefined);
+    await nu.getByRole('button', { name: '柱宽单位 %', exact: true }).click();
+    assert.strictEqual(await page.evaluate(() => window.__nuState.value), undefined);
+    await nuInput.fill('55');
+    await nuInput.press('Enter');
+    assert.strictEqual(await page.evaluate(() => window.__nuState.value), '55%');
+
+    // gpc-corners with number-unit + presets inside popover
+    const cp = page.locator('#corners-presets');
+    await cp.getByRole('button', { name: '卡片圆角单位 %', exact: true }).click();
+    assert.equal(await page.evaluate(() => window.__cPresetState.all), '8%');
+
+    await cp.getByRole('button', { name: '编辑四角圆角', exact: true }).click();
+    const pop = cp.locator('.corners-popover');
+    await pop.waitFor({ state: 'visible' });
+    await pop.getByRole('button', { name: '顶圆角', exact: true }).click();
+    assert.deepEqual(await page.evaluate(() => window.__cPresetState.corners), {
+      'top-left': '6px',
+      'top-right': '6px',
+      'bottom-left': '0px',
+      'bottom-right': '0px'
+    });
+    assert.match(await cp.locator('.summary-btn').innerText(), /6\/6\/0\/0/);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

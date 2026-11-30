@@ -260,11 +260,11 @@ nodes.filterChip = el('gpc-filter-chip', addCard('grid-inspector', { tag: 'gpc-f
 // 3. 组合配置 (8)
 // ============================================================
 nodes.stroke = el('gpc-stroke', addCard('grid-composite', { tag: 'gpc-stroke', title: '紧凑描边（2 行 + 分边弹层）', desc: '颜色透明 + 线宽线型同行，多边收入 2×2 Popover' }).body);
-nodes.corners = el('gpc-corners', addCard('grid-composite', { tag: 'gpc-corners', title: '四角圆角（新增）', desc: '单行统一圆角 + 2×2 四角独立弹层与联动切换' }).body);
+nodes.corners = el('gpc-corners', addCard('grid-composite', { tag: 'gpc-corners', title: '四角圆角', desc: '单行统一圆角 + 2×2 四角独立弹层、快捷预设与联动切换' }).body);
 nodes.typography = el('gpc-typography', addCard('grid-composite', { tag: 'gpc-typography', title: '文字排版', desc: '字体 / 字号+颜色 / 字重+字形动态裁剪组合' }).body);
 nodes.boxPosition = el('gpc-box-position', addCard('grid-composite', { tag: 'gpc-box-position', title: '盒定位（3×3 九宫格）', desc: '九宫格快捷锚点 + 可折叠四边精确边距' }).body);
 nodes.range = el('gpc-range', addCard('grid-composite', { tag: 'gpc-range', title: '范围对', desc: '双字段联动校验（内半径 < 外半径）' }).body);
-nodes.typedValue = el('gpc-typed-value', addCard('grid-composite', { tag: 'gpc-typed-value', title: '类型化值', desc: '支持快捷值填入、生效类型展示与单位自动隐藏' }).body);
+nodes.typedValue = el('gpc-typed-value', addCard('grid-composite', { tag: 'gpc-typed-value', title: '类型化值（数字+单位）', desc: '支持数字 + px/% 单位切换、快捷值与生效类型展示' }).body);
 nodes.position = el('gpc-position', addCard('grid-composite', { tag: 'gpc-position', title: '坐标位置对', desc: 'X / Y 双轴数值与独立复位' }).body);
 nodes.insets = el('gpc-insets', addCard('grid-composite', { tag: 'gpc-insets', title: '四周留白', desc: '四边拖柄 + 数值输入 + 联动/单边复位' }).body);
 
@@ -629,6 +629,42 @@ function syncAll(events = {}) {
         syncAll({ 'gpc-corners': ['all', `${val}px`] });
       }
     },
+    presets: [
+      {
+        label: '直角',
+        active: state.corners.linked && state.corners.all === 0,
+        onSelect: () => {
+          state.corners.linked = true;
+          state.corners.all = 0;
+          for (const k of Object.keys(state.corners.values)) state.corners.values[k] = 0;
+          syncAll({ 'gpc-corners': ['preset', '0px'] });
+        }
+      },
+      {
+        label: '顶圆角',
+        active:
+          !state.corners.linked &&
+          state.corners.values['top-left'] === 6 &&
+          state.corners.values['top-right'] === 6 &&
+          state.corners.values['bottom-left'] === 0 &&
+          state.corners.values['bottom-right'] === 0,
+        onSelect: () => {
+          state.corners.linked = false;
+          state.corners.values = { 'top-left': 6, 'top-right': 6, 'bottom-left': 0, 'bottom-right': 0 };
+          syncAll({ 'gpc-corners': ['preset', '6/6/0/0'] });
+        }
+      },
+      {
+        label: '全圆',
+        active: state.corners.linked && state.corners.all === 999,
+        onSelect: () => {
+          state.corners.linked = true;
+          state.corners.all = 999;
+          for (const k of Object.keys(state.corners.values)) state.corners.values[k] = 999;
+          syncAll({ 'gpc-corners': ['preset', '999px'] });
+        }
+      }
+    ],
     corners: [
       ['top-left', '左上'],
       ['top-right', '右上'],
@@ -726,16 +762,25 @@ function syncAll(events = {}) {
 
   nodes.typedValue.config = {
     label: '柱宽',
+    format: 'number-unit',
+    units: [
+      { value: 'px', label: 'px', asNumber: true, min: 0 },
+      { value: '%', label: '%', min: 0, max: 100 }
+    ],
     value: state.typed,
-    presets: ['24', '60%', 'auto'],
+    presets: [24, '60%', { label: '自动', value: undefined }],
     showType: true,
     disabled: d,
+    onReset: state.typed !== undefined && state.typed !== '' ? () => {
+      state.typed = undefined;
+      syncAll({ 'gpc-typed-value': ['onReset', '自动'] });
+    } : undefined,
     onChange: (v) => {
-      state.typed = v ?? '';
-      syncAll({ 'gpc-typed-value': ['onChange', String(v)] });
+      state.typed = v;
+      syncAll({ 'gpc-typed-value': ['onChange', v == null ? '自动' : String(v)] });
     }
   };
-  cards.get('gpc-typed-value').status(...(events['gpc-typed-value'] || ['当前值', String(state.typed)]));
+  cards.get('gpc-typed-value').status(...(events['gpc-typed-value'] || ['当前值', state.typed == null ? '自动' : String(state.typed)]));
 
   nodes.position.config = {
     label: '中心坐标',
