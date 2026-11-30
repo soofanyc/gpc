@@ -21,6 +21,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:offline": "npm run build && node scripts/build-offline-catalog.mjs",
     "start": "npm run build && node scripts/serve.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "prepack": "npm run build"
