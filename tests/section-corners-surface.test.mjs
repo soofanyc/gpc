@@ -380,6 +380,190 @@ test('gpc-typed-value 数字加单位切换（px/%）与 gpc-corners 预设及�
   }
 });
 
+test('gpc-corners 与 gpc-typed-value 边界回归：top-left 聚焦、点外部提交/保错、多单位 select 单次提交与摘要压缩', async () => {
+  const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    await page.goto(`${url}/examples/composite.html`, { waitUntil: 'networkidle' });
+    await page.evaluate(async () => {
+      await customElements.whenDefined('gpc-typed-value');
+      await customElements.whenDefined('gpc-corners');
+
+      const host = document.createElement('div');
+      host.id = 'edge-host';
+      host.style.cssText = 'display:grid;gap:14px;width:320px;';
+      document.body.prepend(host);
+
+      // 1. gpc-corners with format:'number', linked=true, all.onReset + corners.onReset
+      const corners = document.createElement('gpc-corners');
+      corners.id = 'corners-edge';
+      const cState = (window.__edgeCorners = {
+        linked: true,
+        all: undefined,
+        corners: { 'top-left': 8, 'top-right': 8, 'bottom-left': 8, 'bottom-right': 8 }
+      });
+      function syncCorners() {
+        corners.config = {
+          target: 'edge-1',
+          label: '圆角',
+          format: 'number',
+          linked: cState.linked,
+          onToggleLinked: (next) => {
+            cState.linked = next;
+            syncCorners();
+          },
+          all: {
+            label: '圆角',
+            value: cState.all,
+            onReset: () => {},
+            onChange: (v) => {
+              cState.all = v;
+              syncCorners();
+            }
+          },
+          corners: [
+            ['top-left', '左上'],
+            ['top-right', '右上'],
+            ['bottom-left', '左下'],
+            ['bottom-right', '右下']
+          ].map(([key, label]) => ({
+            key,
+            label,
+            value: cState.corners[key],
+            onReset: () => {},
+            onChange: (v) => {
+              cState.corners[key] = v;
+              cState.linked = false;
+              syncCorners();
+            }
+          }))
+        };
+      }
+      syncCorners();
+
+      // 2. gpc-corners with 3 units + % summary compression
+      const cornersUnits = document.createElement('gpc-corners');
+      cornersUnits.id = 'corners-units';
+      cornersUnits.config = {
+        target: 'edge-2',
+        label: '比例圆角',
+        linked: false,
+        all: { label: '比例圆角', units: ['px', '%', 'rem'], value: '10%' },
+        corners: [
+          { key: 'top-left', label: '左上', units: ['px', '%', 'rem'], value: '10%' },
+          { key: 'top-right', label: '右上', units: ['px', '%', 'rem'], value: '20%' },
+          { key: 'bottom-left', label: '左下', units: ['px', '%', 'rem'], value: '10%' },
+          { key: 'bottom-right', label: '右下', units: ['px', '%', 'rem'], value: '20%' }
+        ]
+      };
+
+      // 3. gpc-corners nativeInput error-all check
+      const cornersNative = document.createElement('gpc-corners');
+      cornersNative.id = 'corners-native';
+      cornersNative.config = {
+        target: 'edge-3',
+        linked: true,
+        all: { property: 'border-radius', value: 'bad', error: '无效圆角', onPreview: () => {} },
+        corners: []
+      };
+
+      // 4. gpc-typed-value with > 3 units (<select>), convertUnit returning NaN, and unlabeled caption omission
+      const multi = document.createElement('gpc-typed-value');
+      multi.id = 'nu-multi';
+      const mState = (window.__multiState = { value: '10px', changes: [] });
+      function syncMulti() {
+        multi.config = {
+          format: 'number-unit',
+          units: ['px', '%', 'em', 'rem'],
+          value: mState.value,
+          convertUnit: (n, _from, to) => (to === 'em' ? Number.NaN : n),
+          onChange: (v) => {
+            mState.value = v;
+            mState.changes.push(v);
+            syncMulti();
+          }
+        };
+      }
+      syncMulti();
+
+      const outside = document.createElement('button');
+      outside.id = 'outside-btn';
+      outside.textContent = '外部区域';
+      host.append(corners, cornersUnits, cornersNative, multi, outside);
+    });
+
+    // 1a. No false active dot when linked + all.onReset + equal corners; format:'number' keeps gpc-number even for undefined
+    const corners = page.locator('#corners-edge');
+    assert.equal(await corners.locator('.corners-trigger .dot').count(), 0);
+    assert.equal(await corners.locator('.main gpc-number').count(), 1);
+
+    // 1b. focusCorner('top-left') focuses popover's 左上 (NOT unified input!)
+    await corners.evaluate((el) => el.focusCorner('top-left'));
+    const pop = corners.locator('.corners-popover');
+    await pop.waitFor({ state: 'visible' });
+    const tlFocused = await corners.evaluate((el) => el.shadowRoot.activeElement?.shadowRoot?.activeElement?.getAttribute('aria-label'));
+    assert.equal(tlFocused, '左上');
+
+    // 1c. Invalid draft + outside click keeps popover open with visible error
+    const tlInput = pop.getByRole('spinbutton', { name: '左上', exact: true });
+    await tlInput.fill('-5');
+    await page.locator('#outside-btn').click();
+    assert.equal(await pop.isVisible(), true);
+    assert.equal(await pop.locator('gpc-number[data-corner="top-left"]').evaluate((el) => Boolean(el.error)), true);
+
+    // 1d. Valid draft + outside click commits draft and closes popover
+    await tlInput.fill('16');
+    await page.locator('#outside-btn').click();
+    await pop.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.__edgeCorners.corners['top-left']), 16);
+
+    // 1e. Toggling back to linked closes popover and returns focus to trigger
+    await corners.getByRole('button', { name: '编辑四角圆角' }).click();
+    await pop.waitFor({ state: 'visible' });
+    await pop.getByRole('button', { name: '四角独立' }).click();
+    await pop.waitFor({ state: 'hidden' });
+    const triggerFocused = await corners.evaluate((el) => el.shadowRoot.activeElement?.classList.contains('corners-trigger'));
+    assert.equal(triggerFocused, true);
+
+    // 2. Same-unit % summary compresses to 10/20/10/20%, popover has .has-units (296px), 3-unit corners use <select>
+    const cu = page.locator('#corners-units');
+    assert.match(await cu.locator('.summary-btn').innerText(), /10\/20\/10\/20%/);
+    await cu.getByRole('button', { name: '编辑四角圆角' }).click();
+    const cuPop = cu.locator('.corners-popover');
+    await cuPop.waitFor({ state: 'visible' });
+    assert.equal(await cuPop.evaluate((el) => el.classList.contains('has-units')), true);
+    assert.equal(await cuPop.locator('gpc-typed-value[data-corner="top-left"]').evaluate((el) => Boolean(el.shadowRoot.querySelector('select.nu-unit-select'))), true);
+    await page.keyboard.press('Escape');
+
+    // 3. Unified nativeInput aria-describedby matches #error-all
+    const cn = page.locator('#corners-native');
+    assert.equal(await cn.locator('input.corner-input').getAttribute('aria-describedby'), 'error-all');
+    assert.equal(await cn.locator('#error-all').count(), 1);
+
+    // 4. >3 units <select>: empty caption omitted; draft + select emits ONE onChange; invalid draft shows error; NaN convertUnit falls back
+    const multi = page.locator('#nu-multi');
+    assert.equal(await multi.locator('.caption').count(), 0);
+    const mInput = multi.locator('.nu-input');
+    await mInput.fill('20');
+    await multi.locator('select.nu-unit-select').selectOption('rem');
+    assert.deepEqual(await page.evaluate(() => window.__multiState.changes), ['20rem']);
+
+    // convertUnit returning NaN falls back to current numeric value (20) -> '20em'
+    await multi.locator('select.nu-unit-select').selectOption('em');
+    assert.deepEqual(await page.evaluate(() => window.__multiState.changes), ['20rem', '20em']);
+
+    // Invalid draft + unit switch shows error message
+    await mInput.fill('abc');
+    await multi.locator('select.nu-unit-select').selectOption('px');
+    assert.match(await multi.getByRole('alert').innerText(), /有效数字/);
+
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
 test('gpc-stroke 多边弹层 + focusWidth 聚焦、gpc-color 槽位一体胶囊与 prefix/unit 自动隐藏', async () => {
   const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
   const errors = [];

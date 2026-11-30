@@ -437,6 +437,7 @@ class TypedValue extends PanelControl {
       const res = parseNumberUnitDraft(this.nuDraft, oldUnit, units);
       if (res.invalid) {
         this.nuUnit = nextUnit;
+        this.setNuError(res.message);
         return;
       }
       if (!res.empty) currentNum = res.num;
@@ -455,10 +456,9 @@ class TypedValue extends PanelControl {
     let converted = this.config.convertUnit
       ? this.config.convertUnit(currentNum, oldUnit, nextUnit)
       : currentNum;
-    if (Number.isFinite(converted)) {
-      converted = Math.min(targetMeta.max ?? Infinity, Math.max(targetMeta.min ?? -Infinity, converted));
-      converted = Number(converted.toPrecision(15));
-    }
+    if (!Number.isFinite(converted)) converted = currentNum;
+    converted = Math.min(targetMeta.max ?? Infinity, Math.max(targetMeta.min ?? -Infinity, converted));
+    converted = Number(converted.toPrecision(15));
     this.applyNumberUnit(converted, nextUnit, false);
   }
 
@@ -554,24 +554,31 @@ class TypedValue extends PanelControl {
           ? String(parsed.num)
           : parsed.raw ?? '';
     const label = c.label ?? '';
+    const captionLabel = c.caption ?? label;
     const placeholder = meta.placeholder ?? '自动';
     const disabled = Boolean(c.disabled);
     const showDraft = Boolean(c.showDraft && this.nuDraft !== null);
     const resetHandler = c.onReset && (() => this.applyNumberUnit(undefined, activeUnit, true));
+    const hasCaption = Boolean(resetHandler || captionLabel || c.info || showDraft);
+    const maxUnitButtons = c.maxUnitButtons ?? 3;
     const type =
       c.value == null ? '' : { number: '数值', string: '字符串', boolean: '布尔值' }[typeof c.value];
 
     return html`<div class="field">
-      <div class="caption">
-        ${resetHandler
-          ? html`<gpc-reset
-              .config=${{ label, ariaLabel: c.resetAriaLabel, disabled, onReset: resetHandler }}
-            ></gpc-reset>`
-          : nothing}
-        <gpc-field-label .config=${{ label: c.caption ?? label, htmlFor: 'nu-input' }}></gpc-field-label>
-        ${c.info ? html`<gpc-info-hint .config=${c.info}></gpc-info-hint>` : nothing}
-        ${showDraft ? html`<small>草稿</small>` : nothing}
-      </div>
+      ${hasCaption
+        ? html`<div class="caption">
+            ${resetHandler
+              ? html`<gpc-reset
+                  .config=${{ label, ariaLabel: c.resetAriaLabel, disabled, onReset: resetHandler }}
+                ></gpc-reset>`
+              : nothing}
+            ${captionLabel
+              ? html`<gpc-field-label .config=${{ label: captionLabel, htmlFor: 'nu-input' }}></gpc-field-label>`
+              : nothing}
+            ${c.info ? html`<gpc-info-hint .config=${c.info}></gpc-info-hint>` : nothing}
+            ${showDraft ? html`<small>草稿</small>` : nothing}
+          </div>`
+        : nothing}
       <div class=${'nu-box' + (this.nuError ? ' invalid' : '')} ?data-disabled=${disabled}>
         ${c.prefix ? html`<span class="nu-prefix" aria-hidden="true">${c.prefix}</span>` : nothing}
         <input
@@ -609,7 +616,10 @@ class TypedValue extends PanelControl {
               }
             }
           }}
-          @blur=${() => this.commitNumberUnit()}
+          @blur=${(e) => {
+            if (e.relatedTarget?.classList?.contains('nu-unit-select')) return;
+            this.commitNumberUnit();
+          }}
           @keydown=${(e) => {
             if (e.isComposing || e.keyCode === 229) return;
             if (e.key === 'ArrowUp') {
@@ -630,7 +640,7 @@ class TypedValue extends PanelControl {
             }
           }}
         />
-        ${units.length <= 3
+        ${units.length <= maxUnitButtons
           ? html`<div class="nu-units" role="group" aria-label=${(label ? label + ' ' : '') + '单位'}>
               ${units.map(
                 (u) => html`<button
@@ -652,6 +662,10 @@ class TypedValue extends PanelControl {
               ?disabled=${disabled}
               .value=${activeUnit}
               @change=${(e) => this.switchUnit(e.target.value)}
+              @blur=${(e) => {
+                if (e.relatedTarget?.classList?.contains('nu-input')) return;
+                if (this.nuDraft !== null) this.commitNumberUnit();
+              }}
             >
               ${units.map((u) => html`<option value=${u.value} ?selected=${u.value === activeUnit}>${u.label}</option>`)}
             </select>`}

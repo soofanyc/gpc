@@ -21,13 +21,24 @@ const DEFAULT_CORNERS = [
 ];
 
 function cornersSummary(corners) {
-  const parts = corners.map((c) => {
-    const raw = String(c.value ?? '').trim() || String(c.fallback ?? '').trim();
-    if (!raw) return '—';
-    return raw.replace(/px$/i, '');
+  const rawParts = corners.map((c) => String(c.value ?? '').trim() || String(c.fallback ?? '').trim());
+  const nonEmpty = rawParts.filter(Boolean);
+  const parsed = nonEmpty.map((s) => {
+    const m = s.match(/^([+-]?(?:\d+\.?\d*|\.\d+))\s*([a-z%]+)$/i);
+    return m ? { num: m[1], unit: m[2].toLowerCase() } : null;
   });
+  if (nonEmpty.length && parsed.every(Boolean)) {
+    const firstUnit = parsed[0].unit;
+    if (parsed.every((u) => u.unit === firstUnit)) {
+      const nums = rawParts.map((s) => (s ? s.replace(/\s*[a-z%]+$/i, '') : '—'));
+      const suffix = firstUnit === 'px' ? '' : firstUnit;
+      const compact = nums.join('/') + suffix;
+      return compact.length > 20 ? '四角独立' : compact;
+    }
+  }
+  const parts = rawParts.map((raw) => (raw ? raw.replace(/px$/i, '') : '—'));
   const text = parts.join('/');
-  return text.length > 14 ? '四角独立' : text;
+  return text.length > 20 ? '四角独立' : text;
 }
 
 function cornersDiffer(corners) {
@@ -192,6 +203,9 @@ class CornersControl extends PanelControl {
       .corners-popover {
         width: min(252px, calc(100vw - 16px));
       }
+      .corners-popover.has-units {
+        width: min(296px, calc(100vw - 16px));
+      }
       .pop-head-actions {
         display: inline-flex;
         align-items: center;
@@ -298,7 +312,11 @@ class CornersControl extends PanelControl {
       const pop = this.renderRoot.querySelector('.corners-popover');
       const trig = this.renderRoot.querySelector('.corners-trigger');
       const sum = this.renderRoot.querySelector('.summary-btn');
-      if (!path.includes(pop) && !path.includes(trig) && !path.includes(sum)) this.closePopover(false);
+      if (!path.includes(pop) && !path.includes(trig) && !path.includes(sum)) {
+        this.commitPopoverActiveInput();
+        if (this.hasPopoverError()) return;
+        this.closePopover(false);
+      }
     };
     this.onDocKey = (e) => {
       if (!this.open || e.key !== 'Escape' || e.isComposing) return;
@@ -328,6 +346,32 @@ class CornersControl extends PanelControl {
   /** Discard pending numeric or text drafts across unified and per-corner inputs. */
   cancelDraft() {
     this.cancelChildDrafts('gpc-number, gpc-typed-value');
+  }
+
+  commitPopoverActiveInput() {
+    const pop = this.renderRoot?.querySelector('.corners-popover');
+    if (!pop) return;
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    if (!active || active === document.body) return;
+    const inShadowPopover = pop.contains(active) || [...pop.querySelectorAll('gpc-number, gpc-typed-value')].some((el) => el.shadowRoot?.contains(active));
+    const inSlottedCorner = [...this.querySelectorAll(':scope > [slot]:not([slot="all"])')].some(
+      (el) => el === active || el.contains(active)
+    );
+    if (inShadowPopover || inSlottedCorner) active.blur();
+  }
+
+  hasPopoverError() {
+    const pop = this.renderRoot?.querySelector('.corners-popover');
+    if (!pop) return false;
+    for (const child of pop.querySelectorAll('gpc-number, gpc-typed-value')) {
+      if (child.error || child.nuError) return true;
+    }
+    if (this.config.corners?.some((c) => Boolean(c.error))) return true;
+    for (const slotted of this.querySelectorAll(':scope > [slot]:not([slot="all"])')) {
+      if (slotted.getAttribute('aria-invalid') === 'true') return true;
+    }
+    return false;
   }
 
   positionPopover() {
@@ -390,13 +434,16 @@ class CornersControl extends PanelControl {
     await this.openPopover();
     await this.updateComplete;
     const slotted =
-      this.querySelector(`:scope > [slot="${keyOrProperty}"]`) ??
-      this.querySelector(`:scope > [data-property="${keyOrProperty}"]`);
+      (keyOrProperty !== 'all' ? this.querySelector(`:scope > [slot="${keyOrProperty}"]`) : null) ??
+      [...this.querySelectorAll(`:scope > [data-property="${keyOrProperty}"]`)].find(
+        (el) => el.getAttribute('slot') !== 'all'
+      );
     if (slotted && !slotted.disabled) {
       slotted.focus();
       return;
     }
-    const target = [...this.renderRoot.querySelectorAll('[data-corner], [data-property]')].find(
+    const pop = this.renderRoot.querySelector('.corners-popover');
+    const target = [...(pop?.querySelectorAll('[data-corner], [data-property]') ?? [])].find(
       (el) => el.dataset.corner === keyOrProperty || el.dataset.property === keyOrProperty
     );
     const input = target?.matches('input') ? target : target?.renderRoot?.querySelector('input') ?? target?.querySelector('input');
@@ -414,8 +461,14 @@ class CornersControl extends PanelControl {
       </div>`;
     }
     if (!field) return nothing;
-    const isNumberUnit = field.format === 'number-unit' || Boolean(field.units?.length);
-    const useNumber = !isNumberUnit && (field.format === 'number' || typeof field.value === 'number');
+    const effectiveFormat = field.format ?? this.config.format;
+    const isNumberUnit = effectiveFormat === 'number-unit' || Boolean(field.units?.length);
+    const nativeInput =
+      !isNumberUnit && effectiveFormat !== 'number' && Boolean(field.onStart || field.onFinish || field.property);
+    const useNumber =
+      !isNumberUnit &&
+      !nativeInput &&
+      (effectiveFormat === 'number' || (effectiveFormat === undefined && typeof field.value === 'number'));
     if (useNumber) {
       const { onReset: _r, ...rest } = field;
       return html`<gpc-number
@@ -433,7 +486,6 @@ class CornersControl extends PanelControl {
       ></gpc-number>`;
     }
     const { onReset: _r, ...rest } = field;
-    const nativeInput = !isNumberUnit && Boolean(field.onStart || field.onFinish || field.property);
     if (nativeInput) {
       return html`<gpc-typed-value compact data-corner=${cornerKey ?? 'all'} .config=${{ ...rest, disabled }}>
         <input
@@ -455,6 +507,7 @@ class CornersControl extends PanelControl {
         label: field.label || this.config.label || '圆角',
         unit: isNumberUnit ? undefined : field.unit ?? this.config.unit,
         min: isNumberUnit ? field.min ?? 0 : field.min,
+        maxUnitButtons: cornerKey === 'all' ? field.maxUnitButtons : field.maxUnitButtons ?? 2,
         disabled,
         ...rest
       }}
@@ -493,7 +546,10 @@ class CornersControl extends PanelControl {
     const hasCorners = Boolean(corners?.length || cornerList.some((c) => this.querySelector(`:scope > [slot="${c.key}"]`)));
     const isUnlinked = linked === false;
     const isActiveIndicator =
-      isUnlinked || cornersDiffer(corners) || Boolean(corners?.some((c) => Boolean(c.onReset)));
+      isUnlinked || cornersDiffer(corners) || (!all?.onReset && Boolean(corners?.some((c) => Boolean(c.onReset))));
+    const hasCornerUnits = cornerList.some(
+      (c) => (c.format ?? this.config.format) === 'number-unit' || Boolean(c.units?.length)
+    );
 
     return keyed(
       target,
@@ -523,7 +579,7 @@ class CornersControl extends PanelControl {
                   <svg class="corner-glyph" viewBox="0 0 16 16" aria-hidden="true">${CORNER_PATHS['top-left']}</svg>
                   <span>${cornersSummary(cornerList)}</span>
                 </button>`
-              : this.renderFieldControl(all, 'all', 'top-left')}
+              : this.renderFieldControl(all, 'all', 'all')}
           </div>
           ${hasCorners
             ? html`<button
@@ -549,7 +605,12 @@ class CornersControl extends PanelControl {
           ? html`<gpc-feedback id="error-all" .config=${{ kind: 'error', text: all.error }}></gpc-feedback>`
           : nothing}
         ${hasCorners
-          ? html`<div class="gpc-popover corners-popover" popover="manual" role="dialog" aria-label="四角圆角">
+          ? html`<div
+              class=${'gpc-popover corners-popover' + (hasCornerUnits ? ' has-units' : '')}
+              popover="manual"
+              role="dialog"
+              aria-label="四角圆角"
+            >
               <div class="gpc-popover-head">
                 <h4 class="gpc-popover-title">四角圆角</h4>
                 <span class="pop-head-actions">
@@ -561,8 +622,9 @@ class CornersControl extends PanelControl {
                         ?disabled=${disabled}
                         @click=${() => {
                           const nextLinked = linked === false;
+                          if (nextLinked) this.cancelDraft();
                           onToggleLinked(nextLinked);
-                          if (nextLinked) this.closePopover(false);
+                          if (nextLinked) this.closePopover(true);
                         }}
                       >
                         ${linked === false ? '四角独立' : '四角联动'}
