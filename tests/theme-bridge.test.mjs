@@ -151,6 +151,11 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，�
           const sliderPill = sliderRoot.querySelector('.unit-pill');
           const sliderLabel = sliderRoot.querySelector('gpc-field-label');
           const swHostCs = getComputedStyle(swHost);
+          const swTrackBg = getComputedStyle(swInput).backgroundColor;
+          const swKnobBg = getComputedStyle(swInput, '::after').backgroundColor;
+          swInput.focus();
+          const swTrackBgFocus = getComputedStyle(swInput).backgroundColor;
+          swInput.blur();
           const numBgRest = getComputedStyle(numBox).backgroundColor;
           const numBorderRest = getComputedStyle(numBox).borderTopColor;
           numInput.focus();
@@ -162,8 +167,9 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，�
             expected,
             swHostColor: swHostCs.color,
             swScrollSize: swHostCs.getPropertyValue('--pc-scroll-size').trim(),
-            swTrackBg: getComputedStyle(swInput).backgroundColor,
-            swKnobBg: getComputedStyle(swInput, '::after').backgroundColor,
+            swTrackBg,
+            swTrackBgFocus,
+            swKnobBg,
             selPopBg: getComputedStyle(selPop).backgroundColor,
             selOptColor: getComputedStyle(selOpt).color,
             selOptBg: getComputedStyle(selOpt).backgroundColor,
@@ -187,7 +193,12 @@ test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，�
       assert.equal(actual.swHostColor, actual.expected.body, `${themeId}: host ink`);
       assert.equal(actual.swScrollSize, actual.expected.scrollSize, `${themeId}: --pc-scroll-size`);
       assert.equal(actual.swTrackBg, actual.expected.actionBg, `${themeId}: gpc-switch track`);
+      assert.equal(actual.swTrackBgFocus, actual.expected.actionBg, `${themeId}: gpc-switch checked track stays actionBg on focus`);
       assert.equal(actual.swKnobBg, actual.expected.actionInk, `${themeId}: gpc-switch knob`);
+      await page.locator('#sw').locator('input').hover();
+      const swTrackBgHover = await page.locator('#sw').locator('input').evaluate((el) => getComputedStyle(el).backgroundColor);
+      assert.equal(swTrackBgHover, actual.expected.actionBg, `${themeId}: gpc-switch checked track stays actionBg on hover`);
+      await page.mouse.move(0, 0);
       assert.equal(actual.selPopBg, actual.expected.popup, `${themeId}: gpc-select popover bg`);
       assert.equal(actual.selOptColor, actual.expected.primary, `${themeId}: gpc-select selected accent`);
       assert.equal(actual.selOptBg, actual.expected.primaryWeak, `${themeId}: gpc-select selected tint`);

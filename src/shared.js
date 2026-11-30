@@ -99,21 +99,18 @@ export class PanelControl extends LitElement {
       background: var(--pc-bg);
       padding: 5px 8px;
     }
-    input:not([type='range']),
-    select {
+    :where(input:not([type='range']):not([type='checkbox']):not([type='radio']), select) {
       border: 1px solid var(--pc-field-border);
       border-radius: var(--pc-radius);
       background: var(--pc-field-bg);
       padding: 5px 8px;
       transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
     }
-    input:not([type='range']):hover:enabled,
-    select:hover:enabled {
+    :where(input:not([type='range']):not([type='checkbox']):not([type='radio']), select):hover:enabled {
       background: var(--pc-field-hover);
       border-color: var(--pc-field-hover-border);
     }
-    input:not([type='range']):focus,
-    select:focus {
+    :where(input:not([type='range']):not([type='checkbox']):not([type='radio']), select):focus {
       background: var(--pc-bg);
       border-color: var(--pc-accent);
     }
