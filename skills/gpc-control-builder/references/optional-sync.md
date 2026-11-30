@@ -23,7 +23,7 @@
 1. **先防覆盖**：在目标项目 Workspace 沙箱内执行 `git status --short` 和 `git diff --stat base`。若存在 UI 同学尚未回收的改动，**立即暂停并汇报**，由用户决定先执行 B1 回收补丁还是覆盖。
 2. **同步源码与重置基线**：
    - 本地打包干净源码：`git -C repos/config-panel-controls archive --format=zip -o <tmp.zip> HEAD`；
-   - 通过 `ai-agent workspace files upload` / `extract` 覆盖到项目共享目录并删除临时压缩包；
+   - 通过 `ai-agent workspace files upload` 上传压缩包后，在沙箱内执行原地覆盖解压（不要用 `workspace files extract`，否则同名文件会生成 `(2)` 副本）：`git ls-files -z | xargs -0 rm -f && unzip -oq <tmp.zip> -d . && rm -f <tmp.zip>`；
    - 在沙箱内执行 `git add -A && git commit -m "sync <short-sha>" && git tag -f base`，再执行 `npm ci && npm run build`。
 3. **复验预览服务**：确认 `scripts/serve.mjs`（`43230` 端口）运行且已通过 `publishUrl` 暴露，从外部 `curl` 核对 `/examples/catalog.html` 与 `/dist/index.js` 返回 HTTP `200`。
 
