@@ -61,7 +61,7 @@ test('全量原子组件总览页挂载全部 47 个 gpc-* 控件，支持暖灰
     assert.equal(warm.bg, 'rgb(250, 249, 245)');
     assert.equal(warm.primary, '#b45f43');
 
-    // Switch to 暮色 (frost-dusk)
+    // Switch to 暮色 (frost-dusk, warm charcoal + terracotta)
     await page.getByRole('button', { name: '暮色' }).click();
     const dusk = await page.evaluate(() => ({
       theme: document.documentElement.dataset.theme,
@@ -69,8 +69,8 @@ test('全量原子组件总览页挂载全部 47 个 gpc-* 控件，支持暖灰
       primary: getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim()
     }));
     assert.equal(dusk.theme, 'frost-dusk');
-    assert.equal(dusk.bg, 'rgb(31, 42, 51)');
-    assert.equal(dusk.primary, '#72beff');
+    assert.equal(dusk.bg, 'rgb(23, 23, 21)');
+    assert.equal(dusk.primary, '#d48466');
 
     // Search filter narrows visible cards
     const searchInput = page.locator('#catalog-search').getByRole('searchbox');

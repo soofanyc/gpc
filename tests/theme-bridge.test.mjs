@@ -8,11 +8,13 @@ import { serve } from '../scripts/serve.mjs';
 const themeRoot = fileURLToPath(new URL('../node_modules/@glacier/ui-theme/frontend/shared/theme/foundation/', import.meta.url));
 const ACTIVE_THEMES = [
   ['wireframe-mono', 'light'],
-  ['ice-white', 'light'],
   ['frost-dusk', 'dark'],
+  ['ice-white', 'light'],
   ['canopy-fresh-dew', 'light'],
   ['black-gold', 'dark'],
-  ['sakura-milk', 'light']
+  ['sakura-milk', 'light'],
+  ['glacier-blue', 'light'],
+  ['nebula-blue', 'dark']
 ];
 
 let browser, server, url, themeBundleCss;
@@ -31,7 +33,7 @@ after(async () => {
   server?.close();
 });
 
-test('gpc-* 控件自动桥接 @glacier/ui-theme 六套活跃主题根变量，且显式 --gpc-* 覆盖优先', async () => {
+test('gpc-* 控件自动桥接 @glacier/ui-theme 八套活跃主题根变量，且显式 --gpc-* 覆盖优先', async () => {
   const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
